@@ -1,5 +1,5 @@
 // 管理员打包工具：生成投稿压缩包
-import { TAG_CONFIG } from '../archive/scripts/config.js';
+import { TAG_CONFIG } from '/archive/scripts/config.js';
 const { createApp } = Vue;
 createApp({
     data() {

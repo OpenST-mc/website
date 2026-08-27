@@ -1,5 +1,5 @@
 // 管理员稿件编辑器
-import { TAG_CONFIG } from '../archive/scripts/config.js';
+import { TAG_CONFIG } from '/archive/scripts/config.js';
 const { createApp } = Vue;
 
 createApp({
@@ -43,7 +43,7 @@ createApp({
         const folder = new URLSearchParams(window.location.search).get('folder');
         if (!folder) return;
         try {
-            const res = await fetch('../data/database.json');
+            const res = await fetch('/archive/data/database.json');
             const database = await res.json();
             const item = database.find(i => i.id === folder);
             if (item) this.editForm = JSON.parse(JSON.stringify(item));
