@@ -62,6 +62,7 @@ export type WorkerResponse = WorkerResponseOk | WorkerResponseErr;
 
 /** /api/archive-upload 中继响应。 */
 export interface WorkerUploadResponse {
+  success?: true;
   downloadUrl?: string;
   filePath?: string;
 }

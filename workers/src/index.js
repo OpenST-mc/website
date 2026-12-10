@@ -97,7 +97,7 @@ export default {
         request.method === 'POST' &&
         (url.pathname === '/api/archive-upload' || url.pathname === '/api/archive-upload/')
       ) {
-        return handleArchiveUpload({ request, env, url, config });
+        return await handleArchiveUpload({ request, env, url, config });
       }
 
       // --- [5] 下载代理：动态获取模式 ---
@@ -117,7 +117,7 @@ export default {
 
       // --- [6] Wiki 专用提交 ---
       if (url.pathname === '/api/wiki/submit-archive' && request.method === 'POST') {
-        return handleWikiSubmit({ request, url, config });
+        return await handleWikiSubmit({ request, url, config });
       }
 
       return new Response('OpenST Hub Online', { headers: getCORSHeaders(request) });

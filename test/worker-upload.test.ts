@@ -27,7 +27,10 @@ async function upload(path: string, bytes: number, contentLength?: string): Prom
   form.append('preview', new Blob(['preview'], { type: 'image/png' }), 'preview.png');
   const field = path === '/api/archive-upload' ? 'zip' : 'file';
   form.append(field, new Blob([new Uint8Array(bytes)], { type: 'application/zip' }), 'archive.zip');
-  return worker.fetch(new Request(`https://api.openstmc.com${path}`, { method: 'POST', headers, body: form }), env);
+  const multipart = await new Response(form).blob();
+  headers.set('content-type', multipart.type);
+  const init = { method: 'POST', headers, body: multipart.stream(), duplex: 'half' };
+  return worker.fetch(new Request(`https://api.openstmc.com${path}`, init), env);
 }
 
 function mockRelay(failure?: string) {

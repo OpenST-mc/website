@@ -1,6 +1,45 @@
 // 公开端点：投稿中继、Telegram 下载代理、Issue 提交、健康检查与 Wiki 提交。
 import { verifyUploadToken } from '../lib/crypto.js';
 import { checkCSRF, getAuthToken, getCORSHeaders, hitRateBucket, isRateLimited } from '../lib/http.js';
+import { MAX_ARCHIVE_BYTES } from '../lib/validation.js';
+
+const MAX_TELEGRAM_DOWNLOAD_BYTES = 20 * 1024 * 1024;
+
+async function readArchiveForm(request) {
+  if (Number(request.headers.get('Content-Length')) > MAX_ARCHIVE_BYTES) return null;
+
+  let bytes = 0;
+  const body = request.body?.pipeThrough(
+    new TransformStream({
+      transform(chunk, controller) {
+        bytes += chunk.byteLength;
+        if (bytes > MAX_ARCHIVE_BYTES) {
+          controller.error(new Error('Payload Too Large'));
+          return;
+        }
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+
+  try {
+    const payload = await new Response(body).blob();
+    return await new Response(payload, { headers: request.headers }).formData();
+  } catch (error) {
+    if (bytes > MAX_ARCHIVE_BYTES) return null;
+    throw error;
+  }
+}
+
+async function readTelegramResult(response) {
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data?.ok === true ? data.result : null;
+}
+
+function telegramRelayError(request) {
+  return Response.json({ error: 'Telegram Relay Failed' }, { status: 502, headers: getCORSHeaders(request) });
+}
 
 export async function handleArchiveUpload({ request, env, url, config }) {
   const uploader = await verifyUploadToken(request, env);
@@ -14,13 +53,11 @@ export async function handleArchiveUpload({ request, env, url, config }) {
     return new Response('Too Many Requests', { status: 429, headers: getCORSHeaders(request) });
   }
 
-  // 请求体大小上限，防止超大文件滥用 Telegram 中继
-  const contentLength = Number(request.headers.get('Content-Length') || 0);
-  if (contentLength > 50 * 1024 * 1024) {
+  const fd = await readArchiveForm(request);
+  if (!fd) {
     return new Response('Payload Too Large', { status: 413, headers: getCORSHeaders(request) });
   }
 
-  const fd = await request.formData();
   const zipFile = fd.get('zip');
   const previewFile = fd.get('preview');
   const name = (fd.get('name') || '').toString().slice(0, 100);
@@ -47,20 +84,25 @@ export async function handleArchiveUpload({ request, env, url, config }) {
   docFd.append('document', zipFile);
 
   // 并发发送预览图与存档压缩包
-  const [, docRes] = await Promise.all([
-    fetch(`${config.tgApiBase}/sendPhoto`, { method: 'POST', body: photoFd }),
-    fetch(`${config.tgApiBase}/sendDocument`, { method: 'POST', body: docFd }),
+  const [photo, document] = await Promise.all([
+    fetch(`${config.tgApiBase}/sendPhoto`, { method: 'POST', body: photoFd }).then(readTelegramResult),
+    fetch(`${config.tgApiBase}/sendDocument`, { method: 'POST', body: docFd }).then(readTelegramResult),
   ]);
-  const docData = await docRes.json();
+  const fileId = document?.document?.file_id;
+  if (!photo || !fileId) return telegramRelayError(request);
 
-  const fileInfoRes = await fetch(`${config.tgApiBase}/getFile?file_id=${docData.result.document.file_id}`);
-  const fileInfo = await fileInfoRes.json();
+  const headers = getCORSHeaders(request);
+  if (zipFile.size > MAX_TELEGRAM_DOWNLOAD_BYTES) {
+    return Response.json({ success: true }, { headers });
+  }
 
-  const downloadUrl = `${url.origin}/dl/${docData.result.document.file_id}?fn=Archive_${encodeURIComponent(name)}.zip`;
+  const fileInfo = await fetch(`${config.tgApiBase}/getFile?file_id=${encodeURIComponent(fileId)}`).then(
+    readTelegramResult,
+  );
+  if (!fileInfo?.file_id) return telegramRelayError(request);
 
-  return new Response(JSON.stringify({ success: true, filePath: fileInfo.result.file_id, downloadUrl }), {
-    headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-  });
+  const downloadUrl = `${url.origin}/dl/${fileId}?fn=Archive_${encodeURIComponent(name)}.zip`;
+  return Response.json({ success: true, filePath: fileInfo.file_id, downloadUrl }, { headers });
 }
 
 export async function handleDownload({ request, url, config }) {
@@ -183,12 +225,11 @@ export async function handleWikiSubmit({ request, url, config }) {
     return new Response('Too Many Requests', { status: 429, headers: getCORSHeaders(request) });
   }
 
-  const contentLength = Number(request.headers.get('Content-Length') || 0);
-  if (contentLength > 50 * 1024 * 1024) {
+  const fd = await readArchiveForm(request);
+  if (!fd) {
     return new Response('Payload Too Large', { status: 413, headers: getCORSHeaders(request) });
   }
 
-  const fd = await request.formData();
   const zipFile = fd.get('file');
   const user = fd.get('user');
   const title = fd.get('title');
@@ -201,14 +242,22 @@ export async function handleWikiSubmit({ request, url, config }) {
   docFd.append('document', zipFile);
   docFd.append('caption', `Wiki 待审核提交\n贡献者: @${user}\n路径: ${path}`);
 
-  const docRes = await fetch(`${config.tgApiBase}/sendDocument`, { method: 'POST', body: docFd });
-  const docData = await docRes.json();
-  if (!docData.ok) throw new Error('Telegram Relay Failed');
+  const document = await fetch(`${config.tgApiBase}/sendDocument`, { method: 'POST', body: docFd }).then(
+    readTelegramResult,
+  );
+  const fileId = document?.document?.file_id;
+  if (!fileId) return telegramRelayError(request);
 
-  const wikiDownloadUrl = `${url.origin}/dl/${docData.result.document.file_id}?fn=Wiki_Pending_${encodeURIComponent(title)}.zip`;
+  const wikiDownloadUrl =
+    zipFile.size > MAX_TELEGRAM_DOWNLOAD_BYTES
+      ? undefined
+      : `${url.origin}/dl/${fileId}?fn=Wiki_Pending_${encodeURIComponent(title)}.zip`;
+  const reviewResource = wikiDownloadUrl
+    ? `[${customBody ? '点击下载提交包 (Zip)' : 'Zip存档'}](${wikiDownloadUrl})`
+    : '请在 Telegram 审核群下载存档。';
   const finalIssueBody = customBody
-    ? `${customBody}\n\n---\n**审核资源**: [点击下载提交包 (Zip)](${wikiDownloadUrl})`
-    : `### Wiki 提交申请\n\n- **提交者**: @${user}\n- **资源包**: [Zip存档](${wikiDownloadUrl})`;
+    ? `${customBody}\n\n---\n**审核资源**: ${reviewResource}`
+    : `### Wiki 提交申请\n\n- **提交者**: @${user}\n- **资源包**: ${reviewResource}`;
 
   // 核心修复：将 labels 选项移入 Body 负载，并转化为符合 API 规范的字符串数组
   const issueRes = await fetch(`https://api.github.com/repos/OpenST-mc/Submissions/issues`, {

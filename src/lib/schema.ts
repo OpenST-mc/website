@@ -121,6 +121,10 @@ export function parseWorkerUpload(raw: unknown): WorkerUploadResponse | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   const out: WorkerUploadResponse = {};
+  if (o.success !== undefined) {
+    if (o.success !== true) return null;
+    out.success = true;
+  }
   if (o.downloadUrl !== undefined) {
     if (typeof o.downloadUrl !== 'string') return null;
     if (hasControlChars(o.downloadUrl)) return null;

@@ -8,7 +8,12 @@ import { submitIssue } from '../../lib/api';
 import { httpFetch, readJsonSafe } from '../../lib/http';
 import { parseWorkerUpload, parseUploadToken, sanitizeGithubUrl } from '../../lib/schema';
 import { notify } from '../../lib/notify';
-import { IMAGE_EXTENSIONS, SUBMISSION_ARCHIVE_EXTENSIONS, validateUploadFile } from '../../lib/upload';
+import {
+  IMAGE_EXTENSIONS,
+  SUBMISSION_ARCHIVE_EXTENSIONS,
+  validateUploadFile,
+  validateUploadSize,
+} from '../../lib/upload';
 import { signIn, signOut } from '../../lib/auth';
 import { useSession } from '../../hooks/useSession';
 import { StatusPanel } from '../../components/StatusPanel';
@@ -140,6 +145,16 @@ export default function Page() {
       fd.append('zip', zipBlob, `submission_${safeFolderName}.zip`);
       fd.append('preview', previewFile);
 
+      // 只序列化一次，按实际发送的 multipart 字节数校验，包括边界和表单字段。
+      const multipart = new Response(fd);
+      const body = await multipart.blob();
+      const sizeError = validateUploadSize(body.size, '投稿总大小');
+      if (sizeError) {
+        notify('error', sizeError);
+        setStep(1);
+        return;
+      }
+
       // 先经同源 /api/upload-token 校验登录态并获取短时上传令牌（Worker 强制校验）
       const tokenRes = await httpFetch('/api/upload-token', {
         method: 'POST',
@@ -151,24 +166,28 @@ export default function Page() {
       const uploadToken = parseUploadToken(await readJsonSafe(tokenRes));
       if (!uploadToken) throw new Error('上传授权响应异常，请刷新后重试');
 
+      const headers = multipart.headers;
+      headers.set('x-openst-upload-token', uploadToken.token);
+      headers.set('x-openst-upload-user', uploadToken.login);
       const workerRes = await httpFetch(`${WORKER_URL}/api/archive-upload`, {
         method: 'POST',
-        body: fd,
-        headers: {
-          'x-openst-upload-token': uploadToken.token,
-          'x-openst-upload-user': uploadToken.login,
-        },
+        body,
+        headers,
         timeoutMs: 120_000,
       });
       if (!workerRes.ok) throw new Error(`Worker 文件中继失败（HTTP ${workerRes.status}）`);
       const relay = parseWorkerUpload(await readJsonSafe(workerRes));
-      const domesticDownloadUrl = relay?.downloadUrl ?? (relay?.filePath ? `${WORKER_URL}/dl/${relay.filePath}` : '');
-      if (!domesticDownloadUrl) throw new Error('中继响应缺少下载地址');
+      if (!relay) throw new Error('文件中继响应异常');
+      const domesticDownloadUrl = relay.downloadUrl ?? (relay.filePath ? `${WORKER_URL}/dl/${relay.filePath}` : '');
+      if (!domesticDownloadUrl && !relay.success) throw new Error('文件中继响应异常');
+      const reviewInstructions = domesticDownloadUrl
+        ? `**存档审核直连下载 (国内加速)**: [点击下载投稿全量包](${domesticDownloadUrl})`
+        : '**存档审核**: 请在 Telegram 审核群下载投稿全量包。';
 
       const issueBody = `## 机器投递: ${name}
 
 > [!IMPORTANT]
-> **存档审核直连下载 (国内加速)**: [点击下载投稿全量包](${domesticDownloadUrl})
+> ${reviewInstructions}
 
 ### 自动生成配置 (info.json)
 \`\`\`json
