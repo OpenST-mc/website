@@ -50,7 +50,8 @@ test('archive page is server-rendered with cards', async ({ page, request }) => 
   await expect(page).toHaveTitle('OpenST Archive');
   await expect(page.getByText('贡献你的机器')).toBeVisible();
 
-  const thumb = page.locator('img[src*="thumb.webp"]').first();
+  const thumb = page.getByRole('img', { name: '[1.19+]1wt自适应堆分整流', exact: true });
   await expect(thumb).toBeVisible();
+  await expect(thumb).toHaveAttribute('src', /\/thumb\.webp$/);
   await expect.poll(() => thumb.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
