@@ -59,5 +59,7 @@ jobs:
           ARCHIVE_SHA: ${{ github.event.client_payload.sha || inputs.archive_sha }}
           ARCHIVE_REPO: ${{ github.event.client_payload.repo }}
           EVENT_NAME: ${{ github.event_name }}
+          GIT_AUTHOR_NAME: ${{ github.actor }}
+          GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
           SITE_RELEASE_TOKEN: ${{ secrets.SITE_RELEASE_TOKEN }}
         run: bash scripts/publish-archive-data.sh
