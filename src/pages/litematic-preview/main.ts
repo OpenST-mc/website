@@ -3,6 +3,8 @@ import type { ViewerMessage } from './mesh-worker';
 import { hideLoading } from './loading';
 import { notify } from '../../lib/notify';
 
+declare const VIEWER_ENGINE_VERSION: string;
+
 let engine: LitematicEngine | null = null;
 let worker: Worker | null = null;
 let generation = 0;
@@ -31,7 +33,9 @@ export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<vo
       engine.mirrorMode = document.querySelector<HTMLInputElement>('#mirror-toggle')?.checked ?? false;
       return engine;
     });
-    worker = new Worker('/Extra-Function/litematic-preview/resource/mesh-worker.js', { type: 'module' });
+    worker = new Worker(`/Extra-Function/litematic-preview/resource/${VIEWER_ENGINE_VERSION}/mesh-worker.js`, {
+      type: 'module',
+    });
     const task = worker;
     await new Promise<void>((resolve, reject) => {
       viewerReady.catch(reject);

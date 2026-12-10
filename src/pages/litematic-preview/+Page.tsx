@@ -1,27 +1,14 @@
-import { useEffect } from 'react';
-import { initPreviewUi } from './ui-init';
-import { initSettings } from './settings';
-import { clearPreview } from './main';
 import '../../../css/ArchiveInput.css';
 import './preview.css';
 
 export default function Page() {
-  useEffect(() => {
-    const viewer = document.getElementById('viewer');
-    viewer?.replaceChildren(document.createElement('canvas'));
-    initSettings();
-    const cleanup = initPreviewUi();
-    return () => {
-      cleanup();
-      clearPreview();
-    };
-  }, []);
-
   return (
     <div className="preview-page">
       <div className="top-bar"></div>
 
-      <div id="viewer" />
+      <div id="viewer">
+        <canvas />
+      </div>
 
       {/* 移动端触控提示 */}
       <div id="touch-hints" className="fixed inset-0 hidden">

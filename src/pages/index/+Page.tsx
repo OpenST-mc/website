@@ -1,52 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { toJsonLd } from '../../lib/schema';
 import '../../../css/input.css';
 
-const BYPASS_LOGS = ['SPOOFING_IP...', 'DECRYPTING_V_FILES...', 'BYPASSING_GATE...', 'ACCESS_GRANTED'];
-const CREDITS_URL = '/profile/april/december';
-
-// 彩蛋：800ms 内连点 5 次触发过渡遮罩并前往 Credits。
-function useBypassTrigger(): { registerClick: (e: MouseEvent<HTMLElement>) => void; bypassing: boolean } {
-  const [bypassing, setBypassing] = useState(false);
-  const counter = useRef({ count: 0, last: 0 });
-
-  const registerClick = useCallback((e: MouseEvent<HTMLElement>) => {
-    const now = Date.now();
-    if (now - counter.current.last > 800) counter.current.count = 0;
-    counter.current.count += 1;
-    counter.current.last = now;
-
-    const target = e.currentTarget;
-    target.style.filter = 'brightness(2)';
-    target.style.transition = 'filter 0.1s';
-    window.setTimeout(() => {
-      target.style.filter = 'brightness(1)';
-    }, 100);
-
-    if (counter.current.count === 5) {
-      counter.current.count = 0;
-      setBypassing(true);
-    }
-  }, []);
-
-  return { registerClick, bypassing };
-}
-
 function BypassOverlay() {
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    document.documentElement.style.overflow = 'hidden';
-    const id = window.setInterval(() => setStep((s) => s + 1), 600);
-    return () => window.clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (step >= BYPASS_LOGS.length) window.location.href = CREDITS_URL;
-  }, [step]);
-
-  const log = BYPASS_LOGS[Math.min(step, BYPASS_LOGS.length - 1)] ?? '';
   return (
     <div className="fixed inset-0 bg-[#0a0a0a] z-[9999] flex items-center justify-center">
       <div className="scan-line" />
@@ -58,7 +13,7 @@ function BypassOverlay() {
           </div>
           <div className="space-y-2">
             <h2 className="text-2xl font-black tracking-[0.3em] text-[#40B5AD] brand-shadow uppercase">Bypassing...</h2>
-            <p className="text-white/30 font-mono text-xs tracking-widest uppercase">STATUS: {log}</p>
+            <p className="text-white/30 font-mono text-xs tracking-widest uppercase" data-bypass-status />
           </div>
         </div>
       </div>
@@ -67,19 +22,11 @@ function BypassOverlay() {
 }
 
 export default function Page() {
-  const { registerClick, bypassing } = useBypassTrigger();
-
-  useEffect(() => {
-    console.log(
-      '%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。',
-      'color: #333; font-size: 16px; font-weight: bold;',
-      'color: red; font-size: 14px;',
-    );
-  }, []);
-
   return (
     <div className="min-h-screen p-4 md:p-12 portal-page">
-      {bypassing && <BypassOverlay />}
+      <template id="credits-transition">
+        <BypassOverlay />
+      </template>
       <div className="logic-grid fixed inset-0 z-0 pointer-events-none" />
       <div className="rs-wire top-[10%] md:top-[15%]" />
 
@@ -97,7 +44,7 @@ export default function Page() {
             </p>
           </div>
 
-          <div id="credits-trigger" onClick={registerClick} className="group cursor-pointer text-right hidden sm:block">
+          <div id="credits-trigger" data-credits-trigger className="group cursor-pointer text-right hidden sm:block">
             <div className="text-[10px] text-gray-700 group-hover:text-cyan-500 transition-colors tracking-widest">
               ACCESS_KEY: CREDITS
             </div>
@@ -117,7 +64,7 @@ export default function Page() {
                 ARCHIVE
               </h2>
               <p
-                onClick={registerClick}
+                data-credits-trigger
                 className="text-gray-500 border-l-2 border-red-600 pl-4 md:pl-6 max-w-md italic text-sm md:text-base uppercase cursor-pointer"
               >
                 &quot;开源，社区，MC。&quot;

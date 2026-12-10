@@ -5,6 +5,14 @@ import vike from 'vike/plugin';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import {
+  viewerCacheControl,
+  viewerEngineFiles,
+  viewerEngineVersion,
+  viewerResourceDir,
+  viewerResourceUrl,
+  viewerVersionPattern,
+} from './scripts/viewer-assets.ts';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,22 +25,54 @@ const PUBLIC_ALIASES: Record<string, string> = {
   '/Extra-Function/': 'apps/extra/',
 };
 
+const PAGE_ALIASES: Record<string, string> = {
+  '/index': '/',
+  '/profile/april/december/credits.html': '/profile/april/december',
+};
+
+const viewerVersion = viewerEngineVersion(rootDir);
+const versionedViewerResource = new RegExp(`^(${viewerVersionPattern})/(.+)$`);
+
 // Serve the same negotiated worker resources as the Vercel rewrites.
-function viewerCompression(root: string): Connect.NextHandleFunction {
-  const prefix = '/Extra-Function/litematic-preview/resource/';
+function viewerResources(root: string, dev = false): Connect.NextHandleFunction {
   return (req, res, next) => {
-    const url = req.url?.split('?')[0];
-    if (!url?.startsWith(prefix)) return next();
-    const name = url.slice(prefix.length);
+    const url = req.url ?? '';
+    const pathname = url.split('?')[0] ?? '';
+    if (!pathname.startsWith(viewerResourceUrl)) return next();
+    const resource = pathname.slice(viewerResourceUrl.length);
+    const [, version, versionedName] = resource.match(versionedViewerResource) ?? [];
+    const name = versionedName ?? resource;
+    if (version && viewerEngineFiles.includes(name) && !name.endsWith('.br')) {
+      if (dev) {
+        if (version !== viewerVersion) return next();
+        req.url = viewerResourceUrl + name + url.slice(pathname.length);
+      } else if (fs.existsSync(path.join(root, viewerResourceDir, version, name))) {
+        res.setHeader('Cache-Control', viewerCacheControl);
+      } else {
+        return next();
+      }
+    }
     if (name !== 'nucleation.wasm' && name !== 'models.zip') return next();
     res.setHeader('Vary', 'Accept-Encoding');
     if (!(req.headers['accept-encoding'] ?? '').split(',').some((encoding) => encoding.trim() === 'br')) return next();
-    const file = path.join(root, 'apps/extra/litematic-preview/resource', name + '.br');
+    const file = path.join(root, viewerResourceDir, dev ? '' : (version ?? ''), name + '.br');
     res.setHeader('Content-Encoding', 'br');
     res.setHeader('Content-Type', name === 'models.zip' ? 'application/zip' : 'application/wasm');
     fs.createReadStream(file).on('error', next).pipe(res);
   };
 }
+
+const rewritePageAlias: Connect.NextHandleFunction = (req, _res, next) => {
+  const raw = req.url ?? '';
+  const pathname = raw.split('?')[0] ?? '';
+  const destination = PAGE_ALIASES[pathname];
+  if (destination) {
+    req.url = destination + raw.slice(pathname.length);
+    // Vike's dev SSR middleware prefers Connect's original URL.
+    req.originalUrl = req.url;
+  }
+  next();
+};
 
 // dev 兼容层：把公开别名路径下的静态资源重写到物理目录，行为对齐生产 vercel.json rewrites。
 // 无扩展名的请求是 Vike 页面路由（如 /Extra-Function/litematic-preview），不在此处理。
@@ -42,7 +82,8 @@ function devPublicRewrites(): Plugin {
     apply: 'serve',
     enforce: 'pre',
     configureServer(server) {
-      server.middlewares.use(viewerCompression(rootDir));
+      server.middlewares.use(viewerResources(rootDir, true));
+      server.middlewares.use(rewritePageAlias);
       server.middlewares.use((req, res, next) => {
         const raw = req.url ?? '';
         const pathname = raw.split('?')[0] ?? '';
@@ -95,7 +136,8 @@ function publicRewritesPreview(): Plugin {
   return {
     name: 'public-rewrites-preview',
     configurePreviewServer(server) {
-      server.middlewares.use(viewerCompression(outDir));
+      server.middlewares.use(viewerResources(outDir));
+      server.middlewares.use(rewritePageAlias);
       server.middlewares.use(handle);
     },
   };
@@ -103,6 +145,7 @@ function publicRewritesPreview(): Plugin {
 
 export default defineConfig({
   plugins: [devPublicRewrites(), publicRewritesPreview(), react(), tailwindcss(), vike()],
+  define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({
       find: new RegExp('^' + pub.replace(/\//g, '\\/')),

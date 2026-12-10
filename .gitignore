@@ -49,5 +49,6 @@ workers/dist/
 .dev.vars.*
 
 temp-opencode/
+.agent/
 /.agents/
 /data/skills/
