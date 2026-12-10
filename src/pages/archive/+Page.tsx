@@ -15,6 +15,7 @@ import type { ArchiveCardItem, ArchiveData, ArchiveDict, ArchiveItem } from '../
 import { parseDatabase, parseFavoriteIds, parseS2T, parseSubIdFromSearch, toJsonLd } from '../../lib/schema';
 import { fetchJson, httpFetch } from '../../lib/http';
 import { useSession } from '../../hooks/useSession';
+import { MaterialIcon } from '../../components/MaterialIcon';
 import { signIn, signOut } from '../../lib/auth';
 import { NavBar } from '../../components/NavBar';
 import { SideBar } from '../../components/SideBar';
@@ -263,7 +264,7 @@ export default function Page() {
             >
               <div className="flex flex-col lg:flex-row xl:flex-col items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center text-3xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-300">
-                  <span className="material-icons">rocket_launch</span>
+                  <MaterialIcon name="rocketLaunch" />
                 </div>
                 <div className="text-center lg:text-left xl:text-center">
                   <h3 className="text-lg font-bold text-white tracking-tight">贡献你的机器</h3>

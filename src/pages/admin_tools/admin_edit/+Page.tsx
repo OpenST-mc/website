@@ -10,6 +10,7 @@ import { notify } from '../../../lib/notify';
 import { ARCHIVE_EXTENSIONS, validateUploadFile } from '../../../lib/upload';
 import { useSession } from '../../../hooks/useSession';
 import { AuthButton } from '../../../components/AuthButton';
+import { MaterialIcon } from '../../../components/MaterialIcon';
 import { StatusPanel } from '../../../components/StatusPanel';
 import '../../../../css/AdminInput.css';
 import './admin_edit.css';
@@ -398,7 +399,7 @@ export default function Page() {
                 <div className="bg-white/5 border border-white/10 p-5 rounded-3xl flex items-center justify-between group relative overflow-hidden">
                   <div className="flex items-center gap-3 truncate">
                     <div className="p-2.5 rounded-xl bg-[#40B5AD]/10 text-[#40B5AD]">
-                      <span className="material-icons">description</span>
+                      <MaterialIcon name="description" />
                     </div>
                     <div className="flex flex-col truncate">
                       <span className="text-xs font-bold text-white truncate">{form.filename}</span>
@@ -435,7 +436,7 @@ export default function Page() {
                 >
                   <div className="flex items-center gap-3">
                     <div className="p-2.5 rounded-xl bg-red-500/10 group-hover:bg-white/20">
-                      <span className="material-icons">delete</span>
+                      <MaterialIcon name="delete" />
                     </div>
                     <span className="text-xs font-black uppercase tracking-widest">彻底删除此稿件</span>
                   </div>

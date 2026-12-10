@@ -54,7 +54,7 @@
 @layer base {
   @font-face {
     font-family: 'JetBrains Mono';
-    src: url('/fonts/JetBrainsMono-Bold.woff2') format('woff2');
+    src: url('/fonts/JetBrainsMono-Bold-Latin.woff2') format('woff2');
     font-display: swap;
   }
 

@@ -47,6 +47,8 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 
 - `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:ArchiveCSS` → `build:PortalCSS` → `build:AdminCSS` → `build:vendor` → `vite build`（Vike `prerender: true` 产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
 - 单独构建 CSS：`pnpm run build:ArchiveCSS` / `build:PortalCSS` / `build:AdminCSS`（生成并提交静态 `css/*Output.css`，用于公开 `/css/*.css` 兼容；页面运行时不再引用它们）。
+- 重建已提交的门户字体子集（Python 环境安装 `fonttools==4.46.0` 和 `Brotli==1.1.0`）：`python3 -m fontTools.subset assets/fonts/JetBrainsMono-Bold.woff2 --output-file=assets/fonts/JetBrainsMono-Bold-Latin.woff2 --flavor=woff2 --unicodes='U+0000-007F,U+00A0,U+00A9'`。子集包含门户使用的基本拉丁字符与版权符号，中文沿用系统回退。
+- 运行 `pnpm run preview` 后打开终端打印的 Local URL；重新构建后须重启预览进程，以更新静态资源列表。
 - `pnpm run build:vendor`：从 node_modules 复制第三方 dist 到 `vendor/` 并以 esbuild 打包（含 `packages/js/insights-src.js` → insights.bundle.js）。vendor 已提交，仅升级依赖后需重跑。
 - `pnpm run doctor`：React Doctor（`react-doctor`，钉版 devDependency）扫描 React 反模式/性能/安全/可维护性（advisory）。
 - `pnpm run worker:check` 只做 Wrangler dry-run 打包；`worker:deploy` 需 `CLOUDFLARE_API_TOKEN`（或 `wrangler login`），并先确认 `wrangler.jsonc` 的 `name` / `compatibility_date` 与现有 Worker 一致，保留 `BOT_TOKEN` / `WORKER_PROXY_SECRET` 等 vars/secrets。
