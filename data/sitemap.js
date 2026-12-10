@@ -13,17 +13,6 @@ const CONFIG = {
   ROBOTS_PATH: path.join(root, 'robots.txt'),
 };
 
-// 格式化时间为 ISO 8601 (例如: 2026-03-30T12:00:00Z)
-
-function formatFullDate(dateStr) {
-  try {
-    const d = dateStr ? new Date(dateStr) : new Date();
-    return d.toISOString();
-  } catch (e) {
-    return new Date().toISOString();
-  }
-}
-
 async function generate() {
   console.log('正在生成 Sitemap & Robots...');
 
@@ -31,17 +20,14 @@ async function generate() {
     // 1. 读取数据
     const rawData = await fs.readFile(CONFIG.DATABASE_PATH, 'utf-8');
     const database = JSON.parse(rawData);
-    const now = formatFullDate();
 
     // 2. 生成动态 URL 条目
     const urls = database
       .map((item) => {
         const id = item.sub_id || item.id;
-        const date = formatFullDate(item.submitDate || item.date);
 
         return `  <url>
     <loc>${CONFIG.BASE_URL}archive?${id}</loc>
-    <lastmod>${date}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.80</priority>
   </url>`;
@@ -58,13 +44,11 @@ async function generate() {
             http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   <url>
     <loc>${CONFIG.BASE_URL}</loc>
-    <lastmod>${now}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.00</priority>
   </url>
   <url>
     <loc>${CONFIG.BASE_URL}archive</loc>
-    <lastmod>${now}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.90</priority>
   </url>
