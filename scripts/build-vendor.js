@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
+import { buildViewerPack } from './build-viewer-pack.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +29,19 @@ const dirCopies = [
 
 async function build() {
   fs.mkdirSync(outDir, { recursive: true });
+
+  const viewerDir = path.join(root, 'apps/extra/litematic-preview/resource');
+  await buildViewerPack(viewerDir);
+  await esbuild.build({
+    entryPoints: ['src/pages/litematic-preview/mesh-worker.ts'],
+    bundle: true,
+    format: 'esm',
+    target: 'es2022',
+    minify: true,
+    external: ['fs'],
+    outfile: path.join(viewerDir, 'mesh-worker.js'),
+  });
+  fs.copyFileSync(path.join(root, 'node_modules/nucleation/nucleation.wasm'), path.join(viewerDir, 'nucleation.wasm'));
 
   for (const c of copies) {
     fs.copyFileSync(path.join(root, c.from), path.join(outDir, c.to));

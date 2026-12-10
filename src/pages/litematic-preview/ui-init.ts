@@ -1,8 +1,7 @@
 // 预览页 UI 初始化与事件绑定（自 apps/extra/litematic-preview/src/ui-init.js 迁移）。
-import { loadAndProcessFile } from './main';
+import { getEngine, loadAndProcessFile } from './main';
 import { closeSettings, openSettings } from './settings';
 import { hideLoading, showLoading } from './loading';
-import { getEngine } from './viewer';
 import { notify } from '../../lib/notify';
 
 // #https://...
@@ -28,7 +27,7 @@ function handleFileSelection(file: File | Blob | null): void {
   const main = document.getElementById('main-content');
   main?.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
 
-  loadAndProcessFile(file);
+  void loadAndProcessFile(file);
 }
 
 function readFileInput(input: HTMLInputElement): void {
@@ -89,25 +88,20 @@ function applyMirrorLayout(mirror: boolean): void {
   const setHint = (hint: HTMLElement | null, icon: string, text: string, background: string) => {
     if (!hint) return;
     const textEl = hint.querySelector<HTMLElement>('.hint-text');
-    if (textEl) textEl.innerHTML = `<span class="hint-icon material-icons">${icon}</span>${text}`;
+    if (textEl) textEl.textContent = `${icon} ${text}`;
     hint.style.background = background;
   };
 
   if (mirror) {
-    setHint(
-      leftHint,
-      'rotate_right',
-      '单指旋转',
-      'linear-gradient(135deg, rgba(255, 50, 50, 0.10) 0%, transparent 100%)',
-    );
-    setHint(rightHint, 'touch_app', '单指移动', 'linear-gradient(225deg, rgba(0, 200, 0, 0.15) 0%, transparent 100%)');
+    setHint(leftHint, '↻', '单指旋转', 'linear-gradient(135deg, rgba(255, 50, 50, 0.10) 0%, transparent 100%)');
+    setHint(rightHint, '↔', '单指移动', 'linear-gradient(225deg, rgba(0, 200, 0, 0.15) 0%, transparent 100%)');
     if (vCtrl) {
       vCtrl.style.right = 'auto';
       vCtrl.style.left = '20px';
     }
   } else {
-    setHint(leftHint, 'touch_app', '单指移动', '');
-    setHint(rightHint, 'rotate_right', '单指旋转', '');
+    setHint(leftHint, '↔', '单指移动', '');
+    setHint(rightHint, '↻', '单指旋转', '');
     if (vCtrl) {
       vCtrl.style.left = 'auto';
       vCtrl.style.right = '20px';
@@ -205,9 +199,6 @@ export function initPreviewUi(): () => void {
     const mainContent = document.getElementById('main-content');
     if (mainContent) {
       mainContent.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
-      setTimeout(() => {
-        mainContent.style.display = 'none';
-      }, 500);
     }
     readFileURL(viewerUse);
     return () => {
