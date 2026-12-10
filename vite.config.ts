@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   viewerCacheControl,
   viewerEngineFiles,
+  viewerEngineSource,
   viewerEngineVersion,
   viewerResourceDir,
   viewerResourceUrl,
@@ -45,7 +46,7 @@ function viewerResources(root: string, dev = false): Connect.NextHandleFunction 
     if (version && viewerEngineFiles.includes(name) && !name.endsWith('.br')) {
       if (dev) {
         if (version !== viewerVersion) return next();
-        req.url = viewerResourceUrl + name + url.slice(pathname.length);
+        req.url = viewerResourceUrl + viewerEngineSource(name) + url.slice(pathname.length);
       } else if (fs.existsSync(path.join(root, viewerResourceDir, version, name))) {
         res.setHeader('Cache-Control', viewerCacheControl);
       } else {
@@ -55,7 +56,8 @@ function viewerResources(root: string, dev = false): Connect.NextHandleFunction 
     if (name !== 'nucleation.wasm' && name !== 'models.zip') return next();
     res.setHeader('Vary', 'Accept-Encoding');
     if (!(req.headers['accept-encoding'] ?? '').split(',').some((encoding) => encoding.trim() === 'br')) return next();
-    const file = path.join(root, viewerResourceDir, dev ? '' : (version ?? ''), name + '.br');
+    const source = dev && version ? viewerEngineSource(name) : name;
+    const file = path.join(root, viewerResourceDir, dev ? '' : (version ?? ''), source + '.br');
     res.setHeader('Content-Encoding', 'br');
     res.setHeader('Content-Type', name === 'models.zip' ? 'application/zip' : 'application/wasm');
     fs.createReadStream(file).on('error', next).pipe(res);

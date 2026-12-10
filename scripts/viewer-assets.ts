@@ -14,12 +14,16 @@ export const viewerEngineFiles = [
 export const viewerVersionPattern = 'v-[a-f0-9]{16}';
 export const viewerCacheControl = 'public, max-age=31536000, immutable';
 
+export function viewerEngineSource(file: string): string {
+  return file.replace(/^nucleation\.wasm(?=$|\.br$)/, 'viewer.wasm');
+}
+
 export function viewerEngineVersion(root: string): string {
   const hash = createHash('sha256');
   for (const file of viewerEngineFiles) {
     hash.update(
       createHash('sha256')
-        .update(readFileSync(path.join(root, viewerResourceDir, file)))
+        .update(readFileSync(path.join(root, viewerResourceDir, viewerEngineSource(file))))
         .digest(),
     );
   }

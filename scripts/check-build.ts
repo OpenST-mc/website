@@ -5,6 +5,7 @@ import { ARCHIVE_IMAGES } from '../src/lib/archive-images.ts';
 import ts from 'typescript';
 import {
   viewerEngineFiles,
+  viewerEngineSource,
   viewerEngineVersion,
   viewerResourceDir,
   viewerResourceUrl,
@@ -122,7 +123,7 @@ for (const rel of REQUIRED_ASSETS) {
 if (viewerEngineFiles.every((name) => fs.existsSync(path.join(out, viewerResourceDir, name)))) {
   const version = viewerEngineVersion(out);
   for (const name of viewerEngineFiles) {
-    const stable = path.join(out, viewerResourceDir, name);
+    const stable = path.join(out, viewerResourceDir, viewerEngineSource(name));
     const hashed = path.join(out, viewerResourceDir, version, name);
     if (!fs.existsSync(hashed) || !fs.readFileSync(hashed).equals(fs.readFileSync(stable))) {
       fail(`缺少或不匹配的版本化预览器资产: ${version}/${name}`);

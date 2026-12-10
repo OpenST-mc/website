@@ -5,15 +5,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
 import sharp from 'sharp';
-import { brotliCompressSync } from 'node:zlib';
 import { buildViewerPack } from './build-viewer-pack.js';
+import { buildViewerWasm } from './build-viewer-wasm.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, '..');
 const outDir = path.join(root, 'vendor');
 const viewerDir = 'apps/extra/litematic-preview/resource';
-const viewerOutputs = ['mesh-worker.js', 'models.zip', 'models.zip.br', 'nucleation.wasm', 'nucleation.wasm.br'];
+const viewerOutputs = [
+  'mesh-worker.js',
+  'models.zip',
+  'models.zip.br',
+  'nucleation.wasm',
+  'nucleation.wasm.br',
+  'viewer.wasm',
+  'viewer.wasm.br',
+];
 const manifestPath = path.join(__dirname, 'vendor-manifest.json');
 
 const copies = [
@@ -58,6 +66,7 @@ function inputKey(bundleSources) {
     'pnpm-workspace.yaml',
     'scripts/build-vendor.js',
     'scripts/build-viewer-pack.js',
+    'scripts/build-viewer-wasm.js',
     'node_modules/nucleation/nucleation.wasm',
     ...copies.map(({ from }) => from),
     ...dirCopies.flatMap(({ from }) => filesUnder(from)),
@@ -102,14 +111,7 @@ async function build() {
     outfile: path.join(viewerOutputDir, 'mesh-worker.js'),
     metafile: true,
   });
-  fs.copyFileSync(
-    path.join(root, 'node_modules/nucleation/nucleation.wasm'),
-    path.join(viewerOutputDir, 'nucleation.wasm'),
-  );
-  fs.writeFileSync(
-    path.join(viewerOutputDir, 'nucleation.wasm.br'),
-    brotliCompressSync(fs.readFileSync(path.join(viewerOutputDir, 'nucleation.wasm'))),
-  );
+  buildViewerWasm(viewerOutputDir);
 
   for (const c of copies) {
     fs.copyFileSync(path.join(root, c.from), path.join(outDir, c.to));

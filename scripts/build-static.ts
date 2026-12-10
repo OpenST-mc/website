@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
+import { viewerEngineFiles, viewerEngineSource, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
 
 // SSG 输出为 dist/client（HTML + 哈希资源）。原「仓库根静态服务」下的公开目录
 // 需拷贝进输出，保持公开 URL 不变（extra 资源与其余静态资产）。
@@ -29,7 +29,7 @@ const version = viewerEngineVersion(out);
 const versionDir = path.join(out, viewerResourceDir, version);
 fs.mkdirSync(versionDir, { recursive: true });
 for (const file of viewerEngineFiles) {
-  fs.copyFileSync(path.join(out, viewerResourceDir, file), path.join(versionDir, file));
+  fs.copyFileSync(path.join(out, viewerResourceDir, viewerEngineSource(file)), path.join(versionDir, file));
 }
 
 let fileCount = 0;
