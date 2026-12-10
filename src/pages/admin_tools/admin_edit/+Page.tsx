@@ -2,10 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { TAG_CONFIG } from '../../../lib/config';
-import { deleteArchive, replaceLitematic, updateInfo, updatePreview } from '../../../lib/api';
+import { deleteArchive, editState, updateInfo, uploadAdminFile } from '../../../lib/api';
 import { MAX_PREVIEW_BYTES, PREVIEW_EXTENSIONS, archivePreviewUrl, toInfoPatch } from '../../../lib/archive-info';
-import { fetchJson, HttpError } from '../../../lib/http';
-import { parseDatabase, sanitizeQueryParam } from '../../../lib/schema';
+import { sanitizeQueryParam } from '../../../lib/schema';
 import { notify } from '../../../lib/notify';
 import { ARCHIVE_EXTENSIONS, validateUploadFile } from '../../../lib/upload';
 import { useSession } from '../../../hooks/useSession';
@@ -40,6 +39,8 @@ const EMPTY_FORM: EditForm = {
 export default function Page() {
   const { isAdmin, status } = useSession();
   const [form, setForm] = useState<EditForm>(EMPTY_FORM);
+  const initial = useRef<EditForm>(EMPTY_FORM);
+  const revision = useRef('');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPreview, setIsUploadingPreview] = useState(false);
   const [isUploadingLitematic, setIsUploadingLitematic] = useState(false);
@@ -50,30 +51,35 @@ export default function Page() {
   useEffect(() => {
     if (!isAdmin) return;
     const query = new URLSearchParams(window.location.search);
-    const stableId = sanitizeQueryParam(query.get('id'));
-    const folder = sanitizeQueryParam(query.get('folder'));
-    if (!stableId && !folder) {
+    const folder = sanitizeQueryParam(query.get('id')) || sanitizeQueryParam(query.get('folder'));
+    if (!folder) {
       notify('error', '缺少或非法的 folder 参数');
       return;
     }
     const controller = new AbortController();
-    fetchJson<unknown>('/archive/data/database.json', { signal: controller.signal, timeoutMs: 15000, retries: 1 })
-      .then(({ data, response }) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const matches = parseDatabase(data).filter((entry) =>
-          stableId ? entry.sub_id === stableId : entry.id === folder,
-        );
-        if (matches.length !== 1) {
-          notify(
-            'error',
-            matches.length ? '文件夹名称不唯一，请从稿件详情重新打开编辑器。' : '在数据库中未找到该稿件。',
-          );
+    editState(folder, controller.signal)
+      .then((state) => {
+        if (controller.signal.aborted) return;
+        if (state.status === 409) {
+          notify('error', '文件夹名称不唯一，请从稿件详情重新打开编辑器。');
           return;
         }
-        setForm(matches[0]!);
+        if (!state.ok) throw new Error(`HTTP ${state.status}`);
+        const {
+          id,
+          folder,
+          revision: liveRevision,
+          ...fields
+        } = state.json as Omit<EditForm, 'sub_id'> & {
+          folder: string;
+          revision: string;
+        };
+        initial.current = { ...fields, id: folder, sub_id: id };
+        revision.current = liveRevision;
+        setForm(initial.current);
       })
       .catch((error: unknown) => {
-        if (error instanceof HttpError && error.code === 'aborted') return;
+        if (controller.signal.aborted) return;
         console.error('[admin_edit] database load failed', error);
         notify('error', '稿件数据加载失败，请刷新重试');
       });
@@ -123,10 +129,16 @@ export default function Page() {
         input.value = '';
         return;
       }
+      const folder = form.sub_id;
       setIsUploadingPreview(true);
       try {
-        const res = await updatePreview(file, form.sub_id);
+        const res = await uploadAdminFile('update-preview', file, folder, revision.current);
+        if (res.status === 409) {
+          notify('error', '稿件已变更，请刷新页面后重新编辑。');
+          return;
+        }
         if (res.ok) {
+          revision.current = (res.json as { revision: string }).revision;
           // archive CI 会重新生成 preview.webp；本地先展示刚选中的源图，避免等待 CDN。
           if (previewObjectUrlRef.current) URL.revokeObjectURL(previewObjectUrlRef.current);
           previewObjectUrlRef.current = URL.createObjectURL(file);
@@ -134,8 +146,6 @@ export default function Page() {
           notify('success', '预览图上传成功，索引将由 archive CI 自动重建');
         } else if (res.status === 401) {
           notify('error', '认证失效，请重新登录');
-        } else if (res.status === 413) {
-          notify('error', '预览图超过站点上传限制，请压缩图片后重试');
         } else {
           notify('error', `预览图上传失败（HTTP ${res.status}）`);
         }
@@ -168,12 +178,15 @@ export default function Page() {
 
       setIsUploadingLitematic(true);
       try {
-        const res = await replaceLitematic(file, form.sub_id);
+        const res = await uploadAdminFile('replace-litematic', file, form.sub_id, revision.current);
+        if (res.status === 409) {
+          notify('error', '稿件已变更，请刷新页面后重新编辑。');
+          return;
+        }
         if (res.ok) {
+          revision.current = (res.json as { revision: string }).revision;
           setForm((prev) => ({ ...prev, filename: file.name }));
           notify('success', '资源文件已成功替换');
-        } else if (res.status === 413) {
-          notify('error', '资源文件超过站点上传限制，请联系管理员在稿件仓库替换');
         } else {
           notify('error', `替换失败（HTTP ${res.status}）: ${res.text}`);
         }
@@ -196,7 +209,11 @@ export default function Page() {
       return;
     }
     try {
-      const res = await deleteArchive(form.sub_id);
+      const res = await deleteArchive(form.sub_id, revision.current);
+      if (res.status === 409) {
+        notify('error', '稿件已变更，请刷新页面后重新编辑。');
+        return;
+      }
       if (res.ok) {
         notify('success', '稿件已彻底删除');
         window.location.href = '/archive/';
@@ -210,18 +227,26 @@ export default function Page() {
 
   const submitSave = useCallback(async () => {
     if (isSaving) return;
-    if (!form.sub_id) {
+    if (!form.id) {
       notify('error', '稿件尚未加载完成');
       return;
     }
-    const patch = toInfoPatch(form);
-    if (!patch.name) {
+    const patch = toInfoPatch(form, initial.current);
+    if (!Object.keys(patch).length) {
+      notify('info', '没有修改');
+      return;
+    }
+    if (!form.name.trim()) {
       notify('error', '作品名称不能为空');
       return;
     }
     setIsSaving(true);
     try {
-      const res = await updateInfo(form.sub_id, patch);
+      const res = await updateInfo(form.sub_id, patch, revision.current);
+      if (res.status === 409) {
+        notify('error', '稿件已变更，请刷新页面后重新编辑。');
+        return;
+      }
       if (res.status === 401) {
         notify('error', '认证失效，请先登录');
         window.location.href = '/archive/';
