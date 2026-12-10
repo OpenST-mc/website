@@ -33,6 +33,11 @@ const REQUIRED_ASSETS = [
   'apps/extra/litematic-preview/resource/assets.js',
   'apps/extra/litematic-preview/resource/opaque.js',
   'apps/extra/litematic-preview/resource/atlas.png',
+  'apps/extra/litematic-preview/resource/mesh-worker.js',
+  'apps/extra/litematic-preview/resource/nucleation.wasm',
+  'apps/extra/litematic-preview/resource/models.zip',
+  'apps/extra/litematic-preview/resource/models.zip.br',
+  'apps/extra/litematic-preview/resource/nucleation.wasm.br',
 ];
 
 // 静态资产缓存头（vercel.json）：immutable 必须保留。
@@ -86,11 +91,28 @@ if (!fs.existsSync(dbFile)) {
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf-8')) as {
   headers?: Array<{ source?: string; headers?: Array<{ key: string; value: string }> }>;
 };
-const csp = vercel.headers
-  ?.flatMap((h) => h.headers ?? [])
-  .find((h) => h.key.toLowerCase() === 'content-security-policy')?.value;
-if (!csp) fail('vercel.json 缺少 Content-Security-Policy');
-else if (csp.includes("'unsafe-eval'")) fail('CSP 仍含 unsafe-eval');
+const policies = (vercel.headers ?? []).flatMap((entry) =>
+  (entry.headers ?? [])
+    .filter((header) => header.key.toLowerCase() === 'content-security-policy')
+    .map((header) => ({ source: entry.source, value: header.value })),
+);
+const base = policies[0];
+const viewer = '/Extra-Function/litematic-preview';
+const sources = ['/(.*)', viewer, `${viewer}/resource/mesh-worker.js`];
+if (policies.length !== sources.length || policies.some((policy, i) => policy.source !== sources[i]))
+  fail('CSP 必须覆盖全站，并仅对预览页面和解析 Worker 例外');
+if (
+  !base ||
+  !base.value.includes("script-src 'self' https://va.vercel-scripts.com;") ||
+  base.value.includes("'wasm-unsafe-eval'") ||
+  base.value.includes("'unsafe-eval'")
+)
+  fail('全站 CSP 不允许 eval');
+else
+  for (const policy of policies.slice(1)) {
+    if (policy.value !== base.value.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"))
+      fail(`预览 CSP 错误: ${policy.source}`);
+  }
 
 for (const source of REQUIRED_IMMUTABLE_SOURCES) {
   const entry = vercel.headers?.find((h) => h.source === source);

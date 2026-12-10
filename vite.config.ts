@@ -17,6 +17,23 @@ const PUBLIC_ALIASES: Record<string, string> = {
   '/Extra-Function/': 'apps/extra/',
 };
 
+// Serve the same negotiated worker resources as the Vercel rewrites.
+function viewerCompression(root: string): Connect.NextHandleFunction {
+  const prefix = '/Extra-Function/litematic-preview/resource/';
+  return (req, res, next) => {
+    const url = req.url?.split('?')[0];
+    if (!url?.startsWith(prefix)) return next();
+    const name = url.slice(prefix.length);
+    if (name !== 'nucleation.wasm' && name !== 'models.zip') return next();
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (!(req.headers['accept-encoding'] ?? '').split(',').some((encoding) => encoding.trim() === 'br')) return next();
+    const file = path.join(root, 'apps/extra/litematic-preview/resource', name + '.br');
+    res.setHeader('Content-Encoding', 'br');
+    res.setHeader('Content-Type', name === 'models.zip' ? 'application/zip' : 'application/wasm');
+    fs.createReadStream(file).on('error', next).pipe(res);
+  };
+}
+
 // dev 兼容层：把公开别名路径下的静态资源重写到物理目录，行为对齐生产 vercel.json rewrites。
 // 无扩展名的请求是 Vike 页面路由（如 /Extra-Function/litematic-preview），不在此处理。
 function devPublicRewrites(): Plugin {
@@ -25,6 +42,7 @@ function devPublicRewrites(): Plugin {
     apply: 'serve',
     enforce: 'pre',
     configureServer(server) {
+      server.middlewares.use(viewerCompression(rootDir));
       server.middlewares.use((req, res, next) => {
         const raw = req.url ?? '';
         const pathname = raw.split('?')[0] ?? '';
@@ -77,6 +95,7 @@ function publicRewritesPreview(): Plugin {
   return {
     name: 'public-rewrites-preview',
     configurePreviewServer(server) {
+      server.middlewares.use(viewerCompression(outDir));
       server.middlewares.use(handle);
     },
   };

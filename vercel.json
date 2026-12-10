@@ -14,6 +14,26 @@
       ]
     },
     {
+      "source": "/Extra-Function/litematic-preview/resource/:file(models\\.zip|nucleation\\.wasm)",
+      "headers": [{ "key": "Vary", "value": "Accept-Encoding" }]
+    },
+    {
+      "source": "/Extra-Function/litematic-preview/resource/models.zip",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "headers": [
+        { "key": "Content-Encoding", "value": "br" },
+        { "key": "Content-Type", "value": "application/zip" }
+      ]
+    },
+    {
+      "source": "/Extra-Function/litematic-preview/resource/nucleation.wasm",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "headers": [
+        { "key": "Content-Encoding", "value": "br" },
+        { "key": "Content-Type", "value": "application/wasm" }
+      ]
+    },
+    {
       "source": "/content/(.*).(litematic|webp|png|jpg)",
       "headers": [
         {
@@ -64,9 +84,37 @@
           "value": "default-src 'self'; script-src 'self' https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
+    },
+    {
+      "source": "/Extra-Function/litematic-preview",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/Extra-Function/litematic-preview/resource/mesh-worker.js",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/Extra-Function/litematic-preview/resource/models.zip",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "destination": "/apps/extra/litematic-preview/resource/models.zip.br"
+    },
+    {
+      "source": "/Extra-Function/litematic-preview/resource/nucleation.wasm",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "destination": "/apps/extra/litematic-preview/resource/nucleation.wasm.br"
+    },
     { "source": "/favicon.ico", "destination": "/images/favicon-2.png" },
     { "source": "/index", "destination": "/index.html" },
     { "source": "/fonts/:path*", "destination": "/assets/fonts/:path*" },
