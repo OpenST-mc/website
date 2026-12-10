@@ -17,7 +17,8 @@ export function ArchivePicture({ kind, responsive, ...image }: ArchivePicturePro
       <source type="image/avif" media={media} srcSet={`${base}/${small}.avif`} />
       <source type="image/avif" srcSet={`${base}/${large}.avif`} />
       <source type="image/webp" media={media} srcSet={`${base}/${small}.webp`} />
-      <img {...image} src={`${base}/${large}.webp`} />
+      <source type="image/webp" srcSet={`${base}/${large}.webp`} />
+      <img {...image} />
     </picture>
   );
 }
