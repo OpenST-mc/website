@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import database from '../archive/data/database.json';
 import { execFileSync } from 'node:child_process';
 
-// Exercise the same generated lookup Vercel bundles, including on a clean test checkout.
+// Generate the lookup just as a clean Vercel build would.
 execFileSync(process.execPath, ['data/build.ts']);
 const item = database.find((entry) => entry.filename)!;
 const { default: download } = await import(/* @vite-ignore */ `${process.cwd()}/api/download.js`);
