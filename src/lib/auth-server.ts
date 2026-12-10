@@ -1,25 +1,7 @@
 import GitHub from '@auth/core/providers/github';
 import { Auth, type AuthConfig } from '@auth/core';
 
-const GH_REPO = process.env.GH_REPO ?? 'OpenST-mc/website';
-
-// 服务端判定：该 GitHub 用户对仓库是否具备 push 权限。
-async function hasRepoPush(ghToken: string): Promise<boolean> {
-  try {
-    const res = await fetch(`https://api.github.com/repos/${GH_REPO}`, {
-      headers: {
-        Authorization: `token ${ghToken}`,
-        'User-Agent': 'OpenST-Portal',
-        Accept: 'application/vnd.github+json',
-      },
-    });
-    if (!res.ok) return false;
-    const data = (await res.json()) as { permissions?: { push?: boolean } };
-    return data.permissions?.push === true;
-  } catch {
-    return false;
-  }
-}
+import { hasRepoPush } from './admin-policy';
 
 // Auth.js（@auth/core）服务端配置，运行于 Vercel Edge Function（api/auth/*）。
 // 方案 B：管理员判定写入会话；GitHub token 仅存于加密 JWT（HttpOnly），

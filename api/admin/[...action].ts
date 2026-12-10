@@ -1,4 +1,6 @@
-import { PROXY_SIG_HEADER, PROXY_TOKEN_HEADER, PROXY_TS_HEADER, signProxyRequest } from '../../src/lib/proxy-sign';
+import { encode } from '@auth/core/jwt';
+import { hasRepoPush } from '../../src/lib/admin-policy';
+import { proxyHeaders, validateWrite } from '../../src/lib/proxy-sign';
 import { readEdgeSession } from '../../src/lib/edge-session';
 
 // 方案 B（ADR-005）：已认证管理员代理。
@@ -8,7 +10,10 @@ export const config = { runtime: 'edge' as const };
 const WORKER_BASE = 'https://api.openstmc.com';
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  });
 }
 
 export default async function handler(request: Request): Promise<Response> {
@@ -18,22 +23,43 @@ export default async function handler(request: Request): Promise<Response> {
   if (!secret) return json(500, { error: 'Proxy not configured' });
 
   const action = new URL(request.url).pathname.replace(/^\/api\/admin\//, '');
-  if (!/^[a-z0-9-]+$/.test(action)) return json(400, { error: 'Invalid action' });
+  if (!['update-info', 'delete-archive', 'edit-state', 'upload-grant'].includes(action))
+    return json(400, { error: 'Invalid action' });
+
+  const rejected = validateWrite(request, 'application/json');
+  if (rejected) return rejected;
 
   const session = await readEdgeSession(request);
-  if (!session?.isAdmin || !session.ghToken) return json(403, { error: 'Forbidden' });
+  if (!session?.isAdmin || !session.ghToken || !(await hasRepoPush(session.ghToken)))
+    return json(403, { error: 'Forbidden' });
 
+  if (action === 'upload-grant') {
+    const key = process.env.UPLOAD_TOKEN_SECRET;
+    if (!key) return json(503, { error: 'Upload key unavailable' });
+    const input = await request.json();
+    if (
+      !['update-preview', 'replace-litematic'].includes(input.action) ||
+      !/^sub-\d+(?:-\d+)?$/.test(input.folder) ||
+      !/^[0-9a-f]{40}$/.test(input.revision) ||
+      typeof input.name !== 'string' ||
+      input.name.length > 200
+    )
+      return json(400, { error: 'Invalid grant parameters' });
+    const { action: target, folder, revision, name } = input;
+    const grant = await encode({
+      secret: key,
+      salt: 'openst-admin-upload-v1',
+      maxAge: 300,
+      token: { action: target, folder, revision, name, token: session.ghToken },
+    });
+    return json(200, { grant });
+  }
   const body = await request.arrayBuffer();
-  const timestamp = Math.floor(Date.now() / 1000).toString();
-  const signature = await signProxyRequest(secret, timestamp, body, session.ghToken);
-
   const upstream = await fetch(`${WORKER_BASE}/api/admin/${action}`, {
     method: 'POST',
     headers: {
       'content-type': request.headers.get('content-type') ?? 'application/json',
-      [PROXY_TS_HEADER]: timestamp,
-      [PROXY_TOKEN_HEADER]: session.ghToken,
-      [PROXY_SIG_HEADER]: signature,
+      ...(await proxyHeaders(request, secret, body, session.ghToken)),
     },
     body,
   });

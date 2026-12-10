@@ -3,7 +3,7 @@ import { getConfig } from './lib/config.js';
 import { verifyWorkerProxy } from './lib/crypto.js';
 import { getCORSHeaders, handleCORS } from './lib/http.js';
 import { handleCheckAdmin, handleExchangeToken, handleLogout, handleSession } from './routes/auth.js';
-import { handleDeleteArchive, handleReplaceLitematic, handleUpdateInfo, handleUpdatePreview } from './routes/admin.js';
+import { handleAdmin } from './routes/admin.js';
 import {
   handleArchiveUpload,
   handleDownload,
@@ -81,24 +81,8 @@ async function route(request, env, ctx) {
     return handleCheckAdmin({ request, url, config });
   }
 
-  // --- [3] 管理员修改数据 (按字段合并 info.json) ---
-  if (url.pathname === '/api/admin/update-info' && request.method === 'POST') {
-    return handleUpdateInfo({ request, config, proxyToken });
-  }
-
-  // --- [3.1] 更换预览图（写 preview.* 源图，派生图由 archive CI 重建）---
-  if (url.pathname === '/api/admin/update-preview' && request.method === 'POST') {
-    return handleUpdatePreview({ request, config, proxyToken });
-  }
-
-  // --- [3.3] 管理员专项替换资源文件（filename / sha256 由 archive CI 重新派生）---
-  if (url.pathname === '/api/admin/replace-litematic' && request.method === 'POST') {
-    return handleReplaceLitematic({ request, config, proxyToken });
-  }
-
-  // --- [3.4] 彻底删除稿件文件夹 ---
-  if (url.pathname === '/api/admin/delete-archive' && request.method === 'POST') {
-    return handleDeleteArchive({ request, config, proxyToken });
+  if (url.pathname.startsWith('/api/admin/') && request.method === 'POST') {
+    return handleAdmin({ request, env, config, proxyToken });
   }
 
   // --- [4] 投稿中继（需登录：Vercel /api/upload-token 签发的短时令牌）---

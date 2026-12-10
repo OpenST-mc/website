@@ -8,20 +8,23 @@ const { default: worker } = (await import(/* @vite-ignore */ workerUrl)) as {
   default: { fetch(request: Request, env: Record<string, string>): Promise<Response> };
 };
 
-const env = { WORKER_PROXY_SECRET: 'test-secret', BOT_TOKEN: 'test-bot', CHAT_ID: 'test-chat' };
+const env = { UPLOAD_TOKEN_SECRET: 'test-secret', BOT_TOKEN: 'test-bot', CHAT_ID: 'test-chat' };
 const origin = 'https://openstmc.com';
 const mib = 1024 * 1024;
 
 async function upload(path: string, bytes: number, contentLength?: string): Promise<Response> {
-  const { token } = await signUploadToken(env.WORKER_PROXY_SECRET, 'octocat');
+  const { token } = await signUploadToken(env.UPLOAD_TOKEN_SECRET, 'octocat');
   const headers = new Headers({
     origin,
     'x-openst-upload-token': token,
     'x-openst-upload-user': 'octocat',
   });
+  if (path.includes('wiki')) headers.set('authorization', 'Bearer fixture');
   if (contentLength) headers.set('content-length', contentLength);
 
   const form = new FormData();
+  form.append('path', 'machines');
+  form.append('user', 'Unverified form name');
   form.append('name', 'Test archive');
   form.append('title', 'Test wiki archive');
   form.append('preview', new Blob(['preview'], { type: 'image/png' }), 'preview.png');
@@ -34,9 +37,12 @@ async function upload(path: string, bytes: number, contentLength?: string): Prom
 }
 
 function mockRelay(failure?: string) {
-  const relay = vi.fn(async (url: string) => {
+  const relay = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/user')) return Response.json({ login: 'octocat' });
     if (url.startsWith('https://api.github.com/')) return Response.json({ number: 42 });
     const method = new URL(url).pathname.split('/').pop();
+    const caption = init?.body instanceof FormData && init.body.get('caption');
+    if (typeof caption === 'string' && caption.startsWith('Wiki')) expect(caption).toContain('贡献者: @octocat');
     if (method === failure) return Response.json({ ok: false });
     if (method === 'getFile') return Response.json({ ok: true, result: { file_id: 'archive-id' } });
     return Response.json({ ok: true, result: { document: { file_id: 'archive-id' } } });
@@ -54,7 +60,10 @@ describe('Worker archive uploads', () => {
   ])('rejects an oversized multipart body at %s without trusting Content-Length %s', async (path, contentLength) => {
     const relay = mockRelay();
     const response = await upload(path, 50 * mib, contentLength);
-    expect({ status: response.status, upstreamRequests: relay.mock.calls.length }).toEqual({
+    expect({
+      status: response.status,
+      upstreamRequests: relay.mock.calls.filter(([url]) => !url.endsWith('/user')).length,
+    }).toEqual({
       status: 413,
       upstreamRequests: 0,
     });

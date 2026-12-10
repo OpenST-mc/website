@@ -30,7 +30,7 @@ import './archive.css';
 
 const FAVS_KEY = 'openst_favs';
 type PendingData<T> = T | null | 'error';
-type DetailTarget = { id: string } | { subId: string };
+type DetailTarget = { subId: string; fromLink: boolean };
 
 function loadFavorites(): string[] {
   try {
@@ -65,6 +65,18 @@ export default function Page() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const items = catalog === 'error' ? null : catalog;
+  const favoriteKeys = useMemo(() => {
+    const keys = new Map<string, string>();
+    for (const item of items ?? firstPage) {
+      if (!keys.has(item.id)) keys.set(item.id, item.sub_id);
+      keys.set(item.sub_id, item.sub_id);
+    }
+    return keys;
+  }, [items, firstPage]);
+  const favoriteIds = useMemo(
+    () => new Set(favorites.map((key) => favoriteKeys.get(key) ?? key)),
+    [favorites, favoriteKeys],
+  );
   const index = useMemo(
     () => (items && dictionary && dictionary !== 'error' ? createSearchIndex(items, dictionary) : undefined),
     [items, dictionary],
@@ -79,9 +91,9 @@ export default function Page() {
 
   const fullFilteredList = useMemo(() => {
     let list = getFilteredList(items, searchQuery, selectedTags, index);
-    if (showOnlyFavs) list = list.filter((item) => favorites.includes(item.id));
+    if (showOnlyFavs) list = list.filter((item) => favoriteIds.has(item.sub_id));
     return list;
-  }, [items, searchQuery, selectedTags, index, showOnlyFavs, favorites]);
+  }, [items, searchQuery, selectedTags, index, showOnlyFavs, favoriteIds]);
 
   const resultCount = items ? fullFilteredList.length : total;
   const totalPages = Math.max(1, Math.ceil(resultCount / PAGE_SIZE));
@@ -93,10 +105,7 @@ export default function Page() {
         : Object.fromEntries(Object.entries(tagGroups).map(([category, tags]) => [category, new Set(tags)])),
     [items, selectedTags, tagGroups],
   );
-  const detailItem =
-    detailTarget && items
-      ? items.find((item) => ('id' in detailTarget ? item.id === detailTarget.id : item.sub_id === detailTarget.subId))
-      : undefined;
+  const detailItem = detailTarget ? items?.find((item) => item.sub_id === detailTarget.subId) : undefined;
 
   useEffect(() => setCurrentPage(1), [selectedTags, searchQuery, showOnlyFavs]);
 
@@ -133,7 +142,7 @@ export default function Page() {
   useEffect(() => {
     const applyFromUrl = () => {
       const subId = parseSubIdFromSearch(window.location.search);
-      setDetailTarget(subId ? { subId } : null);
+      setDetailTarget(subId ? { subId, fromLink: true } : null);
     };
     applyFromUrl();
     window.addEventListener('popstate', applyFromUrl);
@@ -141,7 +150,7 @@ export default function Page() {
   }, []);
 
   useEffect(() => {
-    const suffix = detailTarget && 'subId' in detailTarget ? 'OpenST 档案馆' : 'OpenST Archive';
+    const suffix = detailTarget?.fromLink ? 'OpenST 档案馆' : 'OpenST Archive';
     document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : 'OpenST Archive';
   }, [detailItem, detailTarget]);
 
@@ -178,7 +187,7 @@ export default function Page() {
   };
 
   const openDetail = (item: ArchiveCardItem) => {
-    setDetailTarget({ id: item.id });
+    setDetailTarget({ subId: item.sub_id, fromLink: false });
     if (item.sub_id) {
       window.history.pushState({ subId: item.sub_id }, '', `${window.location.pathname}?${item.sub_id}`);
     }
@@ -191,7 +200,7 @@ export default function Page() {
 
   const openEdit = (item: ArchiveCardItem) => {
     if (!item?.id) return;
-    window.location.href = `/admin_tools/admin_edit?folder=${encodeURIComponent(item.id.trim())}`;
+    window.location.href = `/admin_tools/admin_edit?id=${encodeURIComponent(item.sub_id)}`;
   };
 
   const open3DPreview = (item: ArchiveItem) => {
@@ -212,7 +221,10 @@ export default function Page() {
 
   const toggleFavorite = (itemId: string) => {
     setFavorites((prev) => {
-      const next = prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId];
+      const keys = new Set(prev.map((key) => favoriteKeys.get(key) ?? key));
+      if (keys.has(itemId)) keys.delete(itemId);
+      else keys.add(itemId);
+      const next = [...keys];
       try {
         localStorage.setItem(FAVS_KEY, JSON.stringify(next));
       } catch {
@@ -279,7 +291,7 @@ export default function Page() {
 
             {(!isLoading && (!hasLoadError || !needsCatalog) ? pagedList : []).map((item, index) => (
               <ArchiveCard
-                key={item.id}
+                key={item.sub_id}
                 item={{
                   ...item,
                   preview: getSafePath(item.preview),
@@ -287,10 +299,10 @@ export default function Page() {
                 }}
                 priority={index === 0}
                 isAdmin={isAdmin}
-                isFav={favorites.includes(item.id)}
+                isFav={favoriteIds.has(item.sub_id)}
                 onOpen={() => openDetail(item)}
                 onEdit={() => openEdit(item)}
-                onToggleFav={() => toggleFavorite(item.id)}
+                onToggleFav={() => toggleFavorite(item.sub_id)}
               />
             ))}
           </div>

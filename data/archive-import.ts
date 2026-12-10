@@ -152,20 +152,16 @@ export function parseMetaIndex(raw: unknown): Map<string, MetaIndexEntry> {
   return out;
 }
 
-/** 稳定 id -> 稿件文件夹；同时守住网站 id（文件夹名）全局唯一。 */
+/** 稳定 id -> 稿件文件夹；文件夹名可在不同分类中重复。 */
 export function buildFolderMap(records: FolderRecord[]): Map<string, FolderLocation> {
   const byId = new Map<string, FolderLocation>();
-  const byFolder = new Map<string, string>();
 
   for (const record of records) {
     if (!isSubId(record.id)) fail(`非法稳定 id: ${record.id}`);
     assertSafeCategory(record.category, `稿件文件夹 category (${record.id})`);
     assertSafeSegment(record.folder, `稿件文件夹 (${record.id})`);
     if (byId.has(record.id)) fail(`重复稳定 id: ${record.id}`);
-    const owner = byFolder.get(record.folder);
-    if (owner !== undefined) fail(`重复文件夹 id: ${record.folder}（${owner} 与 ${record.category}）`);
     byId.set(record.id, { category: record.category, folder: record.folder });
-    byFolder.set(record.folder, record.category);
   }
 
   return byId;
@@ -188,16 +184,12 @@ export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<stri
     );
   }
 
-  const seenFolders = new Set<string>();
   return index.map((entry) => {
     const location = folders.get(entry.id);
     if (!location) fail(`缺少文件夹映射: ${entry.id}`);
     if (location.category !== entry.category) {
       fail(`category 不一致: ${entry.id} index=${entry.category} meta=${location.category}`);
     }
-    if (seenFolders.has(location.folder)) fail(`重复文件夹 id: ${location.folder}`);
-    seenFolders.add(location.folder);
-
     const base = contentBase(location);
     if (entry.preview && !entry.preview.startsWith(`${base}/`)) {
       fail(`preview 路径与文件夹不一致: ${entry.id} -> ${entry.preview}`);
