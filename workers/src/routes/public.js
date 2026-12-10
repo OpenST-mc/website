@@ -225,17 +225,48 @@ export async function handleWikiSubmit({ request, url, config }) {
     return new Response('Too Many Requests', { status: 429, headers: getCORSHeaders(request) });
   }
 
-  const fd = await readArchiveForm(request);
+  const csrf = checkCSRF(request);
+  if (csrf) return csrf;
+  const token = getAuthToken(request);
+  const identity =
+    token &&
+    (await fetch('https://api.github.com/user', {
+      headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
+    }));
+  const user = identity?.ok && (await identity.json()).login;
+  if (typeof user !== 'string' || !user)
+    return new Response('Unauthorized', { status: 401, headers: getCORSHeaders(request) });
+  if (!request.headers.get('content-type')?.toLowerCase().startsWith('multipart/form-data;')) {
+    return new Response('Expected multipart upload', { status: 415, headers: getCORSHeaders(request) });
+  }
+  let fd;
+  try {
+    fd = await readArchiveForm(request);
+  } catch {
+    return new Response('Invalid multipart body', { status: 400, headers: getCORSHeaders(request) });
+  }
   if (!fd) {
     return new Response('Payload Too Large', { status: 413, headers: getCORSHeaders(request) });
   }
 
   const zipFile = fd.get('file');
-  const user = fd.get('user');
   const title = fd.get('title');
   const path = fd.get('path');
   const customBody = fd.get('body');
-  const token = getAuthToken(request);
+  if (
+    !(zipFile instanceof File) ||
+    !zipFile.size ||
+    !/\.zip$/i.test(zipFile.name) ||
+    typeof title !== 'string' ||
+    !title.trim() ||
+    title.length > 256 ||
+    typeof path !== 'string' ||
+    !path.trim() ||
+    path.length > 512 ||
+    (customBody !== null && (typeof customBody !== 'string' || customBody.length > 64000))
+  ) {
+    return new Response('Invalid wiki submission', { status: 400, headers: getCORSHeaders(request) });
+  }
 
   const docFd = new FormData();
   docFd.append('chat_id', config.chatId);

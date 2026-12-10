@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { encode, type JWT } from '@auth/core/jwt';
 import handler from '../api/admin/[...action].ts';
-import { verifyProxyRequest, PROXY_SIG_HEADER, PROXY_TOKEN_HEADER, PROXY_TS_HEADER } from '../src/lib/proxy-sign.ts';
+import { PROXY_TOKEN_HEADER } from '../src/lib/proxy-sign.ts';
 
 const AUTH_SECRET = 'test-auth-secret';
 const WORKER_SECRET = 'test-worker-secret';
@@ -11,7 +11,7 @@ async function adminRequest(token: Partial<JWT>): Promise<Request> {
   const jwt = await encode({ token, secret: AUTH_SECRET, salt: SALT });
   return new Request('https://openstmc.com/api/admin/update-info', {
     method: 'POST',
-    headers: { cookie: `${SALT}=${jwt}`, 'content-type': 'application/json' },
+    headers: { origin: 'https://openstmc.com', cookie: `${SALT}=${jwt}`, 'content-type': 'application/json' },
     body: JSON.stringify({ folder: 'abc', newInfo: { name: 'x' } }),
   });
 }
@@ -28,6 +28,7 @@ describe('api/admin proxy (方案 B)', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        if (String(url).includes('api.github.com')) return Response.json({ permissions: { push: true } });
         captured = { url: String(url), init: init ?? {} };
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
@@ -43,14 +44,11 @@ describe('api/admin proxy (方案 B)', () => {
 
     const headers = captured!.init.headers as Record<string, string>;
     expect(headers[PROXY_TOKEN_HEADER]).toBe('gho_user_token');
-    const valid = await verifyProxyRequest(
-      WORKER_SECRET,
-      headers[PROXY_TS_HEADER]!,
-      captured!.init.body as ArrayBuffer,
-      'gho_user_token',
-      headers[PROXY_SIG_HEADER]!,
-    );
-    expect(valid).toBe(true);
+    const { verifyWorkerProxy } = await import(/* @vite-ignore */ `${process.cwd()}/workers/src/lib/crypto.js`);
+    const valid = await verifyWorkerProxy(new Request(captured!.url, captured!.init), {
+      WORKER_PROXY_SECRET: WORKER_SECRET,
+    });
+    expect(valid).toEqual({ token: 'gho_user_token' });
   });
 
   it('rejects unauthenticated and non-admin requests without calling the Worker', async () => {
@@ -69,4 +67,14 @@ describe('api/admin proxy (方案 B)', () => {
     const badAction = new Request('https://openstmc.com/api/admin/../evil', { method: 'POST' });
     expect((await handler(badAction)).status).toBe(400);
   });
+});
+
+it('rechecks repository permission before signing for an existing admin session', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) => {
+    requests.push(url);
+    return Response.json({ permissions: { push: false } });
+  });
+  expect((await handler(await adminRequest({ ghToken: 'fixture', isAdmin: true }))).status).toBe(403);
+  expect(requests).toEqual(['https://api.github.com/repos/OpenST-mc/website']);
 });

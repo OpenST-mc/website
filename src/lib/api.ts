@@ -5,11 +5,18 @@ import { httpFetch } from './http.ts';
 import type { ArchiveInfoPatch } from './archive-info.ts';
 import type { WorkerResponse } from './types.ts';
 
-async function post(path: string, body: BodyInit, isJson: boolean): Promise<WorkerResponse> {
+async function post(
+  path: string,
+  body: BodyInit,
+  isJson: boolean,
+  grant?: string,
+  signal?: AbortSignal,
+): Promise<WorkerResponse> {
   const response = await httpFetch(path, {
     method: 'POST',
-    credentials: 'include',
-    headers: isJson ? { 'Content-Type': 'application/json' } : undefined,
+    signal,
+    credentials: grant ? 'omit' : 'include',
+    headers: isJson ? { 'Content-Type': 'application/json' } : grant ? { Authorization: `Upload ${grant}` } : undefined,
     body,
     timeoutMs: isJson ? 20_000 : 60_000,
   });
@@ -27,8 +34,12 @@ async function post(path: string, body: BodyInit, isJson: boolean): Promise<Work
 }
 
 /** 只提交人工维护字段；Worker 读取现有 info.json 后按字段合并。 */
-export function updateInfo(folder: string, newInfo: ArchiveInfoPatch): Promise<WorkerResponse> {
-  return post('/api/admin/update-info', JSON.stringify({ folder, newInfo }), true);
+export function updateInfo(
+  folder: string,
+  newInfo: Partial<ArchiveInfoPatch>,
+  revision: string,
+): Promise<WorkerResponse> {
+  return post('/api/admin/update-info', JSON.stringify({ folder, newInfo, revision }), true);
 }
 
 export interface SubmitIssuePayload {
@@ -42,20 +53,26 @@ export function submitIssue(payload: SubmitIssuePayload): Promise<WorkerResponse
   return post('/api/submit-issue', JSON.stringify(payload), true);
 }
 
-export function deleteArchive(folder: string): Promise<WorkerResponse> {
-  return post('/api/admin/delete-archive', JSON.stringify({ folder }), true);
+export function deleteArchive(folder: string, revision: string): Promise<WorkerResponse> {
+  return post('/api/admin/delete-archive', JSON.stringify({ folder, revision }), true);
 }
 
-export function replaceLitematic(file: File, folder: string): Promise<WorkerResponse> {
-  const fd = new FormData();
-  fd.append('file', file);
-  fd.append('folder', folder);
-  return post('/api/admin/replace-litematic', fd, false);
+export function editState(folder: string, signal: AbortSignal) {
+  return post('/api/admin/edit-state', JSON.stringify({ folder }), true, undefined, signal);
 }
 
-export function updatePreview(file: File, folder: string): Promise<WorkerResponse> {
-  const fd = new FormData();
-  fd.append('file', file);
-  fd.append('folder', folder);
-  return post('/api/admin/update-preview', fd, false);
+export async function uploadAdminFile(
+  action: 'update-preview' | 'replace-litematic',
+  file: File,
+  folder: string,
+  revision: string,
+) {
+  const result = await post(
+    '/api/admin/upload-grant',
+    JSON.stringify({ action, folder, revision, name: file.name }),
+    true,
+  );
+  if (!result.ok) return result;
+  const { grant } = result.json as { grant: string };
+  return post(`https://api.openstmc.com/api/admin/${action}`, file, false, grant);
 }

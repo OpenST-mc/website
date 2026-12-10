@@ -8,34 +8,25 @@ export const ARCHIVE_FILE_EXTENSIONS = ['.litematic', '.zip', '.rar'];
 export function normalizeInfoPatch(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
 
-  const { name, author, tags, description } = raw;
-  if (typeof name !== 'string') return null;
-  const cleanName = name.trim();
-  if (!cleanName || cleanName.length > 200) return null;
-
-  if (typeof author !== 'string' || author.length > 200) return null;
-
-  if (!Array.isArray(tags) || tags.length > 100) return null;
-  const cleanTags = [];
-  for (const tag of tags) {
-    if (typeof tag !== 'string') return null;
-    const clean = tag.trim();
-    if (!clean || clean.length > 100) return null;
-    if (!cleanTags.includes(clean)) cleanTags.push(clean);
+  const patch = {};
+  if ('name' in raw) {
+    if (typeof raw.name !== 'string' || !raw.name.trim() || raw.name.trim().length > 200) return null;
+    patch.name = raw.name.trim();
   }
-
-  if (typeof description !== 'string' || description.length > 200000) return null;
-
-  return {
-    name: cleanName,
-    author: author.trim() || '匿名',
-    tags: cleanTags,
-    description,
-  };
-}
-
-export function isFileEntry(value) {
-  return Boolean(value) && typeof value === 'object' && typeof value.arrayBuffer === 'function';
+  if ('author' in raw) {
+    if (typeof raw.author !== 'string' || raw.author.length > 200) return null;
+    patch.author = raw.author.trim() || '匿名';
+  }
+  if ('tags' in raw) {
+    if (!Array.isArray(raw.tags) || raw.tags.length > 100) return null;
+    if (!raw.tags.every((tag) => typeof tag === 'string' && tag.trim() && tag.trim().length <= 100)) return null;
+    patch.tags = [...new Set(raw.tags.map((tag) => tag.trim()))];
+  }
+  if ('description' in raw) {
+    if (typeof raw.description !== 'string' || raw.description.length > 200000) return null;
+    patch.description = raw.description;
+  }
+  return Object.keys(patch).length ? patch : null;
 }
 
 function isSafeFileName(name) {

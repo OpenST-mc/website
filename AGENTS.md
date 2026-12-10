@@ -179,3 +179,10 @@ AI must NOT：发明新的路由/目录映射、引入 CDN 或 `public/`、另�
 - 注释解释意图，不复述代码，保持简洁
 - 禁止 emoji；输入框默认文案（`DEFAULT_DESC`）是唯一例外
 - 格式、行宽、文件行数、命名与 emoji 均由 `format:check` / `lint` / `check:emoji` 守
+
+## 稿件写入部署
+
+- Vercel 与 Worker 共享两个不同的随机 Secret：`WORKER_PROXY_SECRET` 用于服务签名，`UPLOAD_TOKEN_SECRET` 用于投稿令牌和短时加密管理员授权。两端的 `GH_REPO` 应指向同一权限仓库。
+- 两端先设置 `PROXY_TRANSITION=1` 可兼容旧版代理签名和投稿上传令牌。部署两端后先关闭 Vercel 的过渡开关，等待 10 分钟（现有上传令牌 TTL），再关闭 Worker 开关。新版编辑器必须配套新版 Worker；先使 Worker 可用再切换编辑器流量，旧标签页需要刷新以加载编辑版本。
+- WAF 新增 `POST /api/admin/edit-state`；保留 `POST`/`OPTIONS` `/api/admin/update-preview` 与 `/api/admin/replace-litematic`（浏览器持授权直传）。`/api/admin/upload-grant` 仅在 Vercel 同源处理，不需要 Worker 白名单。
+- archive 分支合入后发布 `data/release.json`。已部署旧索引仍可使用。下载使用部署子模块的 Git SHA，`raw=1` 保持 GitHub 直链。
