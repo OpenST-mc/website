@@ -4,7 +4,7 @@ import { encode } from '@auth/core/jwt';
 import admin from '../api/admin/[...action].ts';
 import { editState, uploadAdminFile, updateInfo } from '../src/lib/api.ts';
 import { proxyHeaders } from '../src/lib/proxy-sign.ts';
-// Exact producer snapshots from main (dbd5097d); only shared import paths differ.
+// Main (dbd5097d) producer snapshots with relocated shared imports.
 import legacyAdmin from './fixtures/main-site/api/admin/[...action].ts';
 import {
   deleteArchive as legacyDelete,

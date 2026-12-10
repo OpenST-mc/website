@@ -48,7 +48,7 @@ describe('api/admin proxy (方案 B)', () => {
     const valid = await verifyWorkerProxy(new Request(captured!.url, captured!.init), {
       WORKER_PROXY_SECRET: WORKER_SECRET,
     });
-    expect(valid).toEqual({ token: 'gho_user_token' });
+    expect(valid).toEqual({ token: 'gho_user_token', legacy: false });
   });
 
   it('rejects unauthenticated and non-admin requests without calling the Worker', async () => {
