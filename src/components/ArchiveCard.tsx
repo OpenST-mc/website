@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { useLazyImage } from '../hooks/useLazyImage';
-import type { ArchiveItem } from '../lib/types';
+import { useCallback, useState } from 'react';
+import type { ArchiveCardItem } from '../lib/types';
 
 interface ArchiveCardProps {
-  item: Pick<ArchiveItem, 'id' | 'name' | 'author' | 'tags' | 'preview' | 'thumb'>;
+  item: Omit<ArchiveCardItem, 'sub_id'>;
+  priority?: boolean;
   isAdmin: boolean;
   isFav: boolean;
   onOpen: () => void;
@@ -11,17 +11,20 @@ interface ArchiveCardProps {
   onToggleFav: () => void;
 }
 
-export function ArchiveCard({ item, isAdmin, isFav, onOpen, onEdit, onToggleFav }: ArchiveCardProps) {
-  const fallbackSrc = item.preview;
-  const [useFallback, setUseFallback] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
-  const activeSrc = useFallback ? fallbackSrc : item.thumb || fallbackSrc;
-  const { ref, src, visible } = useLazyImage(activeSrc);
+export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, onToggleFav }: ArchiveCardProps) {
+  const [failedSources, setFailedSources] = useState<string[]>([]);
+  const src = item.thumb && !failedSources.includes(item.thumb) ? item.thumb : item.preview;
+  const markFailed = useCallback(() => {
+    if (src) setFailedSources((prev) => (prev.includes(src) ? prev : [...prev, src]));
+  }, [src]);
 
-  useEffect(() => {
-    setImgFailed(false);
-    setUseFallback(false);
-  }, [item.preview, item.thumb]);
+  // An eager image can fail before React attaches its error handler.
+  const checkImage = useCallback(
+    (image: HTMLImageElement | null) => {
+      if (image?.complete && !image.naturalWidth) markFailed();
+    },
+    [markFailed],
+  );
 
   return (
     <div className="group bg-panel rounded-[20px] overflow-hidden border border-white/5 hover:border-brand/40 active:scale-[0.98] transition-all duration-300 shadow-lg flex flex-col h-full relative">
@@ -75,20 +78,18 @@ export function ArchiveCard({ item, isAdmin, isFav, onOpen, onEdit, onToggleFav 
         aria-label={`查看 ${item.name}`}
         className="aspect-[16/9] overflow-hidden relative cursor-pointer bg-black/20 w-full"
       >
-        {imgFailed ? (
+        {!src || failedSources.includes(src) ? (
           <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">预览图加载失败</div>
         ) : (
           <img
-            ref={ref}
+            ref={checkImage}
             src={src}
             alt={item.name}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
             decoding="async"
-            onError={() => {
-              if (!useFallback && activeSrc !== fallbackSrc) setUseFallback(true);
-              else setImgFailed(true);
-            }}
-            className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-500 ${visible ? 'opacity-100' : 'opacity-0'}`}
+            onError={markFailed}
+            className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />

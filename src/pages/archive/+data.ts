@@ -1,12 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseDatabase, parseS2T } from '../../lib/schema';
+import { CATEGORIES } from '../../lib/config';
+import { calculateDynamicTags } from '../../lib/logic';
+import { parseDatabase } from '../../lib/schema';
 import type { ArchiveData } from '../../lib/types';
+import { PAGE_SIZE } from './constants';
 
-// 构建期注入：稿件列表（SSG 首屏含内容）+ 繁简字典。
+// Prerender card fields, the count and sidebar tags.
 export function data(): ArchiveData {
-  const root = process.cwd();
-  const dbRaw: unknown = JSON.parse(fs.readFileSync(path.join(root, 'archive/data/database.json'), 'utf-8'));
-  const dictText = fs.readFileSync(path.join(root, 'assets/s2t/STCharacters.txt'), 'utf-8');
-  return { items: parseDatabase(dbRaw), dict: parseS2T(dictText) };
+  const dbRaw: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'archive/data/database.json'), 'utf-8'));
+  const items = parseDatabase(dbRaw);
+  const firstPage = items.slice(0, PAGE_SIZE).map(({ id, name, author, tags, preview, thumb, sub_id: subId }) => ({
+    id,
+    name,
+    author,
+    tags,
+    preview,
+    thumb,
+    sub_id: subId,
+  }));
+  const groups = calculateDynamicTags(items, CATEGORIES, {});
+  const tagGroups = Object.fromEntries(Object.entries(groups).map(([category, tags]) => [category, [...tags]]));
+  return { firstPage, total: items.length, tagGroups };
 }

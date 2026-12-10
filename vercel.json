@@ -5,6 +5,15 @@
   "trailingSlash": false,
   "headers": [
     {
+      "source": "/assets/static/(database|STCharacters)\\.([A-Za-z0-9_-]+)\\.(json|txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/content/(.*).(litematic|webp|png|jpg)",
       "headers": [
         {

@@ -24,9 +24,12 @@ export interface ArchiveDict {
 }
 
 /** /archive 页构建期注入数据。 */
+export type ArchiveCardItem = Pick<ArchiveItem, 'id' | 'name' | 'author' | 'tags' | 'preview' | 'thumb' | 'sub_id'>;
+
 export interface ArchiveData {
-  items: ArchiveItem[];
-  dict: ArchiveDict;
+  firstPage: ArchiveCardItem[];
+  total: number;
+  tagGroups: Record<string, string[]>;
 }
 
 /** Auth.js 会话中的用户资料（HttpOnly Cookie 之外可读的非敏感部分）。 */
