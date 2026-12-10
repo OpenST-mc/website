@@ -16,8 +16,7 @@ function json(status: number, body: unknown): Response {
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'Method Not Allowed' });
 
-  const secret =
-    process.env.PROXY_TRANSITION === '1' ? process.env.WORKER_PROXY_SECRET : process.env.UPLOAD_TOKEN_SECRET;
+  const secret = process.env.WORKER_PROXY_SECRET;
   if (!secret) return json(500, { error: 'Proxy not configured' });
 
   const session = await readEdgeSession(request);

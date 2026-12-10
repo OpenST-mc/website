@@ -19,33 +19,21 @@ const TS_MS = 1700000000_000;
 const GH = 'gho_dummy_token';
 const BODY = new TextEncoder().encode('{"folder":"abc","name":"x"}');
 
-it('accepts valid signatures from either deployed version during the transition', async () => {
+it('sends only the signature headers understood by the deployed Worker', async () => {
   const { verifyWorkerProxy, verifyUploadToken: verifyWorkerUpload } = await import(
     /* @vite-ignore */ `${process.cwd()}/workers/src/lib/crypto.js`
   );
-  const env = { WORKER_PROXY_SECRET: SECRET, UPLOAD_TOKEN_SECRET: 'separate-key', PROXY_TRANSITION: '1' };
+  const env = { WORKER_PROXY_SECRET: SECRET };
   const request = new Request('https://worker.test/api/admin/update-info', { method: 'POST', body: BODY });
-  const oldFlag = process.env.PROXY_TRANSITION;
-  try {
-    process.env.PROXY_TRANSITION = '1';
-    const headers = await proxyHeaders(request, SECRET, BODY.buffer, GH);
-    expect(
-      await verifyProxyRequest(SECRET, headers['x-openst-proxy-ts'], BODY, GH, headers['x-openst-proxy-sig']),
-    ).toBe(true);
-    const legacy = new Headers(headers);
-    legacy.delete('x-openst-proxy-v2');
-    expect(await verifyWorkerProxy(new Request(request, { headers: legacy }), env)).toEqual({ token: GH });
-    for (const key of [SECRET, env.UPLOAD_TOKEN_SECRET]) {
-      const { token } = await signUploadToken(key, 'editor');
-      const upload = new Request('https://worker.test/api/archive-upload', {
-        headers: { 'x-openst-upload-token': token, 'x-openst-upload-user': 'editor' },
-      });
-      expect(await verifyWorkerUpload(upload, env)).toEqual({ login: 'editor' });
-    }
-  } finally {
-    if (oldFlag === undefined) delete process.env.PROXY_TRANSITION;
-    else process.env.PROXY_TRANSITION = oldFlag;
-  }
+  const headers = await proxyHeaders(SECRET, BODY.buffer, GH);
+  expect(Object.keys(headers).sort()).toEqual(['x-openst-proxy-gh-token', 'x-openst-proxy-sig', 'x-openst-proxy-ts']);
+  expect(await verifyWorkerProxy(new Request(request, { headers }), env)).toEqual({ token: GH });
+
+  const { token } = await signUploadToken(SECRET, 'editor');
+  const upload = new Request('https://worker.test/api/archive-upload', {
+    headers: { 'x-openst-upload-token': token, 'x-openst-upload-user': 'editor' },
+  });
+  expect(await verifyWorkerUpload(upload, env)).toEqual({ login: 'editor' });
 });
 
 // Mirrors workers/src/lib/crypto.js helper; proves cross-impl parity.

@@ -28,7 +28,7 @@ export default async function handler(request: Request): Promise<Response> {
     method: 'POST',
     headers: {
       'content-type': request.headers.get('content-type') ?? 'application/json',
-      ...(await proxyHeaders(request, secret, body, session.ghToken)),
+      ...(await proxyHeaders(secret, body, session.ghToken)),
     },
     body,
   });

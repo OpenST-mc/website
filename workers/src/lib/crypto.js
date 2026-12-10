@@ -52,19 +52,14 @@ export async function verifyWorkerProxy(request, env) {
   if (Math.abs(Math.floor(Date.now() / 1000) - tsNum) > PROXY_MAX_SKEW_SEC) return null;
 
   const bodyHash = await sha256HexBytes(await request.clone().arrayBuffer());
-  const path = new URL(request.url).pathname;
-  const purpose = path.startsWith('/api/admin/') ? 'admin' : 'submit';
-  const payload = `${ts}\n${bodyHash}\n${ghToken}`;
-  const v2 = request.headers.get('x-openst-proxy-v2');
-  if (!v2 && env.PROXY_TRANSITION !== '1') return null;
-  const expected = await hmacHex(secret, v2 ? `v2\n${purpose}\n${request.method}\n${path}\n${payload}` : payload);
-  if (!timingSafeEqualHex(expected, v2 || sig)) return null;
+  const expected = await hmacHex(secret, `${ts}\n${bodyHash}\n${ghToken}`);
+  if (!timingSafeEqualHex(expected, sig)) return null;
   return { token: ghToken };
 }
 
 // 校验 x-openst-upload-token（`<exp>.<hmac>`）；有效返回 { login }。
 export async function verifyUploadToken(request, env) {
-  const secret = env.UPLOAD_TOKEN_SECRET || (env.PROXY_TRANSITION === '1' && env.WORKER_PROXY_SECRET);
+  const secret = env.WORKER_PROXY_SECRET;
   if (!secret) return null;
   const token = request.headers.get('x-openst-upload-token');
   const login = request.headers.get('x-openst-upload-user');
@@ -81,10 +76,6 @@ export async function verifyUploadToken(request, env) {
   if (exp < now || exp > now + UPLOAD_TOKEN_TTL_SEC) return null;
 
   const expected = await hmacHex(secret, `upload\n${expStr}\n${login}`);
-  if (!timingSafeEqualHex(expected, sig)) {
-    if (env.PROXY_TRANSITION !== '1' || !env.WORKER_PROXY_SECRET) return null;
-    const prior = await hmacHex(env.WORKER_PROXY_SECRET, `upload\n${expStr}\n${login}`);
-    if (!timingSafeEqualHex(prior, sig)) return null;
-  }
+  if (!timingSafeEqualHex(expected, sig)) return null;
   return { login };
 }

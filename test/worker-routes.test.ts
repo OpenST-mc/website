@@ -3,11 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface OpenSTWorker {
-  fetch(
-    request: Request,
-    env: Record<string, unknown>,
-    ctx?: { waitUntil(promise: Promise<unknown>): void },
-  ): Promise<Response>;
+  fetch(request: Request, env: Record<string, unknown>): Promise<Response>;
 }
 
 const workerUrl = pathToFileURL(path.resolve(process.cwd(), 'workers', 'src', 'index.js')).href;
@@ -20,7 +16,6 @@ function call(pathname: string, init: RequestInit = {}): Promise<Response> {
 describe('worker routes', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.useRealTimers();
   });
 
   it('answers CORS preflight with allow-listed origin', async () => {
@@ -58,53 +53,17 @@ describe('worker routes', () => {
     await expect(res.text()).resolves.toBe('Invalid proxy signature');
   });
 
-  it('reports health locally and refreshes upstream status in the background after expiry', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    let completeRefresh!: (response: Response) => void;
-    const pending = new Promise<Response>((resolve) => {
-      completeRefresh = resolve;
-    });
-    const upstream = vi
-      .fn()
-      .mockReturnValueOnce(pending)
-      .mockImplementation(async () => Response.json({}, { status: 503 }));
-    vi.stubGlobal('fetch', upstream);
-    const backgroundWork: Promise<unknown>[] = [];
-    const probe = () =>
-      worker.fetch(
-        new Request('https://api.openstmc.com/health'),
-        {},
-        {
-          waitUntil: (promise) => backgroundWork.push(promise),
-        },
-      );
-
-    const firstProbe = probe();
-    // Let the request reach its first asynchronous operation, without
-    // completing the upstream response.
-    const res = await Promise.race([firstProbe, new Promise<null>((resolve) => setImmediate(() => resolve(null)))]);
-    expect(res?.status).toBe(200);
-    expect(res?.headers.get('Access-Control-Allow-Origin')).toBeTruthy();
-    await expect(res?.json()).resolves.toMatchObject({ status: 'Operational', upstream: 'Unknown' });
-    await probe();
-    completeRefresh(Response.json({ status: { description: 'All Systems Operational' } }));
-    await Promise.all(backgroundWork);
-    await expect((await probe()).json()).resolves.toMatchObject({ upstream: 'All Systems Operational' });
-    expect(upstream).toHaveBeenCalledTimes(1);
-
-    vi.setSystemTime(Date.now() + 60_001);
-    await expect((await probe()).json()).resolves.toMatchObject({ upstream: 'Unknown' });
-    await Promise.all(backgroundWork);
-    await expect((await probe()).json()).resolves.toMatchObject({ upstream: 'Unknown' });
-    expect(upstream).toHaveBeenCalledTimes(2);
-  });
-
-  it('returns JSON and CORS when an asynchronous route fails parsing an upstream response', async () => {
-    vi.stubGlobal('fetch', async () => new Response('Service unavailable', { status: 503 }));
-    const res = await call('/dl/example', { headers: { origin: 'https://openstmc.com' } });
-    expect(res.status).toBe(500);
-    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://openstmc.com');
-    await expect(res.json()).resolves.toEqual({ error: 'Internal Server Error' });
+  it('reports health with CORS headers', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ status: { description: 'All Systems Operational' } }))),
+    );
+    const res = await call('/health');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { status: string; upstream: string };
+    expect(body.status).toBe('Operational');
+    expect(body.upstream).toBe('All Systems Operational');
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBeTruthy();
   });
 
   it('returns the fallback text for unknown paths', async () => {

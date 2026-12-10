@@ -51,8 +51,3 @@ describe('archivePreviewUrl', () => {
     expect(archivePreviewUrl('')).toBe('');
   });
 });
-
-it('sends only fields changed since the editor loaded its revision', () => {
-  const original = { name: 'Old', author: 'Alice', tags: [], description: 'Notes' };
-  expect(toInfoPatch({ ...original, name: 'New' }, original)).toEqual({ name: 'New' });
-});

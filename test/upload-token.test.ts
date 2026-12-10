@@ -18,7 +18,7 @@ async function tokenRequest(token: Partial<JWT> | null): Promise<Request> {
 
 beforeEach(() => {
   process.env.AUTH_SECRET = AUTH_SECRET;
-  process.env.UPLOAD_TOKEN_SECRET = WORKER_SECRET;
+  process.env.WORKER_PROXY_SECRET = WORKER_SECRET;
 });
 
 describe('api/upload-token (投稿上传授权)', () => {

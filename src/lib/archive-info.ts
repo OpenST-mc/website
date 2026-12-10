@@ -18,22 +18,13 @@ export const PREVIEW_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
 export const MAX_PREVIEW_BYTES = 10 * 1024 * 1024;
 
 /** 从编辑器表单提取待合并字段；派生字段一律不发送。 */
-export function toInfoPatch(form: ArchiveInfoPatch): ArchiveInfoPatch;
-export function toInfoPatch(form: ArchiveInfoPatch, original: ArchiveInfoPatch): Partial<ArchiveInfoPatch>;
-export function toInfoPatch(form: ArchiveInfoPatch, original?: ArchiveInfoPatch): Partial<ArchiveInfoPatch> {
-  const current = {
+export function toInfoPatch(form: ArchiveInfoPatch): ArchiveInfoPatch {
+  return {
     name: form.name.trim(),
     author: form.author.trim() || '匿名',
     tags: [...new Set(form.tags.map((tag) => tag.trim()).filter(Boolean))],
     description: form.description,
   };
-  if (!original) return current;
-  const baseline = toInfoPatch(original);
-  return Object.fromEntries(
-    Object.entries(current).filter(
-      ([key, value]) => JSON.stringify(value) !== JSON.stringify(baseline[key as keyof ArchiveInfoPatch]),
-    ),
-  );
 }
 
 /**

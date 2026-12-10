@@ -116,16 +116,11 @@ export function validateWrite(request: Request, mediaType: string): Response | n
   return type === mediaType ? null : new Response('Unsupported Media Type', { status: 415 });
 }
 
-export async function proxyHeaders(request: Request, secret: string, body: ArrayBuffer, token: string) {
+export async function proxyHeaders(secret: string, body: ArrayBuffer, token: string) {
   const ts = String(Math.floor(Date.now() / 1000));
-  const path = new URL(request.url).pathname;
-  const purpose = path.startsWith('/api/admin/') ? 'admin' : 'submit';
-  const payload = canonicalPayload(ts, await sha256Hex(body), token);
-  const sig = await hmacHex(secret, `v2\n${purpose}\n${request.method}\n${path}\n${payload}`);
   return {
     [PROXY_TS_HEADER]: ts,
     [PROXY_TOKEN_HEADER]: token,
-    'x-openst-proxy-v2': sig,
-    [PROXY_SIG_HEADER]: process.env.PROXY_TRANSITION === '1' ? await hmacHex(secret, payload) : sig,
+    [PROXY_SIG_HEADER]: await signProxyRequest(secret, ts, body, token),
   };
 }
