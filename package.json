@@ -36,6 +36,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "nucleation": "0.14.1",
+    "preact": "11.3.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-streaming": "0.4.21",

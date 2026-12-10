@@ -398,6 +398,7 @@ export default function Page() {
               original: getSafePath(detailItem.original),
             }}
             isAdmin={isAdmin}
+            zoomOpen={Boolean(zoomImage)}
             useProxy={useProxy}
             onToggleProxy={setUseProxy}
             onClose={closeDetail}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -7,12 +7,17 @@ const FOCUSABLE_SELECTOR =
  * 弹层/抽屉的焦点管理：打开时聚焦首个可聚焦元素（或容器本身），
  * Esc 关闭、Tab 焦点陷阱，关闭/卸载时恢复此前焦点。
  */
-export function useDialog<T extends HTMLElement>(active: boolean, onClose: () => void): RefObject<T | null> {
+export function useDialog<T extends HTMLElement>(
+  active: boolean,
+  onClose: () => void,
+  covered = false,
+): RefObject<T | null> {
   const ref = useRef<T>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const dialogState = useRef({ onClose, covered });
+  dialogState.current = { onClose, covered };
 
-  useEffect(() => {
+  // Install keyboard handling before the open dialog is painted.
+  useLayoutEffect(() => {
     if (!active) return;
     const container = ref.current;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -28,9 +33,10 @@ export function useDialog<T extends HTMLElement>(active: boolean, onClose: () =>
     (firstFocusable ?? container)?.focus();
 
     const onKeyDown = (event: KeyboardEvent): void => {
+      if (dialogState.current.covered) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onCloseRef.current();
+        dialogState.current.onClose();
         return;
       }
       if (event.key !== 'Tab' || !container) return;
