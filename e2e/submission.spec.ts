@@ -137,21 +137,44 @@ test('admin packer downloads the entered metadata and files and clears the form'
 
 test('admin editor replaces the live preview and saves edited metadata', async ({ page, request }) => {
   const [item] = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];
+  const revision = 'a'.repeat(40);
+  const previewRevision = 'b'.repeat(40);
+  const grant = 'test-preview-grant';
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({ json: { user: { name: 'QA admin', isAdmin: true } } }),
   );
-  await page.route('**/api/admin/update-preview', async (route) => {
+  await page.route('**/api/admin/edit-state', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ folder: item!.id });
+    await route.fulfill({ json: { ...item, id: item!.sub_id, folder: item!.id, revision } });
+  });
+  await page.route('**/api/admin/upload-grant', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      action: 'update-preview',
+      folder: item!.sub_id,
+      revision,
+      name: preview.name,
+    });
+    await route.fulfill({ json: { grant } });
+  });
+  await page.route('https://api.openstmc.com/api/admin/update-preview', async (route) => {
     const request = route.request();
-    const form = await new Response(new Uint8Array(request.postDataBuffer()!), {
-      headers: { 'content-type': request.headers()['content-type']! },
-    }).formData();
-    expect(form.get('folder')).toBe(item!.id);
-    expect(Buffer.from(await (form.get('file') as File).arrayBuffer())).toEqual(preview.buffer);
-    await route.fulfill({ json: { success: true } });
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'authorization, content-type',
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['authorization']).toBe(`Upload ${grant}`);
+    expect(request.postDataBuffer()).toEqual(preview.buffer);
+    await route.fulfill({ headers, json: { success: true, revision: previewRevision } });
   });
   await page.route('**/api/admin/update-info', async (route) => {
     expect(route.request().postDataJSON()).toMatchObject({
-      folder: item!.id,
+      folder: item!.sub_id,
+      revision: previewRevision,
       newInfo: { name: 'Edited build', description: '## Edited Markdown' },
     });
     await route.fulfill({ json: { success: true } });
