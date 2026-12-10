@@ -196,18 +196,42 @@ export async function handleSubmitIssue({ request, proxyToken }) {
   );
 }
 
-export async function handleHealth({ request }) {
+const UPSTREAM_STATUS_TTL = 60_000;
+const UPSTREAM_STATUS_TIMEOUT = 2_000;
+let upstreamStatus = 'Unknown';
+let upstreamExpiresAt = 0;
+let refreshingUpstream = false;
+
+async function refreshUpstreamStatus() {
+  try {
+    const response = await fetch('https://www.cloudflarestatus.com/api/v2/status.json', {
+      signal: globalThis.AbortSignal.timeout(UPSTREAM_STATUS_TIMEOUT),
+    });
+    const data = response.ok ? await response.json() : null;
+    const description = data?.status?.description;
+    upstreamStatus = typeof description === 'string' ? description : 'Unknown';
+  } catch {
+    upstreamStatus = 'Unknown';
+  } finally {
+    upstreamExpiresAt = Date.now() + UPSTREAM_STATUS_TTL;
+    refreshingUpstream = false;
+  }
+}
+
+export function handleHealth({ request, ctx }) {
   const startTime = Date.now();
-  const cfOfficial = await fetch('https://www.cloudflarestatus.com/api/v2/status.json')
-    .then((r) => r.json())
-    .catch(() => ({ status: { description: 'Unknown' } }));
+  const isFresh = startTime < upstreamExpiresAt;
+  if (!isFresh && !refreshingUpstream) {
+    refreshingUpstream = true;
+    ctx.waitUntil(refreshUpstreamStatus());
+  }
 
   return new Response(
     JSON.stringify({
       status: 'Operational',
       region: request.cf?.colo || 'Edge',
       latency: Date.now() - startTime,
-      upstream: cfOfficial.status.description,
+      upstream: isFresh ? upstreamStatus : 'Unknown',
       timestamp: startTime,
     }),
     {
