@@ -1,51 +1,65 @@
 name: Sync Archive Submodule
-# 接收稿件库的 repository_dispatch，拉取子模块最新提交并重建数据库与站点地图
 on:
   repository_dispatch:
     types: [archive-update]
   workflow_dispatch:
+    inputs:
+      archive_sha:
+        description: '稿件库已验证的完整提交 SHA'
+        type: string
+        required: true
+  workflow_call:
+    secrets:
+      SITE_RELEASE_TOKEN:
+        required: true
 
 permissions:
-  contents: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  sync:
+  publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    concurrency:
+      group: publish-archive-data
+      queue: max
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
-          fetch-depth: 0
+          ref: main
+          persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
-          cache: 'pnpm'
+          node-version: '24.22.1'
+          cache: pnpm
 
-      - name: Update Submodule Pointer
-        run: |
-          git submodule update --remote content
-          CHANGED=$(git diff --quiet content && echo no || echo yes)
-          echo "POINTER_CHANGED=$CHANGED" >> "$GITHUB_ENV"
+      - name: Read Playwright version
+        id: playwright
+        run: node -p '"version=" + require("./package.json").devDependencies["@playwright/test"]' >> "$GITHUB_OUTPUT"
 
-      - name: Install Dependencies
-        if: env.POINTER_CHANGED == 'yes'
-        run: pnpm install --frozen-lockfile
-
-      - name: Rebuild Database & Sitemap
-        if: env.POINTER_CHANGED == 'yes'
-        run: |
-          node data/build.ts
-          node data/sitemap.js
-
-      - name: Commit and Push
-        if: env.POINTER_CHANGED == 'yes'
-        uses: stefanzweifel/git-auto-commit-action@v5
+      - name: Cache Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          commit_message: 'chore: 同步稿件库指针并重建数据库 [skip ci]'
-          file_pattern: 'content archive/data/database.json sitemap.xml robots.txt'
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      - name: Validate and publish archive data
+        env:
+          ARCHIVE_SHA: ${{ github.event.client_payload.sha || inputs.archive_sha }}
+          ARCHIVE_REPO: ${{ github.event.client_payload.repo }}
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_AUTHOR_NAME: ${{ github.actor }}
+          GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+          SITE_RELEASE_TOKEN: ${{ secrets.SITE_RELEASE_TOKEN }}
+        run: bash scripts/publish-archive-data.sh
