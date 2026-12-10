@@ -382,7 +382,7 @@ export default function Page() {
               ...detailItem,
               preview: getSafePath(detailItem.preview),
               display: getSafePath(detailItem.display),
-              thumb: getSafePath(detailItem.thumb),
+              original: getSafePath(detailItem.original),
             }}
             isAdmin={isAdmin}
             useProxy={useProxy}

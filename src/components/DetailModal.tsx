@@ -6,6 +6,7 @@ import { parseDownloadStats } from '../lib/schema';
 import { notify } from '../lib/notify';
 import { useDialog } from '../hooks/useDialog';
 import type { ArchiveItem } from '../lib/types';
+import { ArchivePicture } from './ArchivePicture';
 
 interface DetailModalProps {
   item: ArchiveItem;
@@ -127,12 +128,14 @@ export function DetailModal({
         <div className="flex flex-col md:flex-row w-full overflow-y-auto md:overflow-visible">
           <div className="w-full md:w-3/5 bg-black/20 flex items-center justify-center border-b md:border-b-0 md:border-r border-white/5 p-4 md:p-10 md:sticky md:top-0 h-auto md:h-[90vh]">
             {previewSrc && !previewFailed ? (
-              <img
+              <ArchivePicture
+                kind="detail"
+                responsive={item.responsive}
                 src={previewSrc}
                 alt={item.name}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onImageZoom((e.target as HTMLImageElement).src, item.name);
+                  onImageZoom(item.original || item.preview || previewSrc, item.name);
                 }}
                 onError={() => setPreviewFailed(true)}
                 className="w-full h-auto md:max-h-full object-contain rounded-xl shadow-2xl cursor-zoom-in"

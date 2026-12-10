@@ -43,6 +43,7 @@ pnpm run preview          # 预览 SSG 生产产物 dist/client（E2E 基座；V
 pnpm run worker:dev       # Wrangler 本地运行 workers/src
 pnpm run worker:check     # Wrangler 打包校验（dry-run，不部署）
 pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
+npm --prefix content ci && npm --prefix content run build # 在本地重建 archive 子模块的索引与派生图
 ```
 
 - `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:ArchiveCSS` → `build:PortalCSS` → `build:AdminCSS` → `build:vendor` → `vite build`（Vike `prerender: true` 产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
@@ -61,7 +62,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 - **子模块接入**：website 以 `git submodule add … content` 挂载于 `content/`，站点直接静态服务 `/content/<category>/<稿件文件夹>/…`（immutable 缓存）。
 - **自动同步**：`.github/workflows/sync-archive.yml` 接收 dispatch → `submodule update --remote` → `data/build.ts` 导入 archive 索引生成 `archive/data/database.json` + sitemap → 提交推送触发 Vercel 部署。`main.yml` 仅保留手动全量重建入口。
 - **数据库 category 字段**：值为稿件的相对父路径（单段到三段，如 `其他杂物/整流器/堆分整流器`），前端直链、api/download.js 与 Worker 定位逻辑均按 `[category, 文件夹 id, filename]` 拼接，层级数无关。站点 `ArchiveItem.id` 为文件夹名，`sub_id` 为 archive CI 稳定 id（深链/分享沿用 `sub-*`）。
-- **预览图**：archive CI 产出 `preview.webp`（≤1000px，详情/OG 用）与 `thumb.webp`（≤480px，卡片用）；website `data/build.ts` 只做索引映射（`display` 复用 `preview`），不再向子模块写派生图。`check:build` 断言全部条目的 thumb 已产出。
+- **预览图**：archive CI 保留 `preview.webp`、`thumb.webp` 兼容路径，并生成有界的 AVIF/WebP 详情图和缩略图；放大图使用 `original`。website `data/build.ts` 只做索引映射，不向子模块写派生图。`check:build` 逐条校验响应式索引引用的全部图片。
 
 ## 本地开发与生产一致性
 

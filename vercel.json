@@ -34,7 +34,7 @@
       ]
     },
     {
-      "source": "/content/(.*).(litematic|webp|png|jpg)",
+      "source": "/content/(.*).(litematic|webp|png|jpg|jpeg|avif)",
       "headers": [
         {
           "key": "Cache-Control",

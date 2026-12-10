@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { ArchiveCardItem } from '../lib/types';
+import { ArchivePicture } from './ArchivePicture';
 
 interface ArchiveCardProps {
   item: Omit<ArchiveCardItem, 'sub_id'>;
@@ -13,10 +14,12 @@ interface ArchiveCardProps {
 
 export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, onToggleFav }: ArchiveCardProps) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
+  const responsive = item.responsive && !failedSources.includes(item.responsive) ? item.responsive : undefined;
   const src = item.thumb && !failedSources.includes(item.thumb) ? item.thumb : item.preview;
+  const source = responsive || src;
   const markFailed = useCallback(() => {
-    if (src) setFailedSources((prev) => (prev.includes(src) ? prev : [...prev, src]));
-  }, [src]);
+    if (source) setFailedSources((prev) => (prev.includes(source) ? prev : [...prev, source]));
+  }, [source]);
 
   // An eager image can fail before React attaches its error handler.
   const checkImage = useCallback(
@@ -81,7 +84,9 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
         {!src || failedSources.includes(src) ? (
           <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">预览图加载失败</div>
         ) : (
-          <img
+          <ArchivePicture
+            kind="card"
+            responsive={responsive}
             ref={checkImage}
             src={src}
             alt={item.name}

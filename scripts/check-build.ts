@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ARCHIVE_IMAGES } from '../src/lib/archive-images.ts';
 
 // 构建断言：SSG 产物必须完整。缺项即失败（CI/发布门）。
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +43,7 @@ const REQUIRED_ASSETS = [
 
 // 静态资产缓存头（vercel.json）：immutable 必须保留。
 const REQUIRED_IMMUTABLE_SOURCES = [
-  '/content/(.*).(litematic|webp|png|jpg)',
+  '/content/(.*).(litematic|webp|png|jpg|jpeg|avif)',
   '/Extra-Function/(.*).js',
   '/vendor/(.*)',
 ];
@@ -69,20 +70,37 @@ for (const rel of REQUIRED_ASSETS) {
   if (!fs.existsSync(path.join(out, rel))) fail(`缺少静态资产: ${rel}`);
 }
 
-// FDT 守卫：database.json 引用的预览图与缩略图必须已随构建产出（thumb 全量要求）。
+// FDT 守卫：旧版 archive 索引没有响应式字段；升级后全量检查所有图片。
 const dbFile = path.join(out, 'archive', 'data', 'database.json');
 if (!fs.existsSync(dbFile)) {
   fail('缺少 archive/data/database.json');
 } else {
   const items = JSON.parse(fs.readFileSync(dbFile, 'utf-8')) as Array<Record<string, unknown>>;
   if (!Array.isArray(items) || items.length === 0) fail('database.json 为空或不是数组');
+  const hasResponsiveImages = items.some((item) => item.original || item.responsive);
+  const checkImage = (url: string) => {
+    if (!fs.statSync(path.join(out, url.replace(/^\//, '')), { throwIfNoEntry: false })?.isFile())
+      fail(`database.json 引用的图片缺失: ${url}`);
+  };
   for (const item of items) {
     const id = String(item.id ?? '?');
-    if (typeof item.thumb !== 'string' || !item.thumb) fail(`稿件 ${id} 缺少构建期缩略图`);
     for (const field of ['preview', 'display', 'thumb'] as const) {
-      const rel = item[field];
-      if (typeof rel !== 'string' || !rel) continue;
-      if (!fs.existsSync(path.join(out, rel.replace(/^\//, '')))) fail(`database.json 引用的图片缺失: ${rel}`);
+      const url = item[field];
+      if (typeof url !== 'string' || !url) fail(`稿件 ${id} 缺少 ${field}`);
+      else checkImage(url);
+    }
+    if (hasResponsiveImages) {
+      if (typeof item.original !== 'string' || !item.original) fail(`稿件 ${id} 缺少 original`);
+      else checkImage(item.original);
+      if (typeof item.responsive !== 'string' || !item.responsive) {
+        fail(`稿件 ${id} 缺少响应式图片`);
+        continue;
+      }
+      for (const { small, large } of Object.values(ARCHIVE_IMAGES)) {
+        for (const name of [small, large]) {
+          for (const format of ['avif', 'webp']) checkImage(`${item.responsive}/${name}.${format}`);
+        }
+      }
     }
   }
 }

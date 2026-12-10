@@ -10,15 +10,18 @@ import { PAGE_SIZE } from './constants';
 export function data(): ArchiveData {
   const dbRaw: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'archive/data/database.json'), 'utf-8'));
   const items = parseDatabase(dbRaw);
-  const firstPage = items.slice(0, PAGE_SIZE).map(({ id, name, author, tags, preview, thumb, sub_id: subId }) => ({
-    id,
-    name,
-    author,
-    tags,
-    preview,
-    thumb,
-    sub_id: subId,
-  }));
+  const firstPage = items
+    .slice(0, PAGE_SIZE)
+    .map(({ id, name, author, tags, preview, thumb, responsive, sub_id: subId }) => ({
+      id,
+      name,
+      author,
+      tags,
+      preview,
+      thumb,
+      responsive,
+      sub_id: subId,
+    }));
   const groups = calculateDynamicTags(items, CATEGORIES, {});
   const tagGroups = Object.fromEntries(Object.entries(groups).map(([category, tags]) => [category, [...tags]]));
   return { firstPage, total: items.length, tagGroups };

@@ -13,6 +13,8 @@ export interface ArchiveItem {
   display?: string;
   /** 卡片缩略图：构建期生成；空串表示回退 preview。 */
   thumb?: string;
+  original?: string;
+  responsive?: string;
   filename: string;
   sub_id: string;
 }
@@ -24,7 +26,10 @@ export interface ArchiveDict {
 }
 
 /** /archive 页构建期注入数据。 */
-export type ArchiveCardItem = Pick<ArchiveItem, 'id' | 'name' | 'author' | 'tags' | 'preview' | 'thumb' | 'sub_id'>;
+export type ArchiveCardItem = Pick<
+  ArchiveItem,
+  'id' | 'name' | 'author' | 'tags' | 'preview' | 'thumb' | 'responsive' | 'sub_id'
+>;
 
 export interface ArchiveData {
   firstPage: ArchiveCardItem[];
