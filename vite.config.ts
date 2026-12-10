@@ -143,8 +143,30 @@ function publicRewritesPreview(): Plugin {
   };
 }
 
+function preactClient(): Plugin {
+  const imports = new Map([
+    ['react', 'preact/compat'],
+    ['react-dom', 'preact/compat'],
+    ['react-dom/client', 'preact/compat/client'],
+    ['react/jsx-runtime', 'preact/compat/jsx-runtime'],
+  ]);
+
+  return {
+    name: 'preact-client',
+    apply: 'build',
+    enforce: 'pre',
+    resolveId(source) {
+      // Keep React for prerendering and development Fast Refresh.
+      const replacement = this.environment.config.consumer === 'client' && imports.get(source);
+      // Resolve from the project root.
+      // See resolve-preact-from-project-root.adr.md.
+      if (replacement) return this.resolve(replacement);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [devPublicRewrites(), publicRewritesPreview(), react(), tailwindcss(), vike()],
+  plugins: [devPublicRewrites(), publicRewritesPreview(), preactClient(), react(), tailwindcss(), vike()],
   define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({

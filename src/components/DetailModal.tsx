@@ -11,6 +11,7 @@ import { ArchivePicture } from './ArchivePicture';
 interface DetailModalProps {
   item: ArchiveItem;
   isAdmin: boolean;
+  zoomOpen?: boolean;
   useProxy: boolean;
   onToggleProxy: (v: boolean) => void;
   onClose: () => void;
@@ -22,6 +23,7 @@ interface DetailModalProps {
 export function DetailModal({
   item,
   isAdmin,
+  zoomOpen,
   useProxy,
   onToggleProxy,
   onClose,
@@ -33,7 +35,7 @@ export function DetailModal({
   const [previewFailed, setPreviewFailed] = useState(false);
   const previewSrc = item.display || item.preview;
   const titleId = useId();
-  const dialogRef = useDialog<HTMLDivElement>(true, onClose);
+  const dialogRef = useDialog<HTMLDivElement>(true, onClose, zoomOpen);
 
   useEffect(() => {
     setPreviewFailed(false);
@@ -133,9 +135,15 @@ export function DetailModal({
                 responsive={item.responsive}
                 src={previewSrc}
                 alt={item.name}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onImageZoom(item.original || item.preview || previewSrc, item.name);
+                role="button"
+                tabIndex={0}
+                aria-label={`放大预览图：${item.name}`}
+                onClick={() => onImageZoom(item.original || item.preview || previewSrc, item.name)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
                 }}
                 onError={() => setPreviewFailed(true)}
                 className="w-full h-auto md:max-h-full object-contain rounded-xl shadow-2xl cursor-zoom-in"
