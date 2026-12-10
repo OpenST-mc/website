@@ -20,15 +20,23 @@ function normalizeLitematic(buffer: ArrayBuffer): Uint8Array {
   return gzipNbt(root);
 }
 
+const resources = Promise.all([
+  import('./nucleation'),
+  fetch(new URL('./models.zip', import.meta.url)).then((response) => {
+    if (!response.ok) throw new Error('材质包加载失败');
+    return response.arrayBuffer();
+  }),
+]);
+// Report fetch errors even before a remote model arrives.
+void resources.catch((error) => {
+  self.postMessage({ kind: 'error', message: String(error) } satisfies ViewerMessage);
+});
+
 self.onmessage = async ({ data }: MessageEvent<Blob>) => {
   try {
-    const [{ MeshConfig, MeshResult, ResourcePack, Schematic }, bytes, packBytes] = await Promise.all([
-      import('nucleation'),
+    const [[{ MeshConfig, MeshResult, ResourcePack, Schematic }, packBytes], bytes] = await Promise.all([
+      resources,
       data.arrayBuffer().then(normalizeLitematic),
-      fetch(new URL('./models.zip', import.meta.url)).then((response) => {
-        if (!response.ok) throw new Error('材质包加载失败');
-        return response.arrayBuffer();
-      }),
     ]);
     const pack = ResourcePack.fromBytes(slice(new Uint8Array(packBytes)));
     const schematic = Schematic.fromLitematic(slice(bytes));
