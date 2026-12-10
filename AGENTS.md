@@ -160,6 +160,7 @@ AI must NOT：发明新的路由/目录映射、引入 CDN 或 `public/`、另�
 ## Gotchas
 
 - `pnpm run preview` 即 SSG 生产产物 `dist/client`（E2E 基座）；页面为构建期预渲染 HTML。
+- `pnpm run build` 后重启 `pnpm run preview`；已运行的预览服务不会识别重新构建后新增的哈希资源文件名。
 - Tailwind 三入口以 `@source "../src"` 扫描；新增独立源码目录必须同步三入口，否则类名静默丢失。
 - 构建顺序即 `pnpm run build` 定义（含 `build:static` → `check:build`），不得调换或跳段发版。
 - `content/` 子模块缺失会导致 `data/build.ts`、E2E 与构建断言失败；CI 使用 recursive checkout。

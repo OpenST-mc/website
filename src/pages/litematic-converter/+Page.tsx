@@ -1,7 +1,3 @@
-import { useRef, type FormEvent } from 'react';
-import { convertLitematic, gzipNbt, inflateNbt, requiresLegacyWarning } from '../../lib/litematic/convert';
-import { parseNbtRoot } from '../../lib/litematic/nbt';
-import { notify } from '../../lib/notify';
 import '../../../css/ArchiveInput.css';
 import './converter.css';
 
@@ -20,55 +16,7 @@ const TARGET_VERSIONS = [
   ['1343', '1.12'],
 ] as const;
 
-function bigIntReplacer(_key: string, value: unknown): unknown {
-  return typeof value === 'bigint' ? value.toString() : value;
-}
-
 export default function Page() {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const versionRef = useRef<HTMLSelectElement>(null);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    const file = fileRef.current?.files?.[0];
-    const targetVersion = Number.parseInt(versionRef.current?.value ?? '', 10);
-    if (!file || Number.isNaN(targetVersion)) return;
-
-    try {
-      const buffer = await file.arrayBuffer();
-      const root = parseNbtRoot(inflateNbt(new Uint8Array(buffer)));
-
-      console.log('Original NBT data:', JSON.stringify(root.value, bigIntReplacer, 2));
-
-      if (requiresLegacyWarning(targetVersion)) {
-        const userConfirmed = confirm(
-          'Warning: Converting to versions 1.19 or lower may result in corrupted files or unconverted NBT tags. Do you wish to continue?',
-        );
-        if (!userConfirmed) {
-          notify('info', '已取消转换');
-          return;
-        }
-      }
-
-      convertLitematic(root, targetVersion);
-
-      console.log('Modified NBT data:', JSON.stringify(root.value, bigIntReplacer, 2));
-
-      const outputBuffer = gzipNbt(root);
-      const blob = new Blob([outputBuffer], { type: 'application/octet-stream' });
-      console.log('Final output blob:', blob);
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = file.name;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (error) {
-      console.error('Error processing the file:', error);
-      notify('error', '文件处理失败，请检查控制台日志');
-    }
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center p-8 relative overflow-hidden converter-page">
       <div className="soft-bg"></div>
@@ -84,13 +32,12 @@ export default function Page() {
         </header>
 
         <main className="portal-card rounded-[2.5rem] p-10 md:p-16">
-          <form id="uploadForm" className="space-y-8" onSubmit={handleSubmit}>
+          <form id="uploadForm" className="space-y-8">
             <div className="space-y-3">
               <label className="text-sm font-medium text-gray-400 ml-1" htmlFor="file">
                 投影文件 (.litematic)
               </label>
               <input
-                ref={fileRef}
                 type="file"
                 id="file"
                 accept=".litematic"
@@ -106,7 +53,6 @@ export default function Page() {
 
               <div className="relative group">
                 <select
-                  ref={versionRef}
                   id="targetVersion"
                   defaultValue="3953"
                   className="w-full bg-white/5 border border-white/10 text-[#f5f5f7] p-4 pr-12 rounded-2xl appearance-none cursor-pointer focus:outline-none focus:border-[#40B5AD]/50 transition-all hover:bg-white/[0.08] text-sm font-medium"
