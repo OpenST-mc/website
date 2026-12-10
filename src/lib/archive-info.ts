@@ -3,6 +3,8 @@
 // .meta.json 与文件系统派生，编辑接口只合并这里列出的字段，避免用站点
 // 构建快照覆盖派生值（尤其是 submitDate 与图片 / 存档文件名）。
 
+import { getSafePath } from './logic.ts';
+
 /** 仅人工可编辑的 info.json 字段。 */
 export interface ArchiveInfoPatch {
   name: string;
@@ -43,11 +45,13 @@ export function archivePreviewUrl(preview: string): string {
       return preview;
     }
   })();
+  if (decoded.startsWith('/content/')) return getSafePath(decoded);
+
   const encoded = `/${decoded
     .replace(/^\/+/, '')
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/')}`;
 
-  return decoded.startsWith('/content/') ? encoded : `https://cdn.jsdelivr.net/gh/OpenST-mc/archive@main${encoded}`;
+  return `https://cdn.jsdelivr.net/gh/OpenST-mc/archive@main${encoded}`;
 }

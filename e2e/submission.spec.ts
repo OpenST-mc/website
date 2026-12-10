@@ -159,7 +159,8 @@ test('admin packer downloads the entered metadata and files and clears the form'
 });
 
 test('admin editor replaces the live preview and saves edited metadata', async ({ page, request }) => {
-  const [item] = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];
+  const catalog = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];
+  const item = catalog.find((entry) => entry.preview.includes('+'))!;
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({ json: { user: { name: 'QA admin', isAdmin: true } } }),
   );
@@ -197,6 +198,8 @@ test('admin editor replaces the live preview and saves edited metadata', async (
   await page.goto(`/admin_tools/admin_edit?folder=${encodeURIComponent(item!.id)}`);
   const name = page.getByRole('textbox').first();
   await expect(name).toHaveValue(item!.name);
+  const originalPreview = page.getByRole('img', { name: `${item.name} 预览图` });
+  await expect.poll(() => originalPreview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await name.fill('Edited build');
   await page.locator('textarea').fill('## Edited Markdown');
   await expect(page.getByRole('heading', { name: 'Edited Markdown' })).toBeVisible();
