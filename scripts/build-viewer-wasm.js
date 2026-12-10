@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 import binaryen from 'binaryen';
+import ts from 'typescript';
 
 // The upstream renderer build omits meshing. Keep its dependencies
 // from the full build, including Diplomat's handle finalizers.
@@ -34,8 +35,37 @@ const viewerExports = new Set([
   'Schematic_render_regions_json',
 ]);
 
+function checkViewerCalls() {
+  const program = ts.createProgram(['src/pages/litematic-preview/mesh-worker.ts'], {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+  });
+  const checker = program.getTypeChecker();
+  function visit(node) {
+    if (ts.isCallExpression(node)) {
+      const method = checker.getResolvedSignature(node)?.declaration;
+      if (method && ts.isMethodDeclaration(method) && method.getSourceFile().fileName.includes('/nucleation/')) {
+        // Diplomat's JS methods are camelCase; its ABI is snake_case.
+        const owner = method.parent.name.getText();
+        const name = method.name.getText().replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+        if (!viewerExports.has(`${owner}_${name}`)) throw new Error(`Pruned viewer ABI: ${owner}.${method.name.text}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  for (const source of program.getSourceFiles()) {
+    if (!source.isDeclarationFile) visit(source);
+  }
+}
+
 export function buildViewerWasm(viewerDir) {
+  checkViewerCalls();
   const source = fs.readFileSync('node_modules/nucleation/nucleation.wasm');
+  // Preserve the full ABI at the original unversioned public URL.
+  const legacy = path.join(viewerDir, 'nucleation.wasm');
+  fs.writeFileSync(legacy, source);
+  fs.writeFileSync(`${legacy}.br`, brotliCompressSync(source));
   const module = binaryen.readBinary(source);
   try {
     for (const name of viewerExports) {
@@ -47,7 +77,7 @@ export function buildViewerWasm(viewerDir) {
     module.setFeatures(binaryen.Features.All);
     module.runPasses(['remove-unused-module-elements']);
     const bytes = module.emitBinary();
-    const target = path.join(viewerDir, 'nucleation.wasm');
+    const target = path.join(viewerDir, 'viewer.wasm');
     fs.writeFileSync(target, bytes);
     fs.writeFileSync(`${target}.br`, brotliCompressSync(bytes));
   } finally {
