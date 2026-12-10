@@ -8,6 +8,6 @@ permissions:
 jobs:
   rebuild:
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     uses: ./.github/workflows/sync-archive.yml
-    secrets:
-      SITE_RELEASE_TOKEN: ${{ secrets.SITE_RELEASE_TOKEN }}

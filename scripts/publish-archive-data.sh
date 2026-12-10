@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-release_token=$SITE_RELEASE_TOKEN
-unset SITE_RELEASE_TOKEN
+release_token=${GITHUB_TOKEN:?Missing GitHub Actions token}
+unset GITHUB_TOKEN
 if [[ "$EVENT_NAME" == repository_dispatch && "$ARCHIVE_REPO" != OpenST-mc/archive ]]; then
   echo "::error::Expected an OpenST-mc/archive dispatch" >&2
   exit 1
@@ -32,16 +32,29 @@ for attempt in 1 2 3; do
       exit 1
     fi
 
+    release_sha=$ARCHIVE_SHA
+    if [[ "$EVENT_NAME" == repository_dispatch ]]; then
+      # Older dispatches contain the source SHA instead of the artifact commit SHA.
+      artifact_sha=$(git -C content log --first-parent --ancestry-path --max-parents=1 --format='%H %P' \
+        --grep='^chore: 自动重建元数据、索引与图片 \[skip ci\]$' \
+        "$ARCHIVE_SHA"..refs/remotes/archive-release/main |
+        awk -v parent="$ARCHIVE_SHA" '$2 == parent { print $1 }')
+      if [[ -n "$artifact_sha" ]]; then
+        echo "Resolved archive source $ARCHIVE_SHA to its artifact commit $artifact_sha."
+        release_sha=$artifact_sha
+      fi
+    fi
+
     pin=$(git rev-parse HEAD:content)
-    if git -C content merge-base --is-ancestor "$ARCHIVE_SHA" "$pin"; then
-      echo "Release $ARCHIVE_SHA is already pinned or older than $pin."
+    if git -C content merge-base --is-ancestor "$release_sha" "$pin"; then
+      echo "Release $release_sha is already pinned or older than $pin."
       exit 0
     fi
-    if ! git -C content merge-base --is-ancestor "$pin" "$ARCHIVE_SHA"; then
-      echo "::error::Release $ARCHIVE_SHA does not descend from current pin $pin" >&2
+    if ! git -C content merge-base --is-ancestor "$pin" "$release_sha"; then
+      echo "::error::Release $release_sha does not descend from current pin $pin" >&2
       exit 1
     fi
-    git -C content switch --detach "$ARCHIVE_SHA"
+    git -C content switch --detach "$release_sha"
   fi
 
   pnpm install --frozen-lockfile
@@ -67,8 +80,7 @@ for attempt in 1 2 3; do
   pnpm exec playwright install chromium
   pnpm run test:e2e
 
-  # GITHUB_TOKEN pushes do not trigger the website's push workflows.
-  : "${release_token:?Configure SITE_RELEASE_TOKEN before publishing}"
+  # Run the gates above here because GITHUB_TOKEN pushes do not trigger CI.
   if GH_TOKEN="$release_token" GIT_TERMINAL_PROMPT=0 \
     git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main; then
     exit 0

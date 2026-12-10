@@ -9,9 +9,6 @@ on:
         type: string
         required: true
   workflow_call:
-    secrets:
-      SITE_RELEASE_TOKEN:
-        required: true
 
 permissions:
   contents: read
@@ -23,6 +20,8 @@ defaults:
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 35
     concurrency:
@@ -61,5 +60,5 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           GIT_AUTHOR_NAME: ${{ github.actor }}
           GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
-          SITE_RELEASE_TOKEN: ${{ secrets.SITE_RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/publish-archive-data.sh

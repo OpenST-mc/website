@@ -53,7 +53,7 @@ npm --prefix content ci && npm --prefix content run build # 在本地重建 arch
 - `pnpm run build:vendor`：输入或产物改变时重建 vendor 和预览器资源，并刷新 `scripts/vendor-manifest.json`；`pnpm run build:vendor --check` 只校验，`pnpm run build:vendor --force` 强制重建。
 - `pnpm run doctor`：React Doctor（`react-doctor`，钉版 devDependency）扫描 React 反模式/性能/安全/可维护性（advisory）。
 - `pnpm run worker:check` 只做 Wrangler dry-run 打包；`worker:deploy` 需 `CLOUDFLARE_API_TOKEN`（或 `wrangler login`），并先确认 `wrangler.jsonc` 的 `name` / `compatibility_date` 与现有 Worker 一致，保留 `BOT_TOKEN` / `WORKER_PROXY_SECRET` 等 vars/secrets。
-- 手动触发 `.github/workflows/deploy-worker.yml` 默认只打包；正式部署须来自 `main`，且 GitHub `production` 环境须提供 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`。
+- 手动触发 `.github/workflows/deploy-worker.yml` 默认只打包；正式部署须来自 `main`，沿用仓库 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`。
 - CI（GitHub Actions）：`.github/workflows/ci.yml`（`quality`：`check:types`/`format:check`/`lint`/`check:emoji`/`worker:check`/`test`/`check:paths`；`build-and-e2e`：`pnpm run build` + `pnpm run test:e2e`；均 `pnpm install --frozen-lockfile`）与 `.github/workflows/react-doctor.yml`（PR 增量扫描 + 评论，advisory）。
 - 依赖安装：`pnpm install`（CI 用 `--frozen-lockfile`）。Vercel 不覆盖 `installCommand`，按 `pnpm-lock.yaml`（lockfileVersion 9.0）自动选择受支持的 pnpm 安装；子模块更新在 `vercel.json` `buildCommand` 内执行。
 
@@ -62,7 +62,7 @@ npm --prefix content ci && npm --prefix content run build # 在本地重建 arch
 - **数据仓库**：`OpenST-mc/archive`（公开），目录结构 `<一级分类>/<二级标签>/<稿件文件夹>/…`，标签树严格物化站点 `src/lib/config.ts` 的 `TAG_CONFIG`（该库内 `scripts/config.snapshot.json` 为同步快照；config 键含 `/` 时目录名以 `-` 落盘，如 `逻辑/传输`→`逻辑-传输`）。空标签目录以 `.gitkeep` 占位。含 82+ 稿件、独立 CI（落位/稳定 id/存档 sha256/索引/预览图 → 自提交 → 向 website 发 `repository_dispatch(archive-update)`）。每稿件的稳定 id 写在目录内 `.meta.json`（`sub-<epoch>`），存量稿件沿用原 id；`data/index.json` 为全量条目，`_meta/index-by-id.json` 为稳定 id→分类/文件定位表。Secrets：`SITE_DISPATCH_TOKEN`（操作 website 用 PAT）。
 - **新稿件添加流程**：在 archive 库对应标签目录下新建 `<稿件文件夹>/{info.json,preview.*,存档}` → push → CI 生成 `.meta.json` 稳定 id、`preview.webp`/`thumb.webp` 与索引并联动部署；管理员亦可通过 Worker admin API 直接写入现有稿件。投稿页 `info.json` 不再写 `id`。
 - **子模块接入**：website 以 `git submodule add … content` 挂载于 `content/`，站点直接静态服务 `/content/<category>/<稿件文件夹>/…`（immutable 缓存）。
-- **自动同步**：`.github/workflows/sync-archive.yml` 校验 dispatch 的 archive 提交属于 `main` 历史且不倒退，在网站检查通过后用 `SITE_RELEASE_TOKEN` 推送数据更新。`main.yml` 复用相同流程重建当前固定版本。
+- **自动同步**：`.github/workflows/sync-archive.yml` 校验 dispatch 的 archive 提交属于 `main` 历史且不倒退；旧版 dispatch 发送源提交时，定位其直接对应的产物提交。作业完成网站检查后用默认 `GITHUB_TOKEN` 推送；该推送不会触发其他 GitHub 工作流。`main.yml` 复用相同流程重建当前固定版本。
 - **数据库 category 字段**：值为稿件的相对父路径（单段到三段，如 `其他杂物/整流器/堆分整流器`），前端直链、api/download.js 与 Worker 定位逻辑均按 `[category, 文件夹 id, filename]` 拼接，层级数无关。站点 `ArchiveItem.id` 为文件夹名，`sub_id` 为 archive CI 稳定 id（深链/分享沿用 `sub-*`）。
 - **预览图**：archive CI 保留 `preview.webp`、`thumb.webp` 兼容路径，并生成有界的 AVIF/WebP 详情图和缩略图；放大图使用 `original`。website `data/build.ts` 只做索引映射，不向子模块写派生图。`check:build` 逐条校验响应式索引引用的全部图片。
 
@@ -179,10 +179,3 @@ AI must NOT：发明新的路由/目录映射、引入 CDN 或 `public/`、另�
 - 注释解释意图，不复述代码，保持简洁
 - 禁止 emoji；输入框默认文案（`DEFAULT_DESC`）是唯一例外
 - 格式、行宽、文件行数、命名与 emoji 均由 `format:check` / `lint` / `check:emoji` 守
-
-## 稿件写入部署
-
-- Vercel 与 Worker 共享两个不同的随机 Secret：`WORKER_PROXY_SECRET` 用于服务签名，`UPLOAD_TOKEN_SECRET` 用于投稿令牌和短时加密管理员授权。两端的 `GH_REPO` 应指向同一权限仓库。
-- 两端先设置 `PROXY_TRANSITION=1` 可兼容旧版代理签名和投稿上传令牌。部署两端后先关闭 Vercel 的过渡开关，等待 10 分钟（现有上传令牌 TTL），再关闭 Worker 开关。新版编辑器必须配套新版 Worker；先使 Worker 可用再切换编辑器流量，旧标签页需要刷新以加载编辑版本。
-- WAF 新增 `POST /api/admin/edit-state`；保留 `POST`/`OPTIONS` `/api/admin/update-preview` 与 `/api/admin/replace-litematic`（浏览器持授权直传）。`/api/admin/upload-grant` 仅在 Vercel 同源处理，不需要 Worker 白名单。
-- archive 分支合入后发布 `data/release.json`。已部署旧索引仍可使用。下载使用部署子模块的 Git SHA，`raw=1` 保持 GitHub 直链。
