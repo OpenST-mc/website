@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
+import { brotliCompressSync } from 'node:zlib';
 import { buildViewerPack } from './build-viewer-pack.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,6 +43,10 @@ async function build() {
     outfile: path.join(viewerDir, 'mesh-worker.js'),
   });
   fs.copyFileSync(path.join(root, 'node_modules/nucleation/nucleation.wasm'), path.join(viewerDir, 'nucleation.wasm'));
+  fs.writeFileSync(
+    path.join(viewerDir, 'nucleation.wasm.br'),
+    brotliCompressSync(fs.readFileSync(path.join(viewerDir, 'nucleation.wasm'))),
+  );
 
   for (const c of copies) {
     fs.copyFileSync(path.join(root, c.from), path.join(outDir, c.to));

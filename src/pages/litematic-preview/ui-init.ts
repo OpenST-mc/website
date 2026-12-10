@@ -1,7 +1,7 @@
 // 预览页 UI 初始化与事件绑定（自 apps/extra/litematic-preview/src/ui-init.js 迁移）。
 import { getEngine, loadAndProcessFile } from './main';
 import { closeSettings, openSettings } from './settings';
-import { hideLoading, showLoading } from './loading';
+import { showLoading } from './loading';
 import { notify } from '../../lib/notify';
 
 // #https://...
@@ -19,7 +19,7 @@ function handleHashRoute(): void {
 }
 
 // 文件上传统一入口 (适配 File 和 Blob)
-function handleFileSelection(file: File | Blob | null): void {
+function handleFileSelection(file: Blob | Promise<Blob> | null): void {
   if (!file) return;
   showLoading();
 
@@ -57,27 +57,11 @@ function submitRemoteFile(): void {
 }
 
 function readFileURL(url: string): void {
-  showLoading();
-  console.log(`正在发起请求: ${url}`);
-
-  // 直接 Fetch，不经过任何中转
-  fetch(url, { mode: 'cors' })
-    .then((res) => {
-      if (!res.ok) throw new Error(`服务器响应失败: ${res.status}`);
-      return res.blob();
-    })
-    .then((blob) => {
-      // 将 Blob 传递给解析引擎
-      handleFileSelection(blob);
-    })
-    .catch((err) => {
-      console.error('失败:', err);
-      notify('error', '远程加载失败。请检查：1. 链接是否正确 2. 目标服务器是否允许 CORS 跨域访问');
-      hideLoading();
-      // 恢复 UI 状态
-      const main = document.getElementById('main-content');
-      main?.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
-    });
+  const model = fetch(url, { mode: 'cors' }).then(async (response) => {
+    if (!response.ok) throw new Error(`远程加载失败: ${response.status}`);
+    return response.blob();
+  });
+  handleFileSelection(model);
 }
 
 function applyMirrorLayout(mirror: boolean): void {

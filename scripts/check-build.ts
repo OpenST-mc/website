@@ -36,6 +36,8 @@ const REQUIRED_ASSETS = [
   'apps/extra/litematic-preview/resource/mesh-worker.js',
   'apps/extra/litematic-preview/resource/nucleation.wasm',
   'apps/extra/litematic-preview/resource/models.zip',
+  'apps/extra/litematic-preview/resource/models.zip.br',
+  'apps/extra/litematic-preview/resource/nucleation.wasm.br',
 ];
 
 // 静态资产缓存头（vercel.json）：immutable 必须保留。

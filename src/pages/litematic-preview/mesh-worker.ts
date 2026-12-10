@@ -1,3 +1,6 @@
+import { parseNbtRoot } from '../../lib/litematic/nbt';
+import { gzipNbt, inflateNbt } from '../../lib/litematic/convert';
+
 export type ViewerMessage =
   | { kind: 'bounds'; min: number[]; max: number[]; counts: Record<string, number> }
   | { kind: 'layer'; y: number; glb: ArrayBuffer }
@@ -9,16 +12,26 @@ function slice(bytes: Uint8Array): number[] {
   return bytes as unknown as number[];
 }
 
+function normalizeLitematic(buffer: ArrayBuffer): Uint8Array {
+  const bytes = new Uint8Array(buffer);
+  const root = parseNbtRoot(inflateNbt(bytes));
+  if (Object.hasOwn(root.value, 'Metadata')) return bytes;
+  root.value.Metadata = { type: 'compound', value: {} };
+  return gzipNbt(root);
+}
+
 self.onmessage = async ({ data }: MessageEvent<Blob>) => {
   try {
-    const { MeshConfig, MeshResult, ResourcePack, Schematic } = await import('nucleation');
-    const [bytes, packResponse] = await Promise.all([
-      data.arrayBuffer(),
-      fetch(new URL('./models.zip', import.meta.url)),
+    const [{ MeshConfig, MeshResult, ResourcePack, Schematic }, bytes, packBytes] = await Promise.all([
+      import('nucleation'),
+      data.arrayBuffer().then(normalizeLitematic),
+      fetch(new URL('./models.zip', import.meta.url)).then((response) => {
+        if (!response.ok) throw new Error('材质包加载失败');
+        return response.arrayBuffer();
+      }),
     ]);
-    if (!packResponse.ok) throw new Error('材质包加载失败');
-    const pack = ResourcePack.fromBytes(slice(new Uint8Array(await packResponse.arrayBuffer())));
-    const schematic = Schematic.fromLitematic(slice(new Uint8Array(bytes)));
+    const pack = ResourcePack.fromBytes(slice(new Uint8Array(packBytes)));
+    const schematic = Schematic.fromLitematic(slice(bytes));
     const config = MeshConfig.create();
     const regions: { contentBounds: { min: number[]; max: number[] } | null }[] = JSON.parse(
       schematic.renderRegionsJson(),

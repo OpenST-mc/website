@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import JSZip from 'jszip';
+import { brotliCompressSync } from 'node:zlib';
 
 // Nucleation reads a resource pack rather than a packed atlas.
 export async function buildViewerPack(directory) {
@@ -32,4 +33,7 @@ export async function buildViewerPack(directory) {
     path.join(directory, 'models.zip'),
     await pack.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }),
   );
+  // Compress across entries so models can share one dictionary.
+  const stored = await pack.generateAsync({ type: 'nodebuffer', compression: 'STORE' });
+  await fs.writeFile(path.join(directory, 'models.zip.br'), brotliCompressSync(stored));
 }

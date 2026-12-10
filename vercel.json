@@ -5,6 +5,26 @@
   "trailingSlash": false,
   "headers": [
     {
+      "source": "/Extra-Function/litematic-preview/resource/:file(models\\.zip|nucleation\\.wasm)",
+      "headers": [{ "key": "Vary", "value": "Accept-Encoding" }]
+    },
+    {
+      "source": "/Extra-Function/litematic-preview/resource/models.zip",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "headers": [
+        { "key": "Content-Encoding", "value": "br" },
+        { "key": "Content-Type", "value": "application/zip" }
+      ]
+    },
+    {
+      "source": "/Extra-Function/litematic-preview/resource/nucleation.wasm",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "headers": [
+        { "key": "Content-Encoding", "value": "br" },
+        { "key": "Content-Type", "value": "application/wasm" }
+      ]
+    },
+    {
       "source": "/content/(.*).(litematic|webp|png|jpg)",
       "headers": [
         {
@@ -76,6 +96,16 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/Extra-Function/litematic-preview/resource/models.zip",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "destination": "/apps/extra/litematic-preview/resource/models.zip.br"
+    },
+    {
+      "source": "/Extra-Function/litematic-preview/resource/nucleation.wasm",
+      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "destination": "/apps/extra/litematic-preview/resource/nucleation.wasm.br"
+    },
     { "source": "/favicon.ico", "destination": "/images/favicon-2.png" },
     { "source": "/index", "destination": "/index.html" },
     { "source": "/fonts/:path*", "destination": "/assets/fonts/:path*" },

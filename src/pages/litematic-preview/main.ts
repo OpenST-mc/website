@@ -18,27 +18,30 @@ export function clearPreview(): void {
   engine = null;
 }
 
-export async function loadAndProcessFile(file: Blob): Promise<void> {
+export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<void> {
   clearPreview();
   const current = generation;
   const panel = document.getElementById('main-content');
   try {
     if (file instanceof File && !file.name.toLowerCase().endsWith('.litematic'))
       throw new Error('请选择 .litematic 文件，压缩包请先解压');
-    const { LitematicEngine } = await import('./viewer');
-    if (generation !== current) return;
-    const view = new LitematicEngine('viewer');
-    engine = view;
-    view.mirrorMode = document.querySelector<HTMLInputElement>('#mirror-toggle')?.checked ?? false;
+    const viewerReady = import('./viewer').then(({ LitematicEngine }) => {
+      if (generation !== current) return null;
+      engine = new LitematicEngine('viewer');
+      engine.mirrorMode = document.querySelector<HTMLInputElement>('#mirror-toggle')?.checked ?? false;
+      return engine;
+    });
     worker = new Worker('/Extra-Function/litematic-preview/resource/mesh-worker.js', { type: 'module' });
     const task = worker;
     await new Promise<void>((resolve, reject) => {
+      viewerReady.catch(reject);
       let pending = Promise.resolve();
       task.onerror = (event) => reject(new Error(event.message));
       task.onmessage = ({ data }: MessageEvent<ViewerMessage>) => {
         pending = pending
           .then(async () => {
-            if (generation !== current) return;
+            const view = await viewerReady;
+            if (!view || generation !== current) return;
             switch (data.kind) {
               case 'bounds':
                 view.frame(data.min, data.max);
@@ -57,12 +60,16 @@ export async function loadAndProcessFile(file: Blob): Promise<void> {
           })
           .catch(reject);
       };
-      task.postMessage(file);
+      void Promise.resolve(file)
+        .then((blob) => {
+          if (generation === current) task.postMessage(blob);
+        })
+        .catch(reject);
     });
     if (generation !== current) return;
     task.terminate();
     worker = null;
-    view.requestRender();
+    (await viewerReady)?.requestRender();
     if (panel) panel.style.display = 'none';
     document.getElementById('cancel-preview-btn')?.classList.remove('hidden');
   } catch (error) {
