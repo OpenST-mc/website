@@ -13,6 +13,8 @@ export interface ArchiveItem {
   display?: string;
   /** 卡片缩略图：构建期生成；空串表示回退 preview。 */
   thumb?: string;
+  original?: string;
+  responsive?: string;
   filename: string;
   sub_id: string;
 }
@@ -24,9 +26,15 @@ export interface ArchiveDict {
 }
 
 /** /archive 页构建期注入数据。 */
+export type ArchiveCardItem = Pick<
+  ArchiveItem,
+  'id' | 'name' | 'author' | 'tags' | 'preview' | 'thumb' | 'responsive' | 'sub_id'
+>;
+
 export interface ArchiveData {
-  items: ArchiveItem[];
-  dict: ArchiveDict;
+  firstPage: ArchiveCardItem[];
+  total: number;
+  tagGroups: Record<string, string[]>;
 }
 
 /** Auth.js 会话中的用户资料（HttpOnly Cookie 之外可读的非敏感部分）。 */
@@ -62,6 +70,7 @@ export type WorkerResponse = WorkerResponseOk | WorkerResponseErr;
 
 /** /api/archive-upload 中继响应。 */
 export interface WorkerUploadResponse {
+  success?: true;
   downloadUrl?: string;
   filePath?: string;
 }

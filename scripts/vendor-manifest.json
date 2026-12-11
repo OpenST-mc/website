@@ -1,0 +1,11 @@
+{
+  "bundleSources": [
+    "packages/js/insights-src.js",
+    "src/lib/litematic/convert.ts",
+    "src/lib/litematic/nbt.ts",
+    "src/pages/litematic-preview/mesh-worker.ts",
+    "src/pages/litematic-preview/nucleation.ts"
+  ],
+  "inputKey": "d73b6595e076f69133326b70e0384efb980cd408f8b90240c5bb954ea9a591fd",
+  "outputDigest": "b49e51dd0e56aab4e4e73a35971cbcb463236d23ac8244844f992b140ddb6f6c"
+}

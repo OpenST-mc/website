@@ -1,16 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useData } from 'vike-react/useData';
+import catalogUrl from '../../../archive/data/database.json?url&no-inline';
+import dictionaryUrl from '../../../assets/s2t/STCharacters.txt?url&no-inline';
 import { CATEGORIES } from '../../lib/config';
 import {
   calculateDynamicTags,
+  createSearchIndex,
   getFilteredList,
   getSafePath,
   getArchiveFileUrl,
   type SelectedTags,
 } from '../../lib/logic';
-import type { ArchiveData, ArchiveItem } from '../../lib/types';
-import { parseFavoriteIds, parseSubIdFromSearch, toJsonLd } from '../../lib/schema';
+import type { ArchiveCardItem, ArchiveData, ArchiveDict, ArchiveItem } from '../../lib/types';
+import { parseDatabase, parseFavoriteIds, parseS2T, parseSubIdFromSearch, toJsonLd } from '../../lib/schema';
+import { fetchJson, httpFetch } from '../../lib/http';
 import { useSession } from '../../hooks/useSession';
+import { MaterialIcon } from '../../components/MaterialIcon';
 import { signIn, signOut } from '../../lib/auth';
 import { NavBar } from '../../components/NavBar';
 import { SideBar } from '../../components/SideBar';
@@ -19,11 +24,13 @@ import { DetailModal } from '../../components/DetailModal';
 import { ImageZoom } from '../../components/ImageZoom';
 import { StatusPanel } from '../../components/StatusPanel';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
+import { PAGE_SIZE } from './constants';
 import '../../../css/ArchiveInput.css';
 import './archive.css';
 
-const PAGE_SIZE = 7;
 const FAVS_KEY = 'openst_favs';
+type PendingData<T> = T | null | 'error';
+type DetailTarget = { subId: string; fromLink: boolean };
 
 function loadFavorites(): string[] {
   try {
@@ -42,12 +49,14 @@ function emptySelection(): SelectedTags {
 }
 
 export default function Page() {
-  const { items, dict } = useData<ArchiveData>();
+  const { firstPage, total, tagGroups } = useData<ArchiveData>();
   const { user, isAdmin } = useSession();
 
+  const [catalog, setCatalog] = useState<PendingData<ArchiveItem[]>>(null);
+  const [dictionary, setDictionary] = useState<PendingData<ArchiveDict>>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<SelectedTags>(emptySelection);
-  const [detailItem, setDetailItem] = useState<ArchiveItem | null>(null);
+  const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null);
   const [useProxy, setUseProxy] = useState(true);
   const [zoomImage, setZoomImage] = useState<{ url: string; name: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -55,34 +64,75 @@ export default function Page() {
   const [showOnlyFavs, setShowOnlyFavs] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const normalize = useCallback(
-    (str: string): string => {
-      if (!str) return '';
-      if (dict.t.length === 0) return str.toLowerCase().trim();
-      return Array.from(str.toLowerCase().trim())
-        .map((char) => {
-          const idx = dict.t.indexOf(char);
-          return idx > -1 ? (dict.s[idx] ?? char) : char;
-        })
-        .join('');
-    },
-    [dict],
+  const items = catalog === 'error' ? null : catalog;
+  const favoriteKeys = useMemo(() => {
+    const keys = new Map<string, string>();
+    for (const item of items ?? firstPage) {
+      if (!keys.has(item.id)) keys.set(item.id, item.sub_id);
+      keys.set(item.sub_id, item.sub_id);
+    }
+    return keys;
+  }, [items, firstPage]);
+  const favoriteIds = useMemo(
+    () => new Set(favorites.map((key) => favoriteKeys.get(key) ?? key)),
+    [favorites, favoriteKeys],
   );
+  const index = useMemo(
+    () => (items && dictionary && dictionary !== 'error' ? createSearchIndex(items, dictionary) : undefined),
+    [items, dictionary],
+  );
+
+  const query = searchQuery.trim().toLowerCase();
+  const needsDictionary = Boolean(query && !query.startsWith('#') && !query.includes('sub-'));
+  const needsCatalog =
+    Boolean(query || showOnlyFavs || Object.values(selectedTags).some((tags) => tags?.length)) || currentPage > 1;
+  const isLoading = (needsCatalog && catalog === null) || (needsDictionary && dictionary === null);
+  const hasLoadError = catalog === 'error' || (needsDictionary && dictionary === 'error');
 
   const fullFilteredList = useMemo(() => {
-    let list = getFilteredList(items, searchQuery, selectedTags, normalize);
-    if (showOnlyFavs) list = list.filter((item) => favorites.includes(item.id));
+    let list = getFilteredList(items, searchQuery, selectedTags, index);
+    if (showOnlyFavs) list = list.filter((item) => favoriteIds.has(item.sub_id));
     return list;
-  }, [items, searchQuery, selectedTags, normalize, showOnlyFavs, favorites]);
+  }, [items, searchQuery, selectedTags, index, showOnlyFavs, favoriteIds]);
 
-  const totalPages = Math.max(1, Math.ceil(fullFilteredList.length / PAGE_SIZE));
-  const pagedList = useMemo(
-    () => fullFilteredList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
-    [fullFilteredList, currentPage],
+  const resultCount = items ? fullFilteredList.length : total;
+  const totalPages = Math.max(1, Math.ceil(resultCount / PAGE_SIZE));
+  const pagedList = items ? fullFilteredList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : firstPage;
+  const dynamicTagGroups = useMemo(
+    () =>
+      items
+        ? calculateDynamicTags(items, CATEGORIES, selectedTags)
+        : Object.fromEntries(Object.entries(tagGroups).map(([category, tags]) => [category, new Set(tags)])),
+    [items, selectedTags, tagGroups],
   );
-  const dynamicTagGroups = useMemo(() => calculateDynamicTags(items, CATEGORIES, selectedTags), [items, selectedTags]);
+  const detailItem = detailTarget ? items?.find((item) => item.sub_id === detailTarget.subId) : undefined;
 
   useEffect(() => setCurrentPage(1), [selectedTags, searchQuery, showOnlyFavs]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal, timeoutMs: 15_000 };
+
+    // Deep links only wait for the catalog.
+    void fetchJson(catalogUrl, options)
+      .then(({ data, response }) => {
+        if (!controller.signal.aborted) setCatalog(response.ok ? parseDatabase(data) : 'error');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalog('error');
+      });
+
+    void httpFetch(dictionaryUrl, options)
+      .then(async (response) => {
+        const result = response.ok ? parseS2T(await response.text()) : 'error';
+        if (!controller.signal.aborted) setDictionary(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setDictionary('error');
+      });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     setFavorites(loadFavorites());
@@ -92,19 +142,17 @@ export default function Page() {
   useEffect(() => {
     const applyFromUrl = () => {
       const subId = parseSubIdFromSearch(window.location.search);
-      if (subId) {
-        const target = items.find((item) => item.sub_id === subId) ?? null;
-        setDetailItem(target);
-        document.title = target?.name ? `${target.name} - OpenST 档案馆` : 'OpenST Archive';
-      } else {
-        setDetailItem(null);
-        document.title = 'OpenST Archive';
-      }
+      setDetailTarget(subId ? { subId, fromLink: true } : null);
     };
     applyFromUrl();
     window.addEventListener('popstate', applyFromUrl);
     return () => window.removeEventListener('popstate', applyFromUrl);
-  }, [items]);
+  }, []);
+
+  useEffect(() => {
+    const suffix = detailTarget?.fromLink ? 'OpenST 档案馆' : 'OpenST Archive';
+    document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : 'OpenST Archive';
+  }, [detailItem, detailTarget]);
 
   useEffect(() => {
     console.log(
@@ -138,23 +186,21 @@ export default function Page() {
     }
   };
 
-  const openDetail = (item: ArchiveItem) => {
-    setDetailItem(item);
+  const openDetail = (item: ArchiveCardItem) => {
+    setDetailTarget({ subId: item.sub_id, fromLink: false });
     if (item.sub_id) {
       window.history.pushState({ subId: item.sub_id }, '', `${window.location.pathname}?${item.sub_id}`);
-      if (item.name) document.title = `${item.name} - OpenST Archive`;
     }
   };
 
   const closeDetail = () => {
-    setDetailItem(null);
+    setDetailTarget(null);
     window.history.pushState({}, '', window.location.pathname);
-    document.title = 'OpenST Archive';
   };
 
-  const openEdit = (item: ArchiveItem) => {
+  const openEdit = (item: ArchiveCardItem) => {
     if (!item?.id) return;
-    window.location.href = `/admin_tools/admin_edit?folder=${encodeURIComponent(item.id.trim())}`;
+    window.location.href = `/admin_tools/admin_edit?id=${encodeURIComponent(item.sub_id)}`;
   };
 
   const open3DPreview = (item: ArchiveItem) => {
@@ -175,7 +221,10 @@ export default function Page() {
 
   const toggleFavorite = (itemId: string) => {
     setFavorites((prev) => {
-      const next = prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId];
+      const keys = new Set(prev.map((key) => favoriteKeys.get(key) ?? key));
+      if (keys.has(itemId)) keys.delete(itemId);
+      else keys.add(itemId);
+      const next = [...keys];
       try {
         localStorage.setItem(FAVS_KEY, JSON.stringify(next));
       } catch {
@@ -227,7 +276,7 @@ export default function Page() {
             >
               <div className="flex flex-col lg:flex-row xl:flex-col items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center text-3xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-300">
-                  <span className="material-icons">rocket_launch</span>
+                  <MaterialIcon name="rocketLaunch" />
                 </div>
                 <div className="text-center lg:text-left xl:text-center">
                   <h3 className="text-lg font-bold text-white tracking-tight">贡献你的机器</h3>
@@ -240,33 +289,41 @@ export default function Page() {
               </div>
             </a>
 
-            {pagedList.map((item) => (
+            {(!isLoading && (!hasLoadError || !needsCatalog) ? pagedList : []).map((item, index) => (
               <ArchiveCard
-                key={item.id}
+                key={item.sub_id}
                 item={{
                   ...item,
                   preview: getSafePath(item.preview),
                   thumb: getSafePath(item.thumb),
                 }}
+                priority={index === 0}
                 isAdmin={isAdmin}
-                isFav={favorites.includes(item.id)}
+                isFav={favoriteIds.has(item.sub_id)}
                 onOpen={() => openDetail(item)}
                 onEdit={() => openEdit(item)}
-                onToggleFav={() => toggleFavorite(item.id)}
+                onToggleFav={() => toggleFavorite(item.sub_id)}
               />
             ))}
           </div>
 
-          {fullFilteredList.length > 0 ? (
+          {hasLoadError ? (
+            <StatusPanel
+              variant="error"
+              title="稿件数据暂不可用"
+              description="加载失败，请稍后重试"
+              onRetry={() => window.location.reload()}
+            />
+          ) : isLoading || (detailTarget && catalog === null) ? (
+            <StatusPanel variant="loading" title="正在加载稿件..." />
+          ) : resultCount > 0 ? (
             <div className="mt-16 mb-32 flex flex-col items-center gap-8">
               <div className="flex items-center gap-4">
                 <div className="h-px w-12 bg-gradient-to-r from-transparent to-white/10" />
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-[10px] text-gray-500 font-bold uppercase tracking-[0.3em]">Discovery</span>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-black text-white leading-none tracking-tighter">
-                      {fullFilteredList.length}
-                    </span>
+                    <span className="text-2xl font-black text-white leading-none tracking-tighter">{resultCount}</span>
                     <span className="text-[10px] text-brand font-bold uppercase tracking-wider">Archives Found</span>
                   </div>
                 </div>
@@ -318,7 +375,7 @@ export default function Page() {
                 </div>
               ) : null}
             </div>
-          ) : items.length === 0 ? (
+          ) : (items?.length ?? total) === 0 ? (
             <StatusPanel
               variant="error"
               title="稿件数据暂不可用"
@@ -338,9 +395,10 @@ export default function Page() {
               ...detailItem,
               preview: getSafePath(detailItem.preview),
               display: getSafePath(detailItem.display),
-              thumb: getSafePath(detailItem.thumb),
+              original: getSafePath(detailItem.original),
             }}
             isAdmin={isAdmin}
+            zoomOpen={Boolean(zoomImage)}
             useProxy={useProxy}
             onToggleProxy={setUseProxy}
             onClose={closeDetail}

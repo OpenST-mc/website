@@ -1,13 +1,14 @@
 // 方案 B（ADR-005）：Vercel 已认证代理 → CF Worker 的服务签名。
-// 签名覆盖「时间戳 + 请求体哈希 + GitHub token」，Worker 侧用共享密钥校验。
+// 签名绑定用途、方法和路径，Worker 侧用共享密钥校验。
 // 纯 WebCrypto 实现，Vercel Edge 与 CF Worker 通用。
+
+import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from './worker-keys';
 
 const encoder = new TextEncoder();
 
 export const PROXY_TS_HEADER = 'x-openst-proxy-ts';
 export const PROXY_TOKEN_HEADER = 'x-openst-proxy-gh-token';
-export const PROXY_SIG_HEADER = 'x-openst-proxy-sig';
-export const PROXY_MAX_SKEW_SEC = 300;
+export const PROXY_V2_HEADER = 'x-openst-proxy-v2';
 
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
@@ -40,17 +41,6 @@ export function timingSafeEqualHex(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** 生成代理签名（时间戳 + 请求体 + GitHub token）。 */
-export async function signProxyRequest(
-  secret: string,
-  timestamp: string,
-  body: ArrayBuffer | Uint8Array,
-  ghToken: string,
-): Promise<string> {
-  const bodyHash = await sha256Hex(body);
-  return hmacHex(secret, canonicalPayload(timestamp, bodyHash, ghToken));
-}
-
 // --- 投稿上传令牌：Vercel /api/upload-token 签发
 // → Worker /api/archive-upload 校验 ---
 // 浏览器 → Worker 直传（≤50MB，不经 Vercel 体积限制），令牌把「已登录」带给 Worker。
@@ -68,7 +58,8 @@ export async function signUploadToken(
   nowMs: number = Date.now(),
 ): Promise<{ token: string; exp: number }> {
   const exp = Math.floor(nowMs / 1000) + UPLOAD_TOKEN_TTL_SEC;
-  const signature = await hmacHex(secret, uploadTokenPayload(String(exp), login));
+  const key = await deriveWorkerKey(secret, ARCHIVE_UPLOAD_KEY);
+  const signature = await hmacHex(key, uploadTokenPayload(String(exp), login));
   return { token: `${exp}.${signature}`, exp };
 }
 
@@ -88,23 +79,27 @@ export async function verifyUploadToken(
   if (!Number.isInteger(exp)) return false;
   const now = Math.floor(nowMs / 1000);
   if (exp < now || exp > now + maxTtlSec) return false;
-  const expected = await hmacHex(secret, uploadTokenPayload(expStr, login));
+  const key = await deriveWorkerKey(secret, ARCHIVE_UPLOAD_KEY);
+  const expected = await hmacHex(key, uploadTokenPayload(expStr, login));
   return timingSafeEqualHex(expected, signature);
 }
 
-/** 校验代理签名并检查时间窗（供 Worker 复用，逻辑与 signProxyRequest 对称）。 */
-export async function verifyProxyRequest(
-  secret: string,
-  timestamp: string,
-  body: ArrayBuffer | Uint8Array,
-  ghToken: string,
-  signature: string,
-  nowMs: number = Date.now(),
-  maxSkewSec: number = PROXY_MAX_SKEW_SEC,
-): Promise<boolean> {
-  const ts = Number(timestamp);
-  if (!Number.isFinite(ts)) return false;
-  if (Math.abs(Math.floor(nowMs / 1000) - ts) > maxSkewSec) return false;
-  const expected = await signProxyRequest(secret, timestamp, body, ghToken);
-  return timingSafeEqualHex(expected, signature);
+export function validateWrite(request: Request, mediaType: string): Response | null {
+  if (request.headers.get('origin') !== new URL(request.url).origin)
+    return new Response('Forbidden origin', { status: 403 });
+  const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+  return type === mediaType ? null : new Response('Unsupported Media Type', { status: 415 });
+}
+
+export async function proxyHeaders(request: Request, secret: string, body: ArrayBuffer, token: string) {
+  const ts = String(Math.floor(Date.now() / 1000));
+  const path = new URL(request.url).pathname;
+  const purpose = path.startsWith('/api/admin/') ? 'admin' : 'submit';
+  const payload = canonicalPayload(ts, await sha256Hex(body), token);
+  const sig = await hmacHex(secret, `v2\n${purpose}\n${request.method}\n${path}\n${payload}`);
+  return {
+    [PROXY_TS_HEADER]: ts,
+    [PROXY_TOKEN_HEADER]: token,
+    [PROXY_V2_HEADER]: sig,
+  };
 }

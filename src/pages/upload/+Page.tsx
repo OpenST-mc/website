@@ -1,17 +1,20 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
-import JSZip from 'jszip';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { TAG_CONFIG } from '../../lib/config';
 import { previewFileName } from '../../lib/packer';
 import { submitIssue } from '../../lib/api';
 import { httpFetch, readJsonSafe } from '../../lib/http';
 import { parseWorkerUpload, parseUploadToken, sanitizeGithubUrl } from '../../lib/schema';
 import { notify } from '../../lib/notify';
-import { IMAGE_EXTENSIONS, SUBMISSION_ARCHIVE_EXTENSIONS, validateUploadFile } from '../../lib/upload';
+import {
+  IMAGE_EXTENSIONS,
+  SUBMISSION_ARCHIVE_EXTENSIONS,
+  validateUploadFile,
+  validateUploadSize,
+} from '../../lib/upload';
 import { signIn, signOut } from '../../lib/auth';
 import { useSession } from '../../hooks/useSession';
 import { StatusPanel } from '../../components/StatusPanel';
+import { MaterialIcon } from '../../components/MaterialIcon';
 import '../../../css/ArchiveInput.css';
 import './upload.css';
 
@@ -37,15 +40,32 @@ export default function Page() {
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [litematicFile, setLitematicFile] = useState<File | null>(null);
   const [githubIssueUrl, setGithubIssueUrl] = useState('');
+  const [renderMarkdown, setRenderMarkdown] = useState<((text: string) => string) | null>(null);
+  const loggedIn = status === 'authenticated' && Boolean(user);
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    let active = true;
+    Promise.all([import('marked'), import('dompurify')])
+      .then(([{ marked }, { default: DOMPurify }]) => {
+        if (active) setRenderMarkdown(() => (text: string) => DOMPurify.sanitize(String(marked.parse(text))));
+      })
+      .catch(() => {
+        if (active) notify('error', '无法加载 Markdown 预览，请刷新页面后重试');
+      });
+    return () => {
+      active = false;
+    };
+  }, [loggedIn]);
 
   const previewHtml = useMemo(() => {
-    if (!desc) return '<span class="text-gray-600 italic">在此输入简介...</span>';
+    if (!renderMarkdown || !desc) return null;
     try {
-      return DOMPurify.sanitize(String(marked.parse(desc)));
+      return renderMarkdown(desc);
     } catch {
-      return desc;
+      return null;
     }
-  }, [desc]);
+  }, [desc, renderMarkdown]);
 
   const processedConfig = useMemo<ProcessedCategory[]>(() => {
     return Object.entries(TAG_CONFIG).map(([mainCat, subConfig]) => {
@@ -111,6 +131,7 @@ export default function Page() {
     if (!user || step === 2 || !previewFile || !litematicFile) return;
     setStep(2);
     try {
+      const { default: JSZip } = await import('jszip');
       const zip = new JSZip();
       const safeFolderName = name.replace(/[#\\/:*?"<>|]/g, '_');
       const folder = zip.folder(safeFolderName);
@@ -140,6 +161,16 @@ export default function Page() {
       fd.append('zip', zipBlob, `submission_${safeFolderName}.zip`);
       fd.append('preview', previewFile);
 
+      // 只序列化一次，按实际发送的 multipart 字节数校验，包括边界和表单字段。
+      const multipart = new Response(fd);
+      const body = await multipart.blob();
+      const sizeError = validateUploadSize(body.size, '投稿总大小');
+      if (sizeError) {
+        notify('error', sizeError);
+        setStep(1);
+        return;
+      }
+
       // 先经同源 /api/upload-token 校验登录态并获取短时上传令牌（Worker 强制校验）
       const tokenRes = await httpFetch('/api/upload-token', {
         method: 'POST',
@@ -151,24 +182,28 @@ export default function Page() {
       const uploadToken = parseUploadToken(await readJsonSafe(tokenRes));
       if (!uploadToken) throw new Error('上传授权响应异常，请刷新后重试');
 
+      const headers = multipart.headers;
+      headers.set('x-openst-upload-token', uploadToken.token);
+      headers.set('x-openst-upload-user', uploadToken.login);
       const workerRes = await httpFetch(`${WORKER_URL}/api/archive-upload`, {
         method: 'POST',
-        body: fd,
-        headers: {
-          'x-openst-upload-token': uploadToken.token,
-          'x-openst-upload-user': uploadToken.login,
-        },
+        body,
+        headers,
         timeoutMs: 120_000,
       });
       if (!workerRes.ok) throw new Error(`Worker 文件中继失败（HTTP ${workerRes.status}）`);
       const relay = parseWorkerUpload(await readJsonSafe(workerRes));
-      const domesticDownloadUrl = relay?.downloadUrl ?? (relay?.filePath ? `${WORKER_URL}/dl/${relay.filePath}` : '');
-      if (!domesticDownloadUrl) throw new Error('中继响应缺少下载地址');
+      if (!relay) throw new Error('文件中继响应异常');
+      const domesticDownloadUrl = relay.downloadUrl ?? (relay.filePath ? `${WORKER_URL}/dl/${relay.filePath}` : '');
+      if (!domesticDownloadUrl && !relay.success) throw new Error('文件中继响应异常');
+      const reviewInstructions = domesticDownloadUrl
+        ? `**存档审核直连下载 (国内加速)**: [点击下载投稿全量包](${domesticDownloadUrl})`
+        : '**存档审核**: 请在 Telegram 审核群下载投稿全量包。';
 
       const issueBody = `## 机器投递: ${name}
 
 > [!IMPORTANT]
-> **存档审核直连下载 (国内加速)**: [点击下载投稿全量包](${domesticDownloadUrl})
+> ${reviewInstructions}
 
 ### 自动生成配置 (info.json)
 \`\`\`json
@@ -195,8 +230,6 @@ _Generated by OpenST Portal 4.0_`;
       setStep(1);
     }
   };
-
-  const loggedIn = status === 'authenticated' && Boolean(user);
 
   return (
     <div className="bg-[#121212] text-white antialiased font-sans">
@@ -232,7 +265,7 @@ _Generated by OpenST Portal 4.0_`;
             {!loggedIn && status !== 'loading' && step === 1 ? (
               <div className="py-20 text-center space-y-8">
                 <div className="w-20 h-20 bg-[#40B5AD]/10 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-[#40B5AD]/20 rotate-3">
-                  <span className="material-icons text-4xl">vpn_key</span>
+                  <MaterialIcon name="key" />
                 </div>
                 <div className="max-w-xs mx-auto space-y-3">
                   <h3 className="text-2xl font-bold text-white">身份验证</h3>
@@ -257,7 +290,7 @@ _Generated by OpenST Portal 4.0_`;
               <div className="space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <label className="group border-2 border-dashed border-white/10 p-8 rounded-3xl flex flex-col items-center cursor-pointer hover:border-[#40B5AD]/40 hover:bg-[#40B5AD]/5 transition-all text-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]">
-                    <span className="material-icons text-3xl transition-transform group-hover:scale-110">image</span>
+                    <MaterialIcon name="image" className="transition-transform group-hover:scale-110" />
                     <div className="mt-3">
                       <p
                         className={`text-sm font-bold truncate max-w-[200px] ${previewFile ? 'text-[#40B5AD]' : 'text-gray-400'}`}
@@ -268,9 +301,7 @@ _Generated by OpenST Portal 4.0_`;
                     <input type="file" onChange={handlePreviewFile} className="sr-only peer" accept="image/*" />
                   </label>
                   <label className="group border-2 border-dashed border-white/10 p-8 rounded-3xl flex flex-col items-center cursor-pointer hover:border-[#40B5AD]/40 hover:bg-[#40B5AD]/5 transition-all text-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]">
-                    <span className="material-icons text-3xl transition-transform group-hover:scale-110">
-                      inventory_2
-                    </span>
+                    <MaterialIcon name="inventory" className="transition-transform group-hover:scale-110" />
                     <div className="mt-3">
                       <p
                         className={`text-sm font-bold truncate max-w-[200px] ${litematicFile ? 'text-[#40B5AD]' : 'text-gray-400'}`}
@@ -317,8 +348,12 @@ _Generated by OpenST Portal 4.0_`;
                       <span className="text-[10px] text-[#40B5AD] font-bold uppercase px-1">实时渲染预览</span>
                       <div
                         className="w-full bg-white/[0.02] border border-white/5 p-4 rounded-xl text-gray-400 h-64 overflow-y-auto markdown-body text-sm"
-                        dangerouslySetInnerHTML={{ __html: previewHtml }}
-                      />
+                        dangerouslySetInnerHTML={previewHtml === null ? undefined : { __html: previewHtml }}
+                      >
+                        {previewHtml === null
+                          ? desc || <span className="text-gray-600 italic">在此输入简介...</span>
+                          : null}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -407,7 +442,7 @@ _Generated by OpenST Portal 4.0_`;
             {step === 2 ? (
               <div className="py-24 text-center space-y-6">
                 <div className="text-5xl animate-bounce">
-                  <span className="material-icons">rocket_launch</span>
+                  <MaterialIcon name="rocketLaunch" />
                 </div>
                 <h3 className="text-2xl font-bold text-white tracking-widest">上传中</h3>
                 <p className="text-gray-500">正在上传至服务器</p>
@@ -417,7 +452,7 @@ _Generated by OpenST Portal 4.0_`;
             {step === 3 ? (
               <div className="py-12 text-center space-y-8">
                 <div className="text-6xl">
-                  <span className="material-icons">celebration</span>
+                  <MaterialIcon name="celebration" />
                 </div>
                 <h3 className="text-2xl font-bold text-white">投递成功！</h3>
                 <div className="max-w-sm mx-auto p-6 bg-white/5 rounded-2xl border border-white/10">

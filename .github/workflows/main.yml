@@ -1,40 +1,13 @@
 name: Manual Rebuild Database | Sitemap
-# 稿件数据已拆分至 OpenST-mc/archive，本工作流仅作手动全量重建入口；
-# 日常更新由 sync-archive.yml 接收稿件库 dispatch 自动完成
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'pnpm'
-
-      - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run Build Script
-        run: |
-          node data/build.ts
-          node data/sitemap.js
-
-      - name: Commit and Push Changes
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: 'chore: 手动重建数据库及站点地图 [skip ci]'
-          file_pattern: 'archive/data/database.json sitemap.xml robots.txt'
+  rebuild:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sync-archive.yml

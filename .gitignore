@@ -49,5 +49,8 @@ workers/dist/
 .dev.vars.*
 
 temp-opencode/
+/.agent/
 /.agents/
 /data/skills/
+
+/data/function-index.json

@@ -10,7 +10,7 @@ import HealthPage from '../src/pages/health/+Page.tsx';
 import UploadPage from '../src/pages/upload/+Page.tsx';
 import AdminToolsPage from '../src/pages/admin_tools/+Page.tsx';
 import AdminEditPage from '../src/pages/admin_tools/admin_edit/+Page.tsx';
-import CreditsPage from '../src/pages/credits/+Page.tsx';
+import CreditsPage from '../src/pages/credits/+Page.server.tsx';
 import ConverterPage from '../src/pages/litematic-converter/+Page.tsx';
 import PreviewPage from '../src/pages/litematic-preview/+Page.tsx';
 import { NavBar } from '../src/components/NavBar.tsx';

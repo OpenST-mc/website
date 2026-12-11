@@ -52,11 +52,9 @@ describe('buildFolderMap', () => {
     });
   });
 
-  it('rejects duplicate stable ids and duplicate folder ids', () => {
+  it('rejects duplicate stable ids but keeps distinct locations for a shared alias', () => {
     expect(() => buildFolderMap([folderRecord, folderRecord])).toThrow('重复稳定 id');
-    expect(() => buildFolderMap([folderRecord, { ...folderRecord, id: 'sub-1', category: '其他杂物' }])).toThrow(
-      '重复文件夹 id',
-    );
+    expect(buildFolderMap([folderRecord, { ...folderRecord, id: 'sub-1', category: '其他杂物' }]).size).toBe(2);
   });
 
   it('rejects invalid stable ids', () => {
