@@ -12,6 +12,15 @@ import {
   previewSourceName,
 } from '../lib/validation.js';
 
+function parseArchiveObject(content) {
+  try {
+    const value = JSON.parse(decodeBase64Utf8(content));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 function isPreviewSource(name) {
   return name.toLowerCase().startsWith('preview') && previewSourceName(name) !== null;
 }
@@ -87,12 +96,14 @@ export async function handleAdmin({ request, env, config, proxy }) {
   const encodedPath = prefix.split('/').map(encodeURIComponent).join('/');
   const dir = `contents/${encodedPath}`;
   const ref = `?ref=${commit.sha}`;
-  const meta = await gh(`${dir}/.meta.json${ref}`);
-  if (JSON.parse(decodeBase64Utf8(meta.content)).id !== entry.id) return conflict();
+  const meta = parseArchiveObject((await gh(`${dir}/.meta.json${ref}`)).content);
+  if (!meta) return fail(502, 'Invalid .meta.json: expected a JSON object');
+  if (meta.id !== entry.id) return conflict();
   const tree = [];
   if (action === 'update-info') {
     const file = await gh(`${dir}/info.json${ref}`);
-    const info = JSON.parse(decodeBase64Utf8(file.content));
+    const info = parseArchiveObject(file.content);
+    if (!info) return fail(502, 'Invalid info.json: expected a JSON object');
     if (editState) {
       const files = (await gh(`${dir}${ref}`)).filter((file) => file.type === 'file').map((file) => file.name);
       const source =

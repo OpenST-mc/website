@@ -62,7 +62,7 @@ it.each([
   else if (site === 'new') expect(raw).toEqual({ success: true });
   if (site !== 'legacy') return;
 
-  // main's upload page requires a URL and always formats it as a direct link.
+  // main requires a URL and always formats it as a direct link.
   const relay = parseWorkerUpload(raw);
   const url = relay?.downloadUrl ?? (relay?.filePath ? `${api}/dl/${relay.filePath}` : '');
   expect(url).not.toBe('');
