@@ -29,6 +29,7 @@ const info = {
 const encoded = (value: unknown) => Response.json({ content: Buffer.from(JSON.stringify(value)).toString('base64') });
 type TreeEntry = { path: string; sha?: string; content?: string };
 let entries: TreeEntry[];
+let invalidFile: { name: string; contents: string } | undefined;
 let head: string;
 let manifest: (typeof item)[];
 let gitBlob: Buffer;
@@ -36,6 +37,7 @@ let conflict: boolean;
 
 beforeEach(async () => {
   entries = [];
+  invalidFile = undefined;
   head = revision;
   manifest = [item];
   conflict = false;
@@ -65,6 +67,8 @@ beforeEach(async () => {
       return Response.json(
         manifest.map((entry) => ({ id: entry.id, preview: `/content/${entry.folderPath}/preview.jpg` })),
       );
+    if (invalidFile && url.includes(`/${invalidFile.name}?`))
+      return Response.json({ content: Buffer.from(invalidFile.contents).toString('base64') });
     if (url.includes('/.meta.json?')) return encoded({ id: item.id });
     if (url.includes('/info.json?')) return encoded(info);
     if (url.includes('/contents/'))
@@ -122,6 +126,21 @@ describe('worker archive edits', () => {
     ]);
     expect((await legacyDelete(folder)).status).toBe(200);
     expect(entries).toEqual([{ path: item.folderPath, mode: '040000', type: 'tree', sha: null }]);
+  });
+  it.each([
+    ['info.json', '["bad"]'],
+    ['info.json', '"bad"'],
+    ['info.json', 'null'],
+    ['info.json', '{'],
+    ['.meta.json', '{'],
+  ])('rejects invalid %s (%s) without writing a tree or advancing main', async (name, contents) => {
+    invalidFile = { name, contents };
+    const patch = { name: 'Edit', author: 'Bob', tags: [], description: '' };
+    const result = await legacyUpdateInfo(item.aliases[0]!, patch);
+    expect(result.status).toBe(502);
+    expect(result.json).toEqual({ error: `Invalid ${name}: expected a JSON object` });
+    expect(entries).toEqual([]);
+    expect(head).toBe(revision);
   });
   it('rejects malformed patches and concurrent writes from the deployed editor', async () => {
     const patch = { name: 'Legacy edit', author: 'Bob', tags: [], description: '' };
