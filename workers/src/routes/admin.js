@@ -1,380 +1,173 @@
-// 管理员端点：info.json、预览图、资源替换与整目录删除。
-import { decodeBase64Utf8, encodeBase64Bytes, encodeBase64Utf8 } from '../lib/encoding.js';
-import { cleanupItemFiles, invalidateItemIndex, resolveItemPrefix } from '../lib/github.js';
-import { checkCSRF, getAuthToken, getCORSHeaders, isRateLimited } from '../lib/http.js';
+import { resolveReleaseItem, resolveSession } from '../lib/github.js';
+import { decodeBase64Utf8, encodeBase64Bytes } from '../lib/encoding.js';
+import { getCORSHeaders } from '../lib/http.js';
+import { openAdminGrant } from '../lib/grant.js';
+import { adminRevision, readLegacyAdminUpload } from '../lib/legacy.js';
 import {
-  ARCHIVE_FILE_EXTENSIONS,
   MAX_ARCHIVE_BYTES,
   MAX_IMAGE_BYTES,
   isArchiveFileName,
-  isFileEntry,
   isSafeFolder,
   normalizeInfoPatch,
   previewSourceName,
 } from '../lib/validation.js';
 
-// 代理签名已校验时跳过 CSRF/限流；否则按浏览器直连处理。
-function requireAdmin(request, proxyToken) {
-  if (!proxyToken) {
-    const csrf = checkCSRF(request);
-    if (csrf) return { response: csrf };
-    if (isRateLimited(request, 'admin')) {
-      return { response: new Response('Too Many Requests', { status: 429, headers: getCORSHeaders(request) }) };
-    }
-  }
-
-  const token = proxyToken || getAuthToken(request);
-  if (!token) {
-    return { response: new Response('Missing Token', { status: 401, headers: getCORSHeaders(request) }) };
-  }
-  return { token };
-}
-
-export async function handleUpdateInfo({ request, config, proxyToken }) {
-  const auth = requireAdmin(request, proxyToken);
-  if (auth.response) return auth.response;
-  const token = auth.token;
-
-  let payload;
+function parseArchiveObject(content) {
   try {
-    payload = await request.json();
+    const value = JSON.parse(decodeBase64Utf8(content));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
   } catch {
-    return new Response('Invalid JSON body', { status: 400, headers: getCORSHeaders(request) });
+    return null;
   }
-
-  const { folder, newInfo } = payload || {};
-  if (!isSafeFolder(folder)) {
-    return new Response('Invalid folder', { status: 400, headers: getCORSHeaders(request) });
-  }
-  const patch = normalizeInfoPatch(newInfo);
-  if (!patch) {
-    return new Response('Invalid info fields', { status: 400, headers: getCORSHeaders(request) });
-  }
-
-  // 经定位表解析稿件在稿件库中的真实路径
-  const prefix = await resolveItemPrefix(token, config.archiveRepo, folder);
-  if (!prefix) {
-    return new Response('Archive not found', { status: 404, headers: getCORSHeaders(request) });
-  }
-
-  const infoUrl = `https://api.github.com/repos/${config.archiveRepo}/contents/${encodeURIComponent(prefix)}/info.json`;
-  const fileRes = await fetch(infoUrl, {
-    headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
-  });
-
-  if (fileRes.status === 404) {
-    return new Response('info.json not found', { status: 404, headers: getCORSHeaders(request) });
-  }
-  if (!fileRes.ok) {
-    return new Response('Find info.json failed', { status: 502, headers: getCORSHeaders(request) });
-  }
-
-  const fileData = await fileRes.json();
-  let existing;
-  try {
-    existing = JSON.parse(decodeBase64Utf8(fileData.content));
-  } catch {
-    return new Response('Existing info.json is invalid', { status: 502, headers: getCORSHeaders(request) });
-  }
-  if (!existing || typeof existing !== 'object' || Array.isArray(existing)) {
-    return new Response('Existing info.json is not an object', { status: 502, headers: getCORSHeaders(request) });
-  }
-
-  // 顺手清掉旧版 info.json 中的派生字段（稳定 id 在 .meta.json，路径/文件名由 CI 计算）
-  const updated = { ...existing };
-  delete updated.id;
-  delete updated.folder;
-  delete updated.preview;
-  delete updated.filename;
-  Object.assign(updated, patch);
-
-  const putRes = await fetch(infoUrl, {
-    method: 'PUT',
-    headers: {
-      Authorization: `token ${token}`,
-      'User-Agent': 'OpenST-Portal',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      message: `Staff Edit: ${patch.name}`,
-      content: encodeBase64Utf8(JSON.stringify(updated, null, 4)),
-      sha: fileData.sha,
-      branch: 'main',
-    }),
-  });
-
-  if (!putRes.ok) {
-    return new Response(JSON.stringify({ success: false, error: 'GitHub write failed' }), {
-      status: 502,
-      headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-    });
-  }
-
-  await invalidateItemIndex();
-  return new Response(JSON.stringify({ success: true }), {
-    headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-  });
 }
 
-export async function handleUpdatePreview({ request, config, proxyToken }) {
-  const auth = requireAdmin(request, proxyToken);
-  if (auth.response) return auth.response;
-  const token = auth.token;
-
-  const fd = await request.formData();
-  const file = fd.get('file');
-  const folder = fd.get('folder');
-
-  if (!isSafeFolder(folder)) {
-    return new Response('Invalid folder', { status: 400, headers: getCORSHeaders(request) });
-  }
-  if (!isFileEntry(file)) {
-    return new Response('Missing file', { status: 400, headers: getCORSHeaders(request) });
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    return new Response('Image too large', { status: 413, headers: getCORSHeaders(request) });
-  }
-  const forcedName = previewSourceName(file.name);
-  if (!forcedName) {
-    return new Response('Unsupported image', { status: 400, headers: getCORSHeaders(request) });
-  }
-
-  // 经定位表解析稿件在稿件库中的真实路径
-  const prefix = await resolveItemPrefix(token, config.archiveRepo, folder);
-  if (!prefix) {
-    return new Response('Archive not found', { status: 404, headers: getCORSHeaders(request) });
-  }
-
-  const safeFolder = encodeURIComponent(prefix);
-  const imgUrl = `https://api.github.com/repos/${config.archiveRepo}/contents/${safeFolder}/${forcedName}`;
-
-  // 同名文件覆盖时必须带上现有 blob sha
-  const getRes = await fetch(imgUrl, {
-    headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
-  });
-  let sha = null;
-  if (getRes.status === 404) {
-    sha = null;
-  } else if (getRes.ok) {
-    const getData = await getRes.json();
-    sha = getData.sha;
-  } else {
-    return new Response('Read preview failed', { status: 502, headers: getCORSHeaders(request) });
-  }
-
-  const base64Image = encodeBase64Bytes(await file.arrayBuffer());
-  const putRes = await fetch(imgUrl, {
-    method: 'PUT',
-    headers: {
-      Authorization: `token ${token}`,
-      'User-Agent': 'OpenST-Portal',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      message: `Update Preview: ${folder}`,
-      content: base64Image,
-      ...(sha ? { sha } : {}),
-      branch: 'main',
-    }),
-  });
-
-  if (!putRes.ok) {
-    return new Response(JSON.stringify({ success: false, error: 'GitHub write failed' }), {
-      status: 502,
-      headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-    });
-  }
-
-  // 清理旧源图与派生图：只保留刚上传的 preview.*，其余由 CI 重建
-  const cleanup = await cleanupItemFiles(token, config.archiveRepo, prefix, (name) => {
-    if (name === forcedName) return false;
-    const lower = name.toLowerCase();
-    return lower === 'thumb.webp' || lower.startsWith('preview.');
-  });
-  await invalidateItemIndex();
-
-  return new Response(JSON.stringify({ success: true, newName: forcedName, cleanup }), {
-    headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-  });
+function isPreviewSource(name) {
+  return name.toLowerCase().startsWith('preview') && previewSourceName(name) !== null;
 }
 
-export async function handleReplaceLitematic({ request, config, proxyToken }) {
-  const auth = requireAdmin(request, proxyToken);
-  if (auth.response) return auth.response;
-  const token = auth.token;
-
-  const fd = await request.formData();
-  const newFile = fd.get('file');
-  const folder = fd.get('folder');
-
-  if (!isSafeFolder(folder)) {
-    return new Response('Invalid folder', { status: 400, headers: getCORSHeaders(request) });
-  }
-  if (!isFileEntry(newFile)) {
-    return new Response('Missing file', { status: 400, headers: getCORSHeaders(request) });
-  }
-  if (newFile.size > MAX_ARCHIVE_BYTES) {
-    return new Response('Archive too large', { status: 413, headers: getCORSHeaders(request) });
-  }
-  const newFileName = newFile.name;
-  if (!isArchiveFileName(newFileName)) {
-    return new Response('Unsupported archive', { status: 400, headers: getCORSHeaders(request) });
-  }
-
-  // 经定位表解析稿件在稿件库中的真实路径
-  const prefix = await resolveItemPrefix(token, config.archiveRepo, folder);
-  if (!prefix) {
-    return new Response('Archive not found', { status: 404, headers: getCORSHeaders(request) });
-  }
-
-  const safeFolder = encodeURIComponent(prefix);
-  const filePath = `${safeFolder}/${encodeURIComponent(newFileName)}`;
-  const fileUrl = `https://api.github.com/repos/${config.archiveRepo}/contents/${filePath}`;
-
-  // 同名文件覆盖时必须带上现有 blob sha
-  const getRes = await fetch(fileUrl, {
-    headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
-  });
-  let sha = null;
-  if (getRes.status === 404) {
-    sha = null;
-  } else if (getRes.ok) {
-    sha = (await getRes.json()).sha;
-  } else {
-    return new Response('Read archive file failed', { status: 502, headers: getCORSHeaders(request) });
-  }
-
-  const base64File = encodeBase64Bytes(await newFile.arrayBuffer());
-  const putRes = await fetch(fileUrl, {
-    method: 'PUT',
-    headers: {
-      Authorization: `token ${token}`,
-      'User-Agent': 'OpenST-Portal',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      message: `Replace Resource: ${newFileName}`,
-      content: base64File,
-      ...(sha ? { sha } : {}),
-      branch: 'main',
+function gitBody(stream, limit) {
+  let size = 0;
+  let remainder = new Uint8Array();
+  const encoder = new TextEncoder();
+  return stream.pipeThrough(
+    new TransformStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('{"encoding":"base64","content":"'));
+      },
+      transform(chunk, controller) {
+        size += chunk.length;
+        if (size > limit) throw new Error('Upload exceeds limit');
+        const bytes = new Uint8Array(remainder.length + chunk.length);
+        bytes.set(remainder);
+        bytes.set(chunk, remainder.length);
+        const end = bytes.length - (bytes.length % 3);
+        controller.enqueue(encoder.encode(encodeBase64Bytes(bytes.subarray(0, end))));
+        remainder = bytes.slice(end);
+      },
+      flush(controller) {
+        controller.enqueue(encoder.encode(`${encodeBase64Bytes(remainder)}"}`));
+      },
     }),
-  });
-
-  if (!putRes.ok) {
-    return new Response(JSON.stringify({ success: false, error: 'GitHub write failed' }), {
-      status: 502,
-      headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-    });
-  }
-
-  // 删除旧存档，保证 archive CI 只看到一个资源文件
-  const cleanup = await cleanupItemFiles(
-    token,
-    config.archiveRepo,
-    prefix,
-    (name) => name !== newFileName && ARCHIVE_FILE_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext)),
   );
-  await invalidateItemIndex();
-
-  return new Response(JSON.stringify({ success: true, filename: newFileName, cleanup }), {
-    headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-  });
 }
 
-export async function handleDeleteArchive({ request, config, proxyToken }) {
-  const auth = requireAdmin(request, proxyToken);
-  if (auth.response) return auth.response;
-  const token = auth.token;
-
-  const { folder } = await request.json();
-  if (!isSafeFolder(folder)) {
-    return new Response('Invalid folder', { status: 400, headers: getCORSHeaders(request) });
+export async function handleAdmin({ request, env, config, proxy }) {
+  const action = new URL(request.url).pathname.split('/').pop();
+  const headers = getCORSHeaders(request);
+  const fail = (status, error) => Response.json({ error }, { status, headers });
+  const conflict = () => fail(409, '稿件已变更，请刷新页面后重新编辑。');
+  const fileAction = action === 'update-preview' || action === 'replace-litematic';
+  const grant = fileAction && (await openAdminGrant(request, env, action));
+  const token = grant ? grant.token : proxy?.token;
+  if (!token) return new Response('Missing Token', { status: 401, headers });
+  if (!(await resolveSession(token, config.ghRepo))?.isAdmin) return fail(403, 'Forbidden');
+  if (fileAction && !grant && !proxy?.legacy) return fail(403, 'Upload grant required');
+  let input;
+  try {
+    input = grant || (fileAction ? await readLegacyAdminUpload(request) : await request.json());
+  } catch {
+    return fail(400, 'Invalid edit parameters');
   }
-
-  // 经定位表解析稿件在稿件库中的真实路径
-  const prefix = await resolveItemPrefix(token, config.archiveRepo, folder);
-  if (!prefix) {
-    return new Response('Archive not found', { status: 404, headers: getCORSHeaders(request) });
-  }
-
-  // 稿件库分支头
-  const branchRes = await fetch(`https://api.github.com/repos/${config.archiveRepo}/branches/main`, {
-    headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
-  });
-  const branchData = await branchRes.json();
-  if (!branchRes.ok || !branchData.commit) {
-    return new Response('Archive repo unavailable', { status: 502, headers: getCORSHeaders(request) });
-  }
-  const baseTreeSha = branchData.commit.commit.tree.sha;
-
-  // 基于 base_tree 的最小变更树：将整个稿件目录置空即删除（支持目录级）
-  const delTreeRes = await fetch(`https://api.github.com/repos/${config.archiveRepo}/git/trees`, {
-    method: 'POST',
-    headers: {
-      Authorization: `token ${token}`,
-      'User-Agent': 'OpenST-Portal',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      base_tree: baseTreeSha,
-      tree: [
+  if (!input || typeof input !== 'object') return fail(400, 'Invalid edit parameters');
+  const { folder } = input;
+  const editState = action === 'update-info' && input.mode === 'edit-state';
+  if (!isSafeFolder(folder)) return fail(400, 'Invalid archive ID');
+  const ghHeaders = {
+    Authorization: `token ${token}`,
+    'User-Agent': 'OpenST-Portal',
+    'Content-Type': 'application/json',
+  };
+  const gh = async (path, method = 'GET', body) => {
+    const response = await fetch(`https://api.github.com/repos/${config.archiveRepo}/${path}`, {
+      method,
+      headers: ghHeaders,
+      body: body instanceof ReadableStream ? body : JSON.stringify(body),
+      ...(body instanceof ReadableStream ? { duplex: 'half' } : {}),
+    });
+    if (!response.ok) throw Object.assign(new Error('GitHub request failed'), { status: response.status });
+    return response.json();
+  };
+  const { commit } = await gh('branches/main');
+  const revision = grant ? grant.revision : adminRevision(input, proxy, commit.sha);
+  if (!editState && revision !== commit.sha) return conflict();
+  const { entry, status } = await resolveReleaseItem(config.archiveRepo, commit.sha, folder);
+  if (!entry) return fail(status, 'Archive location is missing or ambiguous');
+  const prefix = entry.folderPath;
+  const encodedPath = prefix.split('/').map(encodeURIComponent).join('/');
+  const dir = `contents/${encodedPath}`;
+  const ref = `?ref=${commit.sha}`;
+  const meta = parseArchiveObject((await gh(`${dir}/.meta.json${ref}`)).content);
+  if (!meta) return fail(502, 'Invalid .meta.json: expected a JSON object');
+  if (meta.id !== entry.id) return conflict();
+  const tree = [];
+  if (action === 'update-info') {
+    const file = await gh(`${dir}/info.json${ref}`);
+    const info = parseArchiveObject(file.content);
+    if (!info) return fail(502, 'Invalid info.json: expected a JSON object');
+    if (editState) {
+      const files = (await gh(`${dir}${ref}`)).filter((file) => file.type === 'file').map((file) => file.name);
+      const source =
+        files.find((name) => name !== 'preview.webp' && isPreviewSource(name)) || files.find(isPreviewSource);
+      const folderName = prefix.split('/').pop();
+      return Response.json(
         {
-          path: prefix,
-          mode: '040000',
-          type: 'tree',
-          sha: null,
+          id: entry.id,
+          folder: folderName,
+          revision: commit.sha,
+          name: info.name || folderName,
+          author: info.author || 'Unknown',
+          tags: info.tags || [],
+          description: info.description || '',
+          filename: files.find(isArchiveFileName) || '',
+          preview: source
+            ? `https://raw.githubusercontent.com/${config.archiveRepo}/${commit.sha}/${encodedPath}/${encodeURIComponent(source)}`
+            : '',
         },
-      ],
-    }),
-  });
-  const delTreeData = await delTreeRes.json();
-  if (!delTreeRes.ok || !delTreeData.sha) {
-    return new Response(JSON.stringify({ success: false, error: 'Build tree failed' }), {
-      status: 502,
-      headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
+        { headers },
+      );
+    }
+    const patch = normalizeInfoPatch(input.newInfo);
+    if (!patch) return fail(400, 'Invalid info fields');
+    for (const key of ['id', 'folder', 'preview', 'filename']) delete info[key];
+    tree.push({
+      path: `${prefix}/info.json`,
+      mode: '100644',
+      type: 'blob',
+      content: JSON.stringify({ ...info, ...patch }, null, 4),
     });
-  }
-
-  const commitRes = await fetch(`https://api.github.com/repos/${config.archiveRepo}/git/commits`, {
-    method: 'POST',
-    headers: {
-      Authorization: `token ${token}`,
-      'User-Agent': 'OpenST-Portal',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      message: `Permanent Delete Folder: ${folder}`,
-      tree: delTreeData.sha,
-      parents: [branchData.commit.sha],
-    }),
+  } else if (action === 'delete-archive') {
+    tree.push({ path: prefix, mode: '040000', type: 'tree', sha: null });
+  } else if (fileAction) {
+    const preview = action === 'update-preview';
+    const name = preview ? previewSourceName(input.name) : input.name;
+    if (!name || (!preview && !isArchiveFileName(name))) return fail(400, 'Invalid filename');
+    const limit = preview ? MAX_IMAGE_BYTES : MAX_ARCHIVE_BYTES;
+    const length = grant ? Number(request.headers.get('content-length')) : input.size;
+    const body = grant ? request.body : input.body;
+    if (!body || !Number.isSafeInteger(length) || length < 1 || length > limit) return fail(413, 'Invalid file size');
+    const files = await gh(`${dir}${ref}`);
+    for (const file of files) {
+      const obsolete = preview
+        ? isPreviewSource(file.name) || file.name === 'thumb.webp'
+        : isArchiveFileName(file.name);
+      if (file.type === 'file' && file.name !== name && obsolete)
+        tree.push({ path: `${prefix}/${file.name}`, mode: '100644', type: 'blob', sha: null });
+    }
+    const blob = await gh('git/blobs', 'POST', gitBody(body, limit));
+    tree.push({ path: `${prefix}/${name}`, mode: '100644', type: 'blob', sha: blob.sha });
+  } else return fail(404, 'Unknown action');
+  const nextTree = await gh('git/trees', 'POST', { base_tree: commit.commit.tree.sha, tree });
+  const next = await gh('git/commits', 'POST', {
+    message: `${action}: ${entry.id}`,
+    tree: nextTree.sha,
+    parents: [commit.sha],
   });
-  const newCommitData = await commitRes.json();
-  if (!commitRes.ok || !newCommitData.sha) {
-    return new Response(JSON.stringify({ success: false, error: 'Create commit failed' }), {
-      status: 502,
-      headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-    });
+  try {
+    await gh('git/refs/heads/main', 'PATCH', { sha: next.sha, force: false });
+  } catch (error) {
+    if (error.status === 409 || (error.status === 422 && (await gh('branches/main')).commit.sha !== revision))
+      return conflict();
+    throw error;
   }
-
-  const updateRefRes = await fetch(`https://api.github.com/repos/${config.archiveRepo}/git/refs/heads/main`, {
-    method: 'PATCH',
-    headers: {
-      Authorization: `token ${token}`,
-      'User-Agent': 'OpenST-Portal',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ sha: newCommitData.sha }),
-  });
-
-  if (!updateRefRes.ok) {
-    return new Response(JSON.stringify({ success: false, error: 'Update ref failed' }), {
-      status: 502,
-      headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-    });
-  }
-
-  await invalidateItemIndex();
-  return new Response(JSON.stringify({ success: true, folderRemoved: folder }), {
-    headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
-  });
+  return Response.json({ success: true, revision: next.sha }, { headers });
 }
