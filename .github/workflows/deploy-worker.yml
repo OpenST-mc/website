@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: '只做 Wrangler dry-run，不部署'
+        description: '打包并在 main 验证 Cloudflare 凭据，不部署'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -15,31 +15,64 @@ concurrency:
   group: deploy-worker
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  deploy:
-    name: Deploy openst-api
+  check:
+    name: Worker dry run
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - &checkout
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '24'
+          persist-credentials: false
+
+      - &setup-pnpm
+        name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - &setup-node
+        name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
           cache: 'pnpm'
 
-      - name: Install dependencies
+      - &install
+        name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Worker bundle check
         run: pnpm run worker:check
 
+      - name: Verify Cloudflare credentials for openst-api
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare repository token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare repository account ID}"
+          curl --fail --silent --show-error --output /dev/null \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/openst-api/settings"
+
+  deploy:
+    name: Deploy openst-api
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *setup-pnpm
+      - *setup-node
+      - *install
       - name: Deploy Worker
-        if: ${{ !inputs.dry_run }}
         run: pnpm run worker:deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
