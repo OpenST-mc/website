@@ -70,7 +70,7 @@ export async function verifyWorkerProxy(request, env) {
   return valid ? { token: ghToken, legacy } : null;
 }
 
-// 校验 x-openst-upload-token（`<exp>.<hmac>`）；有效返回 { login }。
+// 校验 x-openst-upload-token（`<exp>.<hmac>`）。
 export async function verifyUploadToken(request, env) {
   const secret = env.WORKER_PROXY_SECRET;
   if (!secret) return null;
@@ -91,5 +91,5 @@ export async function verifyUploadToken(request, env) {
   const payload = `upload\n${expStr}\n${login}`;
   const key = await deriveWorkerKey(secret, ARCHIVE_UPLOAD_KEY);
   if (await verifyHmac(key, payload, sig)) return { login };
-  return (await verifyLegacySignature(verifyHmac, secret, payload, sig)) ? { login } : null;
+  return (await verifyLegacySignature(verifyHmac, secret, payload, sig)) ? { login, legacy: true } : null;
 }
