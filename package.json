@@ -4,7 +4,7 @@
   "description": "OpenST 官方网站：React + Vike SSG 门户与存档提交系统",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.24.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "predev": "node data/build.ts && pnpm run build:vendor",
     "dev": "vite",
