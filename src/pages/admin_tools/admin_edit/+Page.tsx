@@ -89,7 +89,7 @@ export default function Page() {
   const previewHtml = useMemo(() => {
     try {
       return DOMPurify.sanitize(
-        String(marked.parse(form.description || '_等待输入内容..._', { breaks: true, gfm: true })),
+        marked.parse(form.description || '_等待输入内容..._', { async: false, breaks: true, gfm: true }),
       );
     } catch {
       return '';

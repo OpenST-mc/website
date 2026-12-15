@@ -96,7 +96,9 @@ beforeEach(async () => {
       gitBlob = Buffer.from(payload.content, 'base64');
       return Response.json({ sha: 'blob' });
     }
-    const body = JSON.parse(String(init?.body));
+    const rawBody = init?.body;
+    if (typeof rawBody !== 'string') throw new Error('Expected fetch body to be a string');
+    const body = JSON.parse(rawBody);
     if (url.endsWith('/git/trees')) {
       entries = body.tree;
       return Response.json({ sha: 'tree' });

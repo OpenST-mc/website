@@ -141,7 +141,7 @@ if (!fs.existsSync(dbFile)) {
       fail(`database.json 引用的图片缺失: ${url}`);
   };
   for (const item of items) {
-    const id = String(item.id ?? '?');
+    const id = typeof item.id === 'string' ? item.id : '?';
     for (const field of ['preview', 'display', 'thumb'] as const) {
       const url = item[field];
       if (typeof url !== 'string' || !url) fail(`稿件 ${id} 缺少 ${field}`);
