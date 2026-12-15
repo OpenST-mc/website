@@ -1,14 +1,12 @@
 allowBuilds:
-  '@parcel/watcher': true
+  "@parcel/watcher": true
   esbuild: true
   workerd: true
 overrides:
-  nanoid: 3.3.18
-  playwright-core: 1.63.0
-  vite@*: 'catalog:'
+  vite@*: "catalog:"
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
-  vite-plus: 1.7.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 permissions:
   vike:
     skills: true
