@@ -1,155 +1,180 @@
 {
-  "version": 1,
   "skills": {
     "api-and-interface-design": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "f8cb4ee59fe787bf94bfe40086ca4652d3cb738e16805d10acca2da3b80a001e",
       "skillPath": "skills/api-and-interface-design/SKILL.md",
-      "computedHash": "8bdbf1fca81bef9258d7e0d9726f933f25677ec8537792e084a3fb7c54acf2ba"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "browser-testing-with-devtools": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "5a4bb5448f1abbc693ecc6521a28688c4039ad84a3cd51111dfed1b9be8e4852",
       "skillPath": "skills/browser-testing-with-devtools/SKILL.md",
-      "computedHash": "639950ea71851d9c4919608cba8b6276cd1ba30cd82acdc4949c701537eed661"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "ci-cd-and-automation": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "307f1eeee27c29693dd6b229b1706f6a867eef5a7f381d4d6f06736a4c230576",
       "skillPath": "skills/ci-cd-and-automation/SKILL.md",
-      "computedHash": "578b098a7d2352ccdac8b8abdc40eb6803538e81cf8382f138da6188a655087c"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "code-review-and-quality": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "d194f30f7805e809def17a0160bf0728a38dcf4e72aaca42a03b9c0bcebe0296",
       "skillPath": "skills/code-review-and-quality/SKILL.md",
-      "computedHash": "0667c7af98996c0bec4fb0eb444680bdbf1da1d6a3cfdf5dbe8cbd350d9d2752"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "code-simplification": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "48e59225ea45232623e47d35d4ac6028fb2f37a9fbbc0563313d67bab448f664",
       "skillPath": "skills/code-simplification/SKILL.md",
-      "computedHash": "7973e746e8e2ea5004d520da970c15a106824b8d6be1bcff48908aec021f3677"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "constraint-driven-development": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "c0a86ba67b8de55c2b48a1110f294db90c380db0ad9329fae871eeb43d9b5efb",
       "skillPath": "skills/constraint-driven-development/SKILL.md",
-      "computedHash": "7cdf20ff7d27eb3103b206033a1d87af7afe4a648162f09cd382fc8e3cb9a42b"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "context-engineering": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "d1af637ac3522d99099eb4b52a1eb90d4aa5ed9342d829288dfc7a4e8ef2b5e8",
       "skillPath": "skills/context-engineering/SKILL.md",
-      "computedHash": "807434a4b178635a5539a1da241815ba7228f00b71f8e3ccd529472ce3bcaf80"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "debugging-and-error-recovery": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "d01444d8e77e23ad4b9a390d77f24c039f5441e1f3d18baedbda8fce54994269",
       "skillPath": "skills/debugging-and-error-recovery/SKILL.md",
-      "computedHash": "6f437bc609eb8d0dc7f4768c17c9aeb85c9c7632bc36703af9f1367ffb47237a"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "deprecation-and-migration": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "0f86b1fd18c377eb69fd1991046d49f0a848bd32f7318d1399020b79a6391cec",
       "skillPath": "skills/deprecation-and-migration/SKILL.md",
-      "computedHash": "0d7b2002e250c02a260f6bc502d7a798ab8e8ca0c020c54d7b0f16053935c72c"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "documentation-and-adrs": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "893023c3ae9f2092950fdf39344a43bfb245f86018af312c86b0db0d8878762d",
       "skillPath": "skills/documentation-and-adrs/SKILL.md",
-      "computedHash": "f1bd038e74194364c1dcdb3dd0a72194ffd3ca9d3a103c125ca1a62e801a0cc4"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "doubt-driven-development": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "3369c97f3c95f4bec25a956d54b86b19241e2dcf93b8f1c83bdc5bd2c07351b6",
       "skillPath": "skills/doubt-driven-development/SKILL.md",
-      "computedHash": "b13f18a68abf2a1fd0c30adeac9bec0ee551adec9f2a1dc2700f1a6e3eb48092"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "frontend-ui-engineering": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "ed0577a6473f4c90b809115925b34402658d320a4da3e47a7614fbe6733a1a82",
       "skillPath": "skills/frontend-ui-engineering/SKILL.md",
-      "computedHash": "49bb6ccfc41753bdd679f368ce75629ae9d424c5b8abc33faf949a4a55f919a1"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "git-workflow-and-versioning": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "a00e8bdb4e12994975be3b36574a079d9ed5dafba96131cc9100526b79b874a5",
       "skillPath": "skills/git-workflow-and-versioning/SKILL.md",
-      "computedHash": "e8e0d1cc98c0a6b81d2979442ae92addae32cd5194fb5c4eac4ac5228b408770"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "idea-refine": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "f93acea3b4a197e2fda976bc9b7aa1aafedfd819fe190c7b33e70eaf745820fb",
       "skillPath": "skills/idea-refine/SKILL.md",
-      "computedHash": "77739c4f6a29c0fad465a30bab9e862445a3f1b0f92808ffcd541fa02ed0637b"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "incremental-implementation": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "0d61dbaaa3a1222ea1cd7b497f65694c793b256b7f82d227b856cde25057ebfa",
       "skillPath": "skills/incremental-implementation/SKILL.md",
-      "computedHash": "bb1198705f46dc9ff75fb5685a7a872de5924d743b44eb202135f5046750ab7e"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "interview-me": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "68615337944c1d56cd9db6b934e247ff1d67600dd9db3d41cc9bf7236b9d986c",
       "skillPath": "skills/interview-me/SKILL.md",
-      "computedHash": "4229002dd862e6e037c8a01c3e31d9af097465c58b2c3611912edb2af005f303"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "observability-and-instrumentation": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "3720071b84c8ee80bd5649dbc66da14a5a7b94262c672ca56bcb5b7480b463c4",
       "skillPath": "skills/observability-and-instrumentation/SKILL.md",
-      "computedHash": "e5eba32f952a29d20c0383728a9505d0ca2a90f1d8d075603e53804b441b2dd2"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "performance-optimization": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "805ec07fe8c65b5d13cdece88c33174532e3f6a985587c39f321889198d51053",
       "skillPath": "skills/performance-optimization/SKILL.md",
-      "computedHash": "a2cdba94ff8f898183b3d5af736272dc439826083723b17a88782e75d2351530"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "planning-and-task-breakdown": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "fcce61a29cf1364e78761639c0eaddd97c033e64531749f62b000c9d0a257f21",
       "skillPath": "skills/planning-and-task-breakdown/SKILL.md",
-      "computedHash": "0dc14a1402cdabd376f2d81d2225fcb4a18ee63d58b945ff83affeb024285b8f"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "security-and-hardening": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "208e6266166f4a97792a391487f8df528c6a02ad70a0a86ada699836b2a70730",
       "skillPath": "skills/security-and-hardening/SKILL.md",
-      "computedHash": "32a1243d6eb45fd342c1f4e9f9ee5f1651a1e9fdccb86dcbbbee5d6f455ed362"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "shipping-and-launch": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "f07f9736dba0163ce27d392d5a488ee6345565511bfd51a5c41401f5ee98cae3",
       "skillPath": "skills/shipping-and-launch/SKILL.md",
-      "computedHash": "85afde7a62dac2d9abeef806f93a6920d11b4396bc637685a02f1637086c8aab"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "source-driven-development": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "7ea94f5b906ddc3d02ee198fe73aa255b1b15cc2c5af3cc85147d4f2e86a0781",
       "skillPath": "skills/source-driven-development/SKILL.md",
-      "computedHash": "d1923bb807f7db157a794f07a590ca639b3789b2f1a5eabef993f8df24791e2a"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "spec-driven-development": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "e560111a2823150a1be6d5a264cd3449dbdb9c67de011eea29204b4dee438e58",
       "skillPath": "skills/spec-driven-development/SKILL.md",
-      "computedHash": "90a53ee823e49fd1518a01e6cf64968d4848bce3fc0b0115b1c19b7e5a87a5ca"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "test-driven-development": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "521e792df0e2def3e38141e5336fe642e1f3bda1991a4b8e7b7be131d9e4a113",
       "skillPath": "skills/test-driven-development/SKILL.md",
-      "computedHash": "e4725d435cbd6e94c1da1a39eff634f6592c7ac303a06c61532d5c399b1f75c3"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     },
     "using-agent-skills": {
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "741fa4facdd7970231184d621f4c5eaa5c52dedc3cf53e87b25f9daf4873d2cc",
       "skillPath": "skills/using-agent-skills/SKILL.md",
-      "computedHash": "4221dc84c943696829025a42c7961b257afdb8f1ba20af42463434a0d9c03812"
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
