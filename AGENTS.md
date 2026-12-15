@@ -95,7 +95,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 
 - React 19 函数组件 + Vike SSG（`prerender: true`），应用代码全部 `.ts/.tsx`；文件式路由，不引入 Router。
 - 第三方库自托管于 `vendor/`，禁止外链 CDN；`vendor/`、`webfonts/` 由 `pnpm run build:vendor` 从 node_modules 生成，不入库。
-- 模块引用用相对路径或别名 `@/*`；运行时公开资源一律以根绝对路径字面量出现（如 `/vendor/deepslate.umd.js`）。
+- 模块引用用相对路径或别名 `@/*`；运行时公开资源一律以根绝对路径字面量出现（如 `/vendor/jszip.min.js`）。
 - CSS：`css/{input,ArchiveInput,AdminInput}.css` 是唯一样式源（Tailwind v4，`source(none)` + `@source ../src`），页面通过相对路径 `import` 引入；dev HMR、构建产出哈希资源。
 - **注意**：不能使用 `public/` 目录——静态资产由 `build:static` 显式拷贝进 `dist/client`。
 
