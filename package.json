@@ -1,10 +1,9 @@
 {
   "name": "openst",
   "version": "5.0.0",
-  "description": "OpenST 官方网站：React + Vike SSG 门户与存档提交系统",
   "private": true,
+  "description": "OpenST 官方网站：React + Vike SSG 门户与存档提交系统",
   "type": "module",
-  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "predev": "node data/build.ts && pnpm run build:vendor",
     "dev": "vp dev",
@@ -66,7 +65,5 @@
     "vite-plus": "catalog:",
     "wrangler": "4.152.0"
   },
-  "engines": {
-    "node": ">=24.22.1"
-  }
+  "packageManager": "pnpm@12.29.0"
 }
