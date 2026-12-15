@@ -5,3 +5,7 @@ allowBuilds:
 overrides:
   nanoid: 3.3.18
   playwright-core: 1.63.0
+  vite@*: 'catalog:'
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
+  vite-plus: 1.7.0

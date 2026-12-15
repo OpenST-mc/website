@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { encode } from '@auth/core/jwt';
 import admin from '../api/admin/[...action].ts';
 import { editState, uploadAdminFile, updateInfo } from '../src/lib/api.ts';

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { sanitizeCallbackUrl, parseAuthRedirect } from '../src/lib/auth.ts';
 
 describe('sanitizeCallbackUrl', () => {

@@ -136,7 +136,7 @@ Vercel 侧同源端点无需额外 WAF 白名单。浏览器直传使用既有 `
 
 ## Tech Stack
 
-- Node `>=24.22.1`（以 `engines` 为准）；包管理 `pnpm@11`（`package.json` `packageManager` 钉版；`overrides`/`allowBuilds` 配置在 `pnpm-workspace.yaml`，勿写回 package.json）；`react ^19` + `vike`/`vike-react`（SSG），不引入 Router/CLI；`vite ^7`；`tailwindcss ^4`；`sharp`（仅 `data/archive-images` 工具/测试）、`esbuild`（精确钉版）；计数 `Upstash Redis`；埋点仅 Vercel 官方二件。
+- Node `>=24.22.1`（以 `engines` 为准）；包管理 `pnpm@11`（`package.json` `packageManager` 钉版；`overrides`/`allowBuilds` 配置在 `pnpm-workspace.yaml`，勿写回 package.json）；`react ^19` + `vike`/`vike-react`（SSG），不引入 Router/CLI；`vite-plus 1.7`（catalog 钉版，`vite` 别名指向其内置 core，内置 oxlint/oxfmt/vitest）；`tailwindcss ^4`；`sharp`（仅 `data/archive-images` 工具/测试）、`esbuild`（精确钉版）；计数 `Upstash Redis`；埋点仅 Vercel 官方二件。
 - 第三方库自托管于 `vendor/`（构建期生成，不入库），禁止外链 CDN。禁止新建 `public/`。
 
 ## Quality Gates
