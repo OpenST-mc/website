@@ -29,9 +29,9 @@
   },
   "dependencies": {
     "@auth/core": "0.41.3",
-    "@upstash/redis": "^1.38.2",
+    "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.0.0",
+    "@vercel/speed-insights": "^2.1.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-streaming": "0.4.21",
@@ -40,10 +40,10 @@
     "vike-react": "0.6.29"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.13.0",
+    "@axe-core/playwright": "^4.14.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@playwright/test": "1.63.0",
-    "@tailwindcss/vite": "^4.2.4",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.1",
@@ -51,20 +51,20 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
     "deepslate": "^0.10.1",
-    "dompurify": "^3.4.14",
+    "dompurify": "^3.5.1",
     "esbuild": "0.28.2",
-    "gl-matrix": "^3.4.3",
+    "gl-matrix": "^3.4.4",
     "jsdom": "30.1.2",
-    "jszip": "^3.10.1",
-    "marked": "^18.0.10",
+    "jszip": "^3.10.2",
+    "marked": "^18.4.1",
     "material-icons": "^1.13.14",
-    "pako": "^3.0.1",
+    "pako": "^3.0.3",
     "react-doctor": "0.9.17",
-    "tailwindcss": "^4.2.4",
+    "tailwindcss": "^4.3.5",
     "typescript": "5.9.3",
     "vite": "catalog:",
-    "wrangler": "4.152.0",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "wrangler": "4.152.0"
   },
   "engines": {
     "node": ">=24.22.1"
