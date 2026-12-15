@@ -17,6 +17,23 @@ const PUBLIC_ALIASES: Record<string, string> = {
   '/Extra-Function/': 'apps/extra/',
 };
 
+const PAGE_ALIASES: Record<string, string> = {
+  '/index': '/',
+  '/profile/april/december/credits.html': '/profile/april/december',
+};
+
+const rewritePageAlias: Connect.NextHandleFunction = (req, _res, next) => {
+  const raw = req.url ?? '';
+  const pathname = raw.split('?')[0] ?? '';
+  const destination = PAGE_ALIASES[pathname];
+  if (destination) {
+    req.url = destination + raw.slice(pathname.length);
+    // Vike's dev SSR middleware prefers Connect's original URL.
+    req.originalUrl = req.url;
+  }
+  next();
+};
+
 // dev 兼容层：把公开别名路径下的静态资源重写到物理目录，行为对齐生产 vercel.json rewrites。
 // 无扩展名的请求是 Vike 页面路由（如 /Extra-Function/litematic-preview），不在此处理。
 function devPublicRewrites(): Plugin {
@@ -25,6 +42,7 @@ function devPublicRewrites(): Plugin {
     apply: 'serve',
     enforce: 'pre',
     configureServer(server) {
+      server.middlewares.use(rewritePageAlias);
       server.middlewares.use((req, res, next) => {
         const raw = req.url ?? '';
         const pathname = raw.split('?')[0] ?? '';
@@ -77,13 +95,36 @@ function publicRewritesPreview(): Plugin {
   return {
     name: 'public-rewrites-preview',
     configurePreviewServer(server) {
+      server.middlewares.use(rewritePageAlias);
       server.middlewares.use(handle);
     },
   };
 }
 
+function preactClient(): Plugin {
+  const imports = new Map([
+    ['react', 'preact/compat'],
+    ['react-dom', 'preact/compat'],
+    ['react-dom/client', 'preact/compat/client'],
+    ['react/jsx-runtime', 'preact/compat/jsx-runtime'],
+  ]);
+
+  return {
+    name: 'preact-client',
+    apply: 'build',
+    enforce: 'pre',
+    resolveId(source) {
+      // Keep React for prerendering and development Fast Refresh.
+      const replacement = this.environment.config.consumer === 'client' && imports.get(source);
+      // Resolve from the project root.
+      // See resolve-preact-from-project-root.adr.md.
+      if (replacement) return this.resolve(replacement);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [devPublicRewrites(), publicRewritesPreview(), react(), tailwindcss(), vike()],
+  plugins: [devPublicRewrites(), publicRewritesPreview(), preactClient(), react(), tailwindcss(), vike()],
   resolve: {
     alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({
       find: new RegExp('^' + pub.replace(/\//g, '\\/')),
