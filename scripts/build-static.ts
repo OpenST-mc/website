@@ -8,6 +8,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist', 'client');
 
 const DIRS = ['apps', 'archive', 'assets', 'content', 'vendor', 'webfonts'];
+// 兼容旧路径 /fonts/JetBrainsMono-Bold.woff2，字体来自 Fontsource。
+const COMPAT_FONTS = [
+  {
+    from: 'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
+    to: 'assets/fonts/JetBrainsMono-Bold.woff2',
+  },
+];
 // 注意：根 index.html / 404.html 由 Vike SSG 生成，绝不覆盖。
 const FILES = ['robots.txt', 'sitemap.xml'];
 
@@ -29,6 +36,13 @@ for (const rel of FILES) {
   const src = path.join(root, rel);
   if (!fs.existsSync(src)) continue;
   fs.copyFileSync(src, path.join(out, rel));
+  fileCount++;
+}
+
+for (const { from, to } of COMPAT_FONTS) {
+  const dest = path.join(out, to);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(path.join(root, from), dest);
   fileCount++;
 }
 

@@ -67,6 +67,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 - `pnpm run dev` 的 `vite.config.ts devPublicRewrites` 与 `vercel.json rewrites` 镜像：本地访问 `/fonts/*`、`/images/*`、`/Traditional-Simplefild/*`、`/Extra-Function/*`（静态资源）行为与生产一致；页面路由由 Vike 直接接管（`/`、`/archive`、`/upload`、`/admin_tools`、`/health`、`/profile/april/december`、`/Extra-Function/*`），**请勿**用物理路径（如 `/apps/extra/`）判断线上表现。
 - `pnpm run preview` 服务的是 SSG 生产产物 `dist/client`（Playwright E2E 基座）；页面 HTML 均为构建期预渲染，不存在「预览 ≠ 生产形态」的差异。
 - Tailwind 三入口（`css/{input,ArchiveInput,AdminInput}.css`）由页面 `import` 进入 Vite 模块图：dev 下由 `@tailwindcss/vite` 编译并 HMR，构建期产出哈希资源注入各页 HTML；三入口统一 `source(none)` + `@source "../src"`（只扫 `src/`）。新增独立源码目录时必须同步加入三入口的 @source，否则类名静默丢失。
+- 门户字体 JetBrains Mono 由 `@fontsource/jetbrains-mono` 提供（`css/input.css` 导入 latin 权重 CSS），Vite 打包为哈希资源；历史公开 URL `/fonts/JetBrainsMono-Bold.woff2` 由 dev 中间件与 `build:static` 从 Fontsource 读取/复制，仓库不保存字体二进制。
 
 ## 目录结构
 
@@ -76,7 +77,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 | `api/`                                   | Vercel Functions：share、download/stats；`auth/*`（Auth.js Edge）、`admin/*` 与 `submit-issue`（服务签名代理 → CF Worker） |
 | `apps/extra/litematic-preview/resource/` | WebGL 预览器运行时资源（经典脚本/贴图），构建期拷入输出；页面本体在 `src/pages/litematic-*`                                |
 | `packages/js/insights-src.js`            | 埋点打包源码（esbuild → `vendor/insights.bundle.js`）                                                                      |
-| `assets/`                                | fonts、images、s2t 简繁词典                                                                                                |
+| `assets/`                                | images、s2t 简繁词典                                                                                                       |
 | `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                            |
 | `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                   |
 | `scripts/` `data/`                       | 构建/守卫/生成脚本（`check-paths.js`、`check-build.ts`、`build-static.ts`）                                                |
