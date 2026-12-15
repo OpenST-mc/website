@@ -6,6 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@11.24.0",
   "scripts": {
+    "predev": "node data/build.ts && pnpm run build:vendor",
     "dev": "vite",
     "preview": "vite preview",
     "build:sitemap": "node data/sitemap.js",
