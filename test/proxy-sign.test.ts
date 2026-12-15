@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { proxyHeaders, signUploadToken as signDerivedUploadToken } from '../src/lib/proxy-sign.ts';
 import {
   signProxyRequest,

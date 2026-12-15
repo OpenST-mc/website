@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { parseNbtRoot, writeNbtRoot, type NbtRoot, type NbtTag } from '../src/lib/litematic/nbt';
 import {
   convertLitematic,

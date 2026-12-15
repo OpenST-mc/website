@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Toaster } from '../src/components/Toaster.tsx';
 import { StatusPanel } from '../src/components/StatusPanel.tsx';
