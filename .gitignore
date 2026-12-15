@@ -59,3 +59,4 @@ workers/dist/
 temp-opencode/
 /.agents/
 /data/skills/
+.vitest/

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { ArchiveCard } from '../src/components/ArchiveCard';
 import { SideBar } from '../src/components/SideBar';
