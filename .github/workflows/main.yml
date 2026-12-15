@@ -1,7 +1,4 @@
-name: Manual Validate Database | Sitemap
-# 稿件数据已拆分至 OpenST-mc/archive；database.json、sitemap.xml、robots.txt
-# 均在构建期生成、不入库，本工作流仅用于手动校验导入与生成脚本；
-# 日常更新由 sync-archive.yml 接收稿件库 dispatch 自动完成
+name: Manual Rebuild Database | Sitemap
 on:
   workflow_dispatch:
 
@@ -9,27 +6,8 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'pnpm'
-
-      - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run Build Scripts
-        run: |
-          node data/build.ts
-          node data/sitemap.js
+  rebuild:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sync-archive.yml

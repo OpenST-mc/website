@@ -58,7 +58,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 - **数据仓库**：`OpenST-mc/archive`（公开），目录结构 `<一级分类>/<二级标签>/<稿件文件夹>/…`，标签树严格物化站点 `src/lib/config.ts` 的 `TAG_CONFIG`（该库内 `scripts/config.snapshot.json` 为同步快照；config 键含 `/` 时目录名以 `-` 落盘，如 `逻辑/传输`→`逻辑-传输`）。空标签目录以 `.gitkeep` 占位。含 82+ 稿件、独立 CI（落位/稳定 id/存档 sha256/索引/预览图 → 自提交 → 向 website 发 `repository_dispatch(archive-update)`）。每稿件的稳定 id 写在目录内 `.meta.json`（`sub-<epoch>`），存量稿件沿用原 id；`data/index.json` 为全量条目，`_meta/index-by-id.json` 为稳定 id→分类/文件定位表。Secrets：`SITE_DISPATCH_TOKEN`（操作 website 用 PAT）。
 - **新稿件添加流程**：在 archive 库对应标签目录下新建 `<稿件文件夹>/{info.json,preview.*,存档}` → push → CI 生成 `.meta.json` 稳定 id、`preview.webp`/`thumb.webp` 与索引并联动部署；管理员亦可通过 Worker admin API 直接写入现有稿件。投稿页 `info.json` 不再写 `id`。
 - **子模块接入**：website 以 `git submodule add … content` 挂载于 `content/`，站点直接静态服务 `/content/<category>/<稿件文件夹>/…`（immutable 缓存）。
-- **自动同步**：`.github/workflows/sync-archive.yml` 接收 dispatch → `submodule update --remote` → `data/build.ts` 校验 archive 索引 → 提交子模块指针触发 Vercel 部署（数据库、sitemap.xml、robots.txt 均在部署构建期生成，不入库）。`main.yml` 仅保留手动校验入口。
+- **自动同步**：`.github/workflows/sync-archive.yml` 校验 dispatch 的 archive 提交属于 `main` 历史且不倒退；旧版 dispatch 发送源提交时，定位其直接对应的产物提交。网站检查通过后仅用默认 `GITHUB_TOKEN` 推送子模块指针；该推送不会触发其他 GitHub 工作流。`main.yml` 复用相同流程校验当前固定版本。
 - **数据库 category 字段**：值为稿件的相对父路径（单段到三段，如 `其他杂物/整流器/堆分整流器`），前端直链、api/download.js 与 Worker 定位逻辑均按 `[category, 文件夹 id, filename]` 拼接，层级数无关。站点 `ArchiveItem.id` 为文件夹名，`sub_id` 为 archive CI 稳定 id（深链/分享沿用 `sub-*`）。
 - **预览图**：archive CI 产出 `preview.webp`（≤1000px，详情/OG 用）与 `thumb.webp`（≤480px，卡片用）；website `data/build.ts` 只做索引映射（`display` 复用 `preview`），不再向子模块写派生图。`check:build` 断言全部条目的 thumb 已产出。
 
