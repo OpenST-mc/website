@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
-import JSZip from 'jszip';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { DEFAULT_DESC, buildInfoJson, flattenTagConfig, sanitizeZipName } from '../../lib/packer';
@@ -79,6 +78,7 @@ export default function Page() {
     if (isProcessing || !previewFile || !litematicFile || !name) return;
     setIsProcessing(true);
     try {
+      const { default: JSZip } = await import('jszip');
       const zip = new JSZip();
       const now = new Date();
       const infoJson = buildInfoJson(

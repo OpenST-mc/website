@@ -1,0 +1,65 @@
+// @vitest-environment node
+import { afterEach, expect, it, vi } from 'vitest';
+import database from '../archive/data/database.json';
+import { execFileSync } from 'node:child_process';
+
+// Generate the lookup just as a clean Vercel build would.
+execFileSync(process.execPath, ['data/build.ts']);
+const item = database.find((entry) => entry.filename)!;
+const { default: download } = await import(/* @vite-ignore */ `${process.cwd()}/api/download.js`);
+const { default: share } = await import(/* @vite-ignore */ `${process.cwd()}/api/share.js`);
+const { default: stats } = await import(/* @vite-ignore */ `${process.cwd()}/api/stats.js`);
+const response = () => ({ setHeader: vi.fn(), end: vi.fn(), send: vi.fn(), statusCode: 200 });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it('serves share metadata without fetching the live database', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const res = response();
+  await share({ query: { id: item.sub_id } }, res);
+  expect(res.send.mock.calls[0]?.[0]).toContain('og:title');
+});
+
+it('redirects aliases and stable IDs to the deployed archive commit, including raw downloads', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json(database)),
+  );
+  const revision = execFileSync('git', ['-C', 'content', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  for (const [id, raw] of [
+    [item.id, ''],
+    [item.sub_id, '1'],
+  ]) {
+    const res = response();
+    await download({ query: { id, raw }, method: 'GET', headers: {} }, res);
+    const base = raw
+      ? 'https://raw.githubusercontent.com'
+      : 'https://cdn.openstmc.com/https:/raw.githubusercontent.com';
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Location',
+      expect.stringContaining(`${base}/OpenST-mc/archive/${revision}/`),
+    );
+  }
+});
+
+it('counts GET atomically, skips HEAD, and reads the stable counter through an alias', async () => {
+  vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://mock.redis.test');
+  vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'fixture');
+  const commands: string[][] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (String(url).includes('database.json')) return Response.json(database);
+    const body = JSON.parse(String(init?.body));
+    const batch = Array.isArray(body[0]);
+    commands.push(...(batch ? body : [body]));
+    return Response.json(batch ? [{ result: 1 }] : { result: 1 });
+  });
+  const req = { query: { id: item.id }, headers: {}, method: 'HEAD' };
+  await download(req, response());
+  expect(commands).toEqual([]);
+  await download({ ...req, method: 'GET' }, response());
+  expect(commands.map(([op]) => op)).toEqual(['eval']);
+  await stats(req, response());
+  expect(commands.at(-1)).toEqual(['get', `dl:${item.sub_id}`]);
+});
