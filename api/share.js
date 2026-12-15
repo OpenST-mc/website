@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'text/html');
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
     res.send(html);
-  } catch (e) {
+  } catch {
     return redirectTo(res, 'https://openstmc.com/archive');
   }
 }

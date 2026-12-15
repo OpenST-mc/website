@@ -28,7 +28,7 @@ describe('api/admin proxy (方案 B)', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-        captured = { url: String(url), init: init ?? {} };
+        captured = { url: url instanceof Request ? url.url : url instanceof URL ? url.href : url, init: init ?? {} };
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: { 'content-type': 'application/json' },

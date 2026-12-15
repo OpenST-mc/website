@@ -59,8 +59,17 @@ function isContentPath(value: string): boolean {
   return value === '' || (value.startsWith('/content/') && !value.includes('..') && !value.includes('\\'));
 }
 
+// 路径段禁用字符：斜杠、反斜杠与控制字符。
+function hasUnsafeSegmentChar(segment: string): boolean {
+  for (let i = 0; i < segment.length; i += 1) {
+    const code = segment.charCodeAt(i);
+    if (code === 0x2f || code === 0x5c || code <= 0x1f) return true;
+  }
+  return false;
+}
+
 function assertSafeSegment(segment: string, label: string): void {
-  if (!segment || /[\\/\u0000-\u001f]/.test(segment) || segment === '.' || segment === '..') {
+  if (!segment || hasUnsafeSegmentChar(segment) || segment === '.' || segment === '..') {
     fail(`${label} 非法: ${JSON.stringify(segment)}`);
   }
 }
@@ -95,7 +104,7 @@ export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
     if (o.sha256 !== undefined && typeof o.sha256 !== 'string') fail(`${label} sha256 必须是字符串`);
 
     assertSafeCategory(o.category, `${label} category`);
-    if (o.filename && /[\\/\u0000-\u001f]/.test(o.filename)) fail(`${label} filename 非法: ${o.filename}`);
+    if (o.filename && hasUnsafeSegmentChar(o.filename)) fail(`${label} filename 非法: ${o.filename}`);
     if (!isContentPath(o.preview)) fail(`${label} preview 必须是 /content/ 下的路径: ${o.preview}`);
     if (!isContentPath(o.thumb)) fail(`${label} thumb 必须是 /content/ 下的路径: ${o.thumb}`);
 
@@ -122,7 +131,7 @@ export function parseMetaIndex(raw: unknown): Map<string, MetaIndexEntry> {
 
   const out = new Map<string, MetaIndexEntry>();
   for (const [id, value] of Object.entries(raw)) {
-    if (!isSubId(id)) fail(`content/_meta/index-by-id.json 稳定 id 非法: ${id}`);
+    if (!isSubId(id)) fail(`content/_meta/index-by-id.json 稳定 id 非法: ${String(id)}`);
     if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`_meta 条目不是对象: ${id}`);
     const o = value as Record<string, unknown>;
     if (typeof o.name !== 'string') fail(`_meta 条目 name 非法: ${id}`);
@@ -145,7 +154,7 @@ export function buildFolderMap(records: FolderRecord[]): Map<string, FolderLocat
   const byFolder = new Map<string, string>();
 
   for (const record of records) {
-    if (!isSubId(record.id)) fail(`非法稳定 id: ${record.id}`);
+    if (!isSubId(record.id)) fail(`非法稳定 id: ${String(record.id)}`);
     assertSafeCategory(record.category, `稿件文件夹 category (${record.id})`);
     assertSafeSegment(record.folder, `稿件文件夹 (${record.id})`);
     if (byId.has(record.id)) fail(`重复稳定 id: ${record.id}`);

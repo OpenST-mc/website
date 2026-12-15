@@ -20,7 +20,7 @@ function useFontUnlock(): void {
       }
     }, 2500);
     if ('fonts' in document) {
-      document.fonts.ready.then(() => {
+      void document.fonts.ready.then(() => {
         window.setTimeout(() => {
           window.clearTimeout(timeout);
           unlock();

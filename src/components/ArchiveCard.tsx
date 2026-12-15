@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLazyImage } from '../hooks/useLazyImage';
 import type { ArchiveItem } from '../lib/types';
 
@@ -13,15 +13,18 @@ interface ArchiveCardProps {
 
 export function ArchiveCard({ item, isAdmin, isFav, onOpen, onEdit, onToggleFav }: ArchiveCardProps) {
   const fallbackSrc = item.preview;
-  const [useFallback, setUseFallback] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
+  // 图片失败/回退标记按 thumb/preview 分键：换图源后旧标记自动失效。
+  const [imgState, setImgState] = useState<{
+    thumb: string | undefined;
+    preview: string;
+    useFallback: boolean;
+    failed: boolean;
+  }>(() => ({ thumb: item.thumb, preview: item.preview, useFallback: false, failed: false }));
+  const isCurrentSource = imgState.thumb === item.thumb && imgState.preview === item.preview;
+  const useFallback = isCurrentSource ? imgState.useFallback : false;
+  const imgFailed = isCurrentSource ? imgState.failed : false;
   const activeSrc = useFallback ? fallbackSrc : item.thumb || fallbackSrc;
   const { ref, src, visible } = useLazyImage(activeSrc);
-
-  useEffect(() => {
-    setImgFailed(false);
-    setUseFallback(false);
-  }, [item.preview, item.thumb]);
 
   return (
     <div className="group bg-panel rounded-[20px] overflow-hidden border border-white/5 hover:border-brand/40 active:scale-[0.98] transition-all duration-300 shadow-lg flex flex-col h-full relative">
@@ -85,8 +88,16 @@ export function ArchiveCard({ item, isAdmin, isFav, onOpen, onEdit, onToggleFav 
             loading="lazy"
             decoding="async"
             onError={() => {
-              if (!useFallback && activeSrc !== fallbackSrc) setUseFallback(true);
-              else setImgFailed(true);
+              if (!useFallback && activeSrc !== fallbackSrc) {
+                setImgState({
+                  thumb: item.thumb,
+                  preview: item.preview,
+                  useFallback: true,
+                  failed: imgFailed,
+                });
+              } else {
+                setImgState({ thumb: item.thumb, preview: item.preview, useFallback, failed: true });
+              }
             }}
             className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-500 ${visible ? 'opacity-100' : 'opacity-0'}`}
           />

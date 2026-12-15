@@ -29,11 +29,18 @@ function badRequest(res, message) {
   res.end(JSON.stringify({ error: message }));
 }
 
+// 稿件 ID 禁用字符：斜杠、反斜杠与控制字符。
+function hasUnsafeIdChar(id) {
+  for (let i = 0; i < id.length; i += 1) {
+    const code = id.charCodeAt(i);
+    if (code === 0x2f || code === 0x5c || code <= 0x1f) return true;
+  }
+  return false;
+}
+
 // 稿件 ID 校验：仅允许安全字符，防止路径/键注入
 function sanitizeId(id) {
-  return typeof id === 'string' && id.length > 0 && id.length <= 200 && !/[\\/]/.test(id) && !/[\u0000-\u001f]/.test(id)
-    ? id
-    : null;
+  return typeof id === 'string' && id.length > 0 && id.length <= 200 && !hasUnsafeIdChar(id) ? id : null;
 }
 
 export default async function handler(req, res) {
@@ -44,7 +51,7 @@ export default async function handler(req, res) {
   let database;
   try {
     database = await fetch(DB_URL).then((r) => r.json());
-  } catch (e) {
+  } catch {
     res.statusCode = 502;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     return res.end(JSON.stringify({ error: 'Database unavailable' }));

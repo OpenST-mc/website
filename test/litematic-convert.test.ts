@@ -147,18 +147,15 @@ describe('convertSignTags', () => {
     expect(sign['Color']).toBeUndefined();
 
     const front = (sign['front_text'] as NbtTag).value as Record<string, NbtTag>;
-    const frontMessages = (front['messages']?.value as { value: string[] }).value;
+    const messagesTag = front['messages']!.value as { value: string[] };
+    const frontMessages = messagesTag.value;
     expect(frontMessages).toEqual(['{"text":"a"}', '{"text":"b"}', '{"text":""}', '{"text":""}']);
     expect(front['has_glowing_text']?.value).toBe(1);
     expect(front['color']?.value).toBe('red');
 
     const back = (sign['back_text'] as NbtTag).value as Record<string, NbtTag>;
-    expect((back['messages']?.value as { value: string[] }).value).toEqual([
-      '{"text":""}',
-      '{"text":""}',
-      '{"text":""}',
-      '{"text":""}',
-    ]);
+    const backMessagesTag = back['messages']!.value as { value: string[] };
+    expect(backMessagesTag.value).toEqual(['{"text":""}', '{"text":""}', '{"text":""}', '{"text":""}']);
     expect(back['color']?.value).toBe('black');
   });
 
@@ -171,12 +168,8 @@ describe('convertSignTags', () => {
 
     const nested = node['nested'] as Record<string, unknown>;
     const front = (nested['front_text'] as NbtTag).value as Record<string, NbtTag>;
-    expect((front['messages']?.value as { value: string[] }).value).toEqual([
-      '{"text":""}',
-      '{"text":""}',
-      '{"text":"c"}',
-      '{"text":""}',
-    ]);
+    const messagesTag = front['messages']!.value as { value: string[] };
+    expect(messagesTag.value).toEqual(['{"text":""}', '{"text":""}', '{"text":"c"}', '{"text":""}']);
     expect(front['has_glowing_text']?.value).toBe(0);
     expect(front['color']?.value).toBe('black');
   });

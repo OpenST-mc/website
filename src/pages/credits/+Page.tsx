@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import creditsMd from '../../content/credits.md?raw';
 import './credits.css';
 
+// 订阅恒为空：仅靠客户端快照区分 SSR 与水合，不订阅任何外部变化。
+const noopSubscribe = (): (() => void) => () => {};
 interface Star {
   x: number;
   y: number;
@@ -15,18 +17,23 @@ interface Star {
 export default function Page() {
   const [portalMounted, setPortalMounted] = useState(true);
   const [portalFade, setPortalFade] = useState(false);
-  const [html, setHtml] = useState('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Markdown 仅在客户端解析净化（SSR 期不依赖 DOM）。
-  useEffect(() => {
+  // Markdown 仅在客户端解析净化（SSR 期不依赖 DOM）：SSR/水合首帧快照为 false，渲染空串与预渲染一致。
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const html = useMemo(() => {
+    if (!hydrated) return '';
     try {
-      const safe = DOMPurify.sanitize(String(marked.parse(creditsMd)));
-      setHtml(safe + '<a href="https://openstmc.com" class="back-home">BACK TO ARCHIVE</a>');
+      const safe = DOMPurify.sanitize(marked.parse(creditsMd, { async: false }));
+      return safe + '<a href="https://openstmc.com" class="back-home">BACK TO ARCHIVE</a>';
     } catch {
-      setHtml("<h2>OpenST Credits</h2><a href='https://openstmc.com' class='back-home'>RETURN</a>");
+      return "<h2>OpenST Credits</h2><a href='https://openstmc.com' class='back-home'>RETURN</a>";
     }
-  }, []);
+  }, [hydrated]);
 
   // 星空动画：初始化与卸载清理都在本 effect 内。
   useEffect(() => {

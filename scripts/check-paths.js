@@ -44,8 +44,8 @@ function loadAliases() {
 }
 
 function checkMaps(vercel, aliases) {
-  const vKeys = [...vercel.keys()].sort();
-  const aKeys = [...aliases.keys()].sort();
+  const vKeys = [...vercel.keys()].sort((a, b) => a.localeCompare(b));
+  const aKeys = [...aliases.keys()].sort((a, b) => a.localeCompare(b));
   for (const k of vKeys) {
     if (!aliases.has(k)) fails.push(`FAIL alias missing in vite PUBLIC_ALIASES: ${k} (vercel -> /${vercel.get(k)})`);
     else if (aliases.get(k) !== vercel.get(k))
@@ -83,7 +83,7 @@ function walk(dir, out) {
 function grepSources() {
   const files = [];
   for (const r of SCAN_ROOTS) walk(path.join(ROOT, r), files);
-  files.sort();
+  files.sort((a, b) => a.localeCompare(b));
   for (const f of files) {
     const rel = path.relative(ROOT, f).replace(/\\/g, '/');
     let lines = [];

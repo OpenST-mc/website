@@ -41,7 +41,7 @@ export default function Page() {
   const previewHtml = useMemo(() => {
     if (!desc) return '<span class="text-gray-600 italic">在此输入简介...</span>';
     try {
-      return DOMPurify.sanitize(String(marked.parse(desc)));
+      return DOMPurify.sanitize(marked.parse(desc, { async: false }));
     } catch {
       return desc;
     }
