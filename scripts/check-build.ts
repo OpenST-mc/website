@@ -28,8 +28,6 @@ const REQUIRED_ASSETS = [
   'assets/images',
   'assets/fonts',
   'webfonts',
-  'css/output.css',
-  'css/ArchiveOutput.css',
   'apps/extra/litematic-preview/resource/assets.js',
   'apps/extra/litematic-preview/resource/opaque.js',
   'apps/extra/litematic-preview/resource/atlas.png',

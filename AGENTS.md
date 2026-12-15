@@ -38,15 +38,14 @@ For every request:
 
 ```bash
 pnpm run dev              # Vite dev server → localhost:4000 (0.0.0.0, CORS 开启)
-pnpm run build            # 完整构建: data/build.ts → sitemap → Tailwind×3 → vendor → Vite/Vike SSG → build:static → check:build
+pnpm run build            # 完整构建: data/build.ts → sitemap → vendor → Vite/Vike SSG（含 Tailwind）→ build:static → check:build
 pnpm run preview          # 预览 SSG 生产产物 dist/client（E2E 基座；Vercel 服务同一产物）
 pnpm run worker:dev       # Wrangler 本地运行 workers/src
 pnpm run worker:check     # Wrangler 打包校验（dry-run，不部署）
 pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 ```
 
-- `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:ArchiveCSS` → `build:PortalCSS` → `build:AdminCSS` → `build:vendor` → `vite build`（Vike `prerender: true` 产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
-- 单独构建 CSS：`pnpm run build:ArchiveCSS` / `build:PortalCSS` / `build:AdminCSS`（生成静态 `css/*Output.css`，用于公开 `/css/*.css` 兼容；页面运行时不再引用它们；产物不入库）。
+- `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:vendor` → `vite build`（Vike `prerender: true`，含 Tailwind Vite 编译产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
 - `pnpm run build:vendor`：从 node_modules 复制第三方 dist 到 `vendor/`、字体到 `webfonts/`，并以 esbuild 打包（含 `packages/js/insights-src.js` → insights.bundle.js）。产物不入库；`pnpm run dev` 的 `predev` 会先执行 `data/build.ts` 与 `build:vendor`。
 - `pnpm run doctor`：React Doctor（`react-doctor`，钉版 devDependency）扫描 React 反模式/性能/安全/可维护性（advisory）。
 - `pnpm run worker:check` 只做 Wrangler dry-run 打包；`worker:deploy` 需 `CLOUDFLARE_API_TOKEN`（或 `wrangler login`），并先确认 `wrangler.jsonc` 的 `name` / `compatibility_date` 与现有 Worker 一致，保留 `BOT_TOKEN` / `WORKER_PROXY_SECRET` 等 vars/secrets。
@@ -78,7 +77,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 | `apps/extra/litematic-preview/resource/` | WebGL 预览器运行时资源（经典脚本/贴图），构建期拷入输出；页面本体在 `src/pages/litematic-*`                                |
 | `packages/js/insights-src.js`            | 埋点打包源码（esbuild → `vendor/insights.bundle.js`）                                                                      |
 | `assets/`                                | fonts、images、s2t 简繁词典                                                                                                |
-| `css/`                                   | Tailwind v4 三入口（`@source` 扫描 `src/`）；`css/*Output.css`、`css/output.css` 构建期生成、不入库                       |
+| `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                            |
 | `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                   |
 | `scripts/` `data/`                       | 构建/守卫/生成脚本（`check-paths.js`、`check-build.ts`、`build-static.ts`）                                                |
 | `workers/src/`                           | CF Workers 源码（`index.js` + 路由/库模块，Wrangler 打包部署）                                                             |
@@ -96,7 +95,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 - React 19 函数组件 + Vike SSG（`prerender: true`），应用代码全部 `.ts/.tsx`；文件式路由，不引入 Router。
 - 第三方库自托管于 `vendor/`，禁止外链 CDN；`vendor/`、`webfonts/` 由 `pnpm run build:vendor` 从 node_modules 生成，不入库。
 - 模块引用用相对路径或别名 `@/*`；运行时公开资源一律以根绝对路径字面量出现（如 `/vendor/deepslate.umd.js`）。
-- CSS：`css/{input,ArchiveInput,AdminInput}.css` 是唯一样式源（Tailwind v4，`source(none)` + `@source ../src`），页面通过相对路径 `import` 引入；dev HMR、构建产出哈希资源。`pnpm run build:*CSS` 仍生成静态 `css/*Output.css`（公开路径兼容，不入库）。
+- CSS：`css/{input,ArchiveInput,AdminInput}.css` 是唯一样式源（Tailwind v4，`source(none)` + `@source ../src`），页面通过相对路径 `import` 引入；dev HMR、构建产出哈希资源。
 - **注意**：不能使用 `public/` 目录——静态资产由 `build:static` 显式拷贝进 `dist/client`。
 
 ## 安全头与认证
