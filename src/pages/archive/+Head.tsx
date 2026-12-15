@@ -1,7 +1,10 @@
+import catalogUrl from '../../../archive/data/database.json?url&no-inline';
+
 // 档案馆页面级 SEO / 样式 / 脚本（对齐旧 apps/portal/index.html <head>）。
 export default function ArchiveHead() {
   return (
     <>
+      <link rel="preload" as="fetch" href={catalogUrl} crossOrigin="anonymous" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
       <meta
         name="description"
