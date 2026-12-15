@@ -17,6 +17,12 @@ const PUBLIC_ALIASES: Record<string, string> = {
   '/Extra-Function/': 'apps/extra/',
 };
 
+// 兼容历史公开 URL `/fonts/*`：字体来自 Fontsource，仓库不保存字体二进制。
+const PUBLIC_FONT_COMPAT: Record<string, string> = {
+  '/fonts/JetBrainsMono-Bold.woff2':
+    'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
+};
+
 // dev 兼容层：把公开别名路径下的静态资源重写到物理目录，行为对齐生产 vercel.json rewrites。
 // 无扩展名的请求是 Vike 页面路由（如 /Extra-Function/litematic-preview），不在此处理。
 function devPublicRewrites(): Plugin {
@@ -33,6 +39,13 @@ function devPublicRewrites(): Plugin {
         if (pathname.startsWith('/_vercel/')) {
           res.statusCode = 204;
           res.end();
+          return;
+        }
+
+        const compatFont = PUBLIC_FONT_COMPAT[pathname];
+        if (compatFont) {
+          res.setHeader('Content-Type', 'font/woff2');
+          res.end(fs.readFileSync(path.join(rootDir, compatFont)));
           return;
         }
 
