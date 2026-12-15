@@ -10,9 +10,6 @@
     "dev": "vite",
     "preview": "vite preview",
     "build:sitemap": "node data/sitemap.js",
-    "build:ArchiveCSS": "tailwindcss -i ./css/ArchiveInput.css -o ./css/ArchiveOutput.css --minify",
-    "build:PortalCSS": "tailwindcss -i ./css/input.css -o ./css/output.css --minify",
-    "build:AdminCSS": "tailwindcss -i ./css/AdminInput.css -o ./css/AdminOutput.css --minify",
     "build:vendor": "node scripts/build-vendor.js",
     "build:static": "node scripts/build-static.ts",
     "check:build": "node scripts/check-build.ts",
@@ -28,11 +25,10 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check:paths": "node scripts/check-paths.js",
-    "build": "node data/build.ts && pnpm run build:sitemap && pnpm run build:ArchiveCSS && pnpm run build:PortalCSS && pnpm run build:AdminCSS && pnpm run build:vendor && vite build && pnpm run build:static && pnpm run check:build"
+    "build": "node data/build.ts && pnpm run build:sitemap && pnpm run build:vendor && vite build && pnpm run build:static && pnpm run check:build"
   },
   "dependencies": {
     "@auth/core": "0.41.3",
-    "@tailwindcss/cli": "^4.2.4",
     "@upstash/redis": "^1.38.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",

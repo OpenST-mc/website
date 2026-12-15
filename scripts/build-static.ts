@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist', 'client');
 
-const DIRS = ['apps', 'archive', 'assets', 'content', 'css', 'vendor', 'webfonts'];
+const DIRS = ['apps', 'archive', 'assets', 'content', 'vendor', 'webfonts'];
 // 注意：根 index.html / 404.html 由 Vike SSG 生成，绝不覆盖。
 const FILES = ['robots.txt', 'sitemap.xml'];
 
