@@ -50,6 +50,11 @@ blob-report/
 /archive/data/database.json
 /vendor/
 /webfonts/
+/apps/extra/litematic-preview/resource/mesh-worker.js
+/apps/extra/litematic-preview/resource/models.zip
+/apps/extra/litematic-preview/resource/models.zip.br
+/apps/extra/litematic-preview/resource/nucleation.wasm
+/apps/extra/litematic-preview/resource/nucleation.wasm.br
 
 workers/dist/
 .wrangler/
