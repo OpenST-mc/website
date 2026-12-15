@@ -93,14 +93,20 @@ export function parseSubIdFromSearch(search: string): string | null {
   return isSubId(qs) ? qs : null;
 }
 
+const hasControlChars = (v: string): boolean => {
+  for (let i = 0; i < v.length; i += 1) {
+    const code = v.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+};
+
 /** 通用查询参数净化：拒绝空、超长与控制字符（`folder` 等自由文本参数用）。 */
 export function sanitizeQueryParam(raw: string | null, maxLen = 128): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > maxLen) return null;
-  if (/[\u0000-\u001f\u007f]/.test(raw)) return null;
+  if (hasControlChars(raw)) return null;
   return raw;
 }
-
-const hasControlChars = (v: string): boolean => /[\u0000-\u001f\u007f]/.test(v);
 
 /** 仅接受无控制字符的 https URL，其余一律丢弃。 */
 function safeHttpsUrl(v: string): string | null {

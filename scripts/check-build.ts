@@ -70,7 +70,7 @@ if (!fs.existsSync(dbFile)) {
   const items = JSON.parse(fs.readFileSync(dbFile, 'utf-8')) as Array<Record<string, unknown>>;
   if (!Array.isArray(items) || items.length === 0) fail('database.json 为空或不是数组');
   for (const item of items) {
-    const id = String(item.id ?? '?');
+    const id = typeof item.id === 'string' ? item.id : '?';
     if (typeof item.thumb !== 'string' || !item.thumb) fail(`稿件 ${id} 缺少构建期缩略图`);
     for (const field of ['preview', 'display', 'thumb'] as const) {
       const rel = item[field];

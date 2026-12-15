@@ -1,18 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePageContext } from 'vike-react/usePageContext';
 import { fetchJson } from '../../lib/http';
 import { isSubId, parseDatabase } from '../../lib/schema';
 import '../../../css/AdminInput.css';
 
+// 路径仅客户端可取（预渲染错误页的 urlPathname 不是实际被访路径）：SSR 快照恒为空串，水合后切到真实 pathname。
+const noopSubscribe = (): (() => void) => () => {};
+const getPathname = (): string => window.location.pathname;
+const getServerPathname = (): string => '';
+
 // Vike 错误页：404「定位失败」；对合法 `sub-*` 路径查库劫持并跳回档案馆深链。
 export default function Page() {
   const { is404 } = usePageContext();
-  const [targetPath, setTargetPath] = useState('');
+  const pathname = useSyncExternalStore(noopSubscribe, getPathname, getServerPathname);
+  const targetPath = pathname.split('/').pop() ?? '';
   const [showError, setShowError] = useState(false);
 
   useEffect(() => {
     const segment = window.location.pathname.split('/').pop() ?? '';
-    setTargetPath(segment);
 
     let cancelled = false;
     if (isSubId(segment)) {
