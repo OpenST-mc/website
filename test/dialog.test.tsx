@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vite-plus/test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useDialog } from '../src/hooks/useDialog.ts';
-import { afterEach } from 'vitest';
+import { afterEach } from 'vite-plus/test';
 
 afterEach(cleanup);
 

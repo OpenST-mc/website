@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { httpFetch, fetchJson, readJsonSafe, HttpError } from '../src/lib/http.ts';
 
 const jsonResponse = (body: unknown, status = 200): Response =>

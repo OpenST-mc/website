@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Identifier } from 'deepslate';
 import type { BlockModel, TextureAtlasProvider } from 'deepslate';
 import {

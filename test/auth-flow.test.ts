@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 // Handler 级验证 Auth.js JSON 重定向模式
 // （src/lib/auth.ts 依赖 X-Auth-Return-Redirect 返回 { url }）。

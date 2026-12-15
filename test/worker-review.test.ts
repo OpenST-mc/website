@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { parseWorkerUpload } from '../src/lib/schema.ts';
 import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from '../src/lib/worker-keys.ts';
 import { submitIssue } from './fixtures/main-site/src/lib/api.ts';
