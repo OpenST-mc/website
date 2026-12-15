@@ -1,124 +1,90 @@
-// 文件解析入口与材质/高度控件（自 apps/extra/litematic-preview/src/main.js 迁移）。
-import type { NbtCompound, Litematic, RawLitematicNbt } from './types';
-import { getDeepslateResources, structuresFromLitematic } from './deepslate-helpers';
-import { getMaterialList, readLitematicFromNBTData } from './litematic-utils';
+import type { LitematicEngine } from './viewer';
+import type { ViewerMessage } from './mesh-worker';
 import { hideLoading } from './loading';
-import { getEngine } from './viewer';
 import { notify } from '../../lib/notify';
 
-let structureLitematic: Litematic | null = null;
+declare const VIEWER_ENGINE_VERSION: string;
 
-function isFile(value: File | Blob): value is File {
-  return 'name' in value;
+let engine: LitematicEngine | null = null;
+let worker: Worker | null = null;
+let generation = 0;
+export function getEngine() {
+  return engine;
 }
 
-export function loadAndProcessFile(file: File | Blob): void {
-  // 资源检查
-  if (!getDeepslateResources()) {
-    console.error('Deepslate 资源未加载完成');
-    return;
+export function clearPreview(): void {
+  generation++;
+  worker?.terminate();
+  worker = null;
+  engine?.dispose();
+  engine = null;
+}
+
+export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<void> {
+  clearPreview();
+  const current = generation;
+  const panel = document.getElementById('main-content');
+  try {
+    if (file instanceof File && !file.name.toLowerCase().endsWith('.litematic'))
+      throw new Error('请选择 .litematic 文件，压缩包请先解压');
+    const viewerReady = import('./viewer').then(({ LitematicEngine }) => {
+      if (generation !== current) return null;
+      engine = new LitematicEngine('viewer');
+      engine.mirrorMode = document.querySelector<HTMLInputElement>('#mirror-toggle')?.checked ?? false;
+      return engine;
+    });
+    worker = new Worker(`/Extra-Function/litematic-preview/resource/${VIEWER_ENGINE_VERSION}/mesh-worker.js`, {
+      type: 'module',
+    });
+    const task = worker;
+    await new Promise<void>((resolve, reject) => {
+      viewerReady.catch(reject);
+      let pending = Promise.resolve();
+      task.onerror = (event) => reject(new Error(event.message));
+      task.onmessage = ({ data }: MessageEvent<ViewerMessage>) => {
+        pending = pending
+          .then(async () => {
+            const view = await viewerReady;
+            if (!view || generation !== current) return;
+            switch (data.kind) {
+              case 'bounds':
+                view.frame(data.min, data.max);
+                createRangeSliders(data.max[1]! - data.min[1]! + 1, data.min[1]!);
+                createMaterialsList(data.counts);
+                break;
+              case 'layer':
+                await view.addLayer(data.y, data.glb);
+                break;
+              case 'done':
+                resolve();
+                break;
+              case 'error':
+                throw new Error(data.message);
+            }
+          })
+          .catch(reject);
+      };
+      void Promise.resolve(file)
+        .then((blob) => {
+          if (generation === current) task.postMessage(blob);
+        })
+        .catch(reject);
+    });
+    if (generation !== current) return;
+    task.terminate();
+    worker = null;
+    (await viewerReady)?.requestRender();
+    if (panel) panel.style.display = 'none';
+    document.getElementById('cancel-preview-btn')?.classList.remove('hidden');
+  } catch (error) {
+    if (generation !== current) return;
+    clearPreview();
+    if (panel) panel.style.display = 'flex';
+    panel?.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+    notify('error', error instanceof Error ? `无法预览：${error.message}` : '文件解析失败');
+  } finally {
+    if (generation === current || !engine) hideLoading();
   }
-
-  const fileName = isFile(file) && file.name ? file.name.toLowerCase() : '';
-  if (fileName && !fileName.endsWith('.litematic')) {
-    notify(
-      'error',
-      `检测到非投影文件: ${isFile(file) ? file.name : ''}，系统目前仅支持 .litematic 格式，请解压后再试。`,
-    );
-    hideLoading();
-    // 恢复 UI
-    const mainUI = document.getElementById('main-content');
-    if (mainUI) {
-      mainUI.style.display = 'flex';
-      mainUI.classList.remove('opacity-0', 'pointer-events-none');
-    }
-    return;
-  }
-
-  // 优雅处理 UI 切换，不再暴力删除元素
-  const loaderPanel = document.getElementById('main-content');
-  if (loaderPanel) {
-    loaderPanel.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
-    // 延迟给一点动画时间
-    setTimeout(() => (loaderPanel.style.display = 'none'), 500);
-  }
-
-  const reader = new FileReader();
-  reader.readAsArrayBuffer(file);
-
-  reader.onload = function () {
-    try {
-      const buffer = reader.result;
-      if (!(buffer instanceof ArrayBuffer)) return;
-      const nbtdata = deepslate.readNbt(new Uint8Array(buffer));
-      structureLitematic = readLitematicFromNBTData(nbtdata as unknown as RawLitematicNbt);
-      // 释放 NBT 包装数据，仅保留 packedData（原实现同）
-      (nbtdata as unknown as { value: NbtCompound | null }).value = null;
-
-      // 计算所有 Region 合并后的总包围盒和 maxHeight
-      let maxHeight = 256;
-      let totalSize: [number, number, number] = [0, 0, 0];
-      if (structureLitematic.regions && structureLitematic.regions.length > 0) {
-        let minY = 0,
-          maxY = 0;
-        let minX = 0,
-          maxX = 0;
-        let minZ = 0,
-          maxZ = 0;
-        let first = true;
-
-        for (const r of structureLitematic.regions) {
-          const pos = r.position || [0, 0, 0];
-          const s = r.size || [r.width, r.height, r.depth];
-          const rh = r.height || s[1];
-
-          if (rh > maxHeight) maxHeight = rh;
-
-          if (first) {
-            minX = pos[0];
-            minY = pos[1];
-            minZ = pos[2];
-            maxX = pos[0] + s[0];
-            maxY = pos[1] + s[1];
-            maxZ = pos[2] + s[2];
-            first = false;
-          } else {
-            if (pos[0] < minX) minX = pos[0];
-            if (pos[1] < minY) minY = pos[1];
-            if (pos[2] < minZ) minZ = pos[2];
-            if (pos[0] + s[0] > maxX) maxX = pos[0] + s[0];
-            if (pos[1] + s[1] > maxY) maxY = pos[1] + s[1];
-            if (pos[2] + s[2] > maxZ) maxZ = pos[2] + s[2];
-          }
-        }
-        totalSize = [maxX - minX, maxY - minY, maxZ - minZ];
-      }
-
-      const engine = getEngine();
-      if (engine) {
-        const structures = structuresFromLitematic(structureLitematic, 0, -1);
-        engine.setStructures(structures);
-
-        // 自动将相机移动到合并模型的中心
-        glMatrix.vec3.set(engine.camera.pos, -totalSize[0] / 2, -totalSize[1] / 2, -totalSize[2] / 2);
-      }
-
-      createRangeSliders(maxHeight);
-      const blockCounts = getMaterialList(structureLitematic);
-      createMaterialsList(blockCounts);
-      const cancelBtn = document.getElementById('cancel-preview-btn');
-      if (cancelBtn) cancelBtn.classList.remove('hidden');
-      hideLoading();
-    } catch (err) {
-      console.error('解析文件时出错:', err);
-      hideLoading();
-    }
-  };
-
-  reader.onerror = function () {
-    console.error('读取文件失败:', reader.error);
-    hideLoading();
-  };
 }
 
 export function createMaterialsList(blockCounts: Record<string, number>): void {
@@ -157,7 +123,7 @@ export function createMaterialsList(blockCounts: Record<string, number>): void {
     });
 
   const downloadBtn = document.createElement('button');
-  downloadBtn.innerHTML = '<i class="material-icons" style="font-size:16px;vertical-align:middle">download</i> CSV';
+  downloadBtn.textContent = '下载 CSV';
   downloadBtn.className =
     'w-full mt-2 py-1.5 border border-[#40B5AD]/30 hover:bg-[#40B5AD]/10 text-[#40B5AD] transition-all rounded text-xs font-mono uppercase';
   downloadBtn.onclick = function () {
@@ -175,11 +141,12 @@ export function createMaterialsList(blockCounts: Record<string, number>): void {
     a.href = url;
     a.download = 'material_list.csv';
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   };
   materialList.appendChild(downloadBtn);
 }
 
-export function createRangeSliders(maxHeight: number): void {
+export function createRangeSliders(maxHeight: number, base: number): void {
   const slidersDiv = document.getElementById('settings-sliders');
   if (!slidersDiv) return;
 
@@ -221,11 +188,10 @@ export function createRangeSliders(maxHeight: number): void {
     requestAnimationFrame(function () {
       updateScheduled = false;
       const engine = getEngine();
-      if (engine && structureLitematic) {
+      if (engine) {
         const actualMin = Math.min(yMin, yMax);
         const actualMax = Math.max(yMin, yMax);
-        const structures = structuresFromLitematic(structureLitematic, actualMin, actualMax);
-        engine.setStructures(structures);
+        engine.setRange(base + actualMin, base + actualMax);
       }
     });
   };

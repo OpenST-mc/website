@@ -1,13 +1,7 @@
-// 3D 预览引擎（自 apps/extra/litematic-preview/src/viewer.js 迁移）。
-// 命令式核心：WebGL/deepslate/gl-matrix 状态不进 React 状态流；仅类型化边界。
-import type { mat4, vec3 } from 'gl-matrix';
-import type { Structure, StructureRenderer as DeepslateStructureRenderer, Resources } from 'deepslate';
-import type { DeepslateResources, StructurePlacement } from './types';
-
-interface RendererEntry {
-  renderer: DeepslateStructureRenderer;
-  position: [number, number, number];
-}
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as glMatrix from 'gl-matrix';
+import type { vec3 } from 'gl-matrix';
 
 interface TouchState {
   mode: 'none' | 'joystick' | 'rotate' | 'pan';
@@ -19,16 +13,19 @@ interface TouchState {
 export class LitematicEngine {
   private readonly container: HTMLElement | null;
   private readonly canvas: HTMLCanvasElement;
-  private gl: WebGLRenderingContext | null = null;
-  private readonly resources: DeepslateResources;
-  private structures: StructurePlacement[] = [];
-  private renderers: RendererEntry[] = [];
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly lens = new THREE.PerspectiveCamera(70, 1, 0.1, 10000);
+  private readonly layers = new Map<number, THREE.Group>();
+  private readonly loader = new GLTFLoader();
+  private readonly events = new AbortController();
+  private grid?: THREE.GridHelper;
   private speedScale = 1.0;
   private isPaused = false;
-  private cachedStructures: StructurePlacement[] | null = null;
+  private observer?: IntersectionObserver;
+  private tick = 0;
   private readonly joystickVector: vec3;
   private readonly pressedKeys = new Set<string>();
-  private lastAspect: number;
   private isRequested = false;
   private touchState: TouchState = {
     mode: 'none',
@@ -41,40 +38,33 @@ export class LitematicEngine {
 
   readonly camera: { pitch: number; yaw: number; pos: vec3 };
 
-  constructor(containerId: string, resources: DeepslateResources) {
+  constructor(containerId: string) {
     this.container = document.getElementById(containerId);
-    this.canvas = document.createElement('canvas');
-    this.resources = resources;
+    this.canvas = this.container!.querySelector('canvas')!;
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true });
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xbcbcbc, 2));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(-4, 10, 7);
+    this.scene.add(sun);
+    // Load embedded PNGs under img-src rather than connect-src.
+    this.loader.register((parser) => {
+      parser.textureLoader = new THREE.TextureLoader(parser.options.manager);
+      return { name: 'OpenST embedded atlas' };
+    });
     this.joystickVector = glMatrix.vec3.create();
     this.camera = {
       pitch: 0.5,
       yaw: 0.5,
       pos: glMatrix.vec3.fromValues(0, -5, -30),
     };
-    this.lastAspect = window.innerWidth / window.innerHeight;
     this.init();
   }
 
   private init(): void {
     if (!this.container) return;
-    this.container.appendChild(this.canvas);
-
-    this.gl = this.canvas.getContext('webgl');
-
-    this.lastAspect = window.innerWidth / window.innerHeight;
 
     this.resize();
-    window.addEventListener('resize', () => {
-      const currentAspect = window.innerWidth / window.innerHeight;
-      if (Math.abs(currentAspect - this.lastAspect) > 0.5) {
-        console.log('检测到屏幕翻转，执行强制重置...');
-        this.lastAspect = currentAspect;
-        this.resize();
-        if (this.structures.length > 0) this.setStructures(this.structures);
-      } else {
-        this.resize();
-      }
-    });
+    window.addEventListener('resize', () => this.resize(), { signal: this.events.signal });
 
     this.setupInputs();
     this.setupVerticalButtons();
@@ -83,39 +73,55 @@ export class LitematicEngine {
   }
 
   private setupInputs(): void {
-    document.addEventListener('keydown', (e) => {
-      const tag = e.target && (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const handled = [
-        'KeyW',
-        'KeyS',
-        'KeyA',
-        'KeyD',
-        'Space',
-        'ShiftLeft',
-        'ArrowUp',
-        'ArrowDown',
-        'ArrowLeft',
-        'ArrowRight',
-      ];
-      if (handled.includes(e.code)) {
-        e.preventDefault();
-      }
-      this.pressedKeys.add(e.code);
-    });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        const tag = e.target && (e.target as HTMLElement).tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        const handled = [
+          'KeyW',
+          'KeyS',
+          'KeyA',
+          'KeyD',
+          'Space',
+          'ShiftLeft',
+          'ArrowUp',
+          'ArrowDown',
+          'ArrowLeft',
+          'ArrowRight',
+        ];
+        if (handled.includes(e.code)) {
+          e.preventDefault();
+        }
+        this.pressedKeys.add(e.code);
+      },
+      { signal: this.events.signal },
+    );
 
-    document.addEventListener('keyup', (e) => {
-      this.pressedKeys.delete(e.code);
-    });
+    document.addEventListener(
+      'keyup',
+      (e) => {
+        this.pressedKeys.delete(e.code);
+      },
+      { signal: this.events.signal },
+    );
 
-    window.addEventListener('blur', () => {
-      this.pressedKeys.clear();
-      console.log('窗口失去焦点');
-    });
+    window.addEventListener(
+      'blur',
+      () => {
+        this.pressedKeys.clear();
+        console.log('窗口失去焦点');
+      },
+      { signal: this.events.signal },
+    );
 
-    window.addEventListener('contextmenu', () => {
-      this.pressedKeys.clear();
-    });
+    window.addEventListener(
+      'contextmenu',
+      () => {
+        this.pressedKeys.clear();
+      },
+      { signal: this.events.signal },
+    );
 
     this.setupMouseInteractions();
     this.setupTouchInteractions();
@@ -125,28 +131,36 @@ export class LitematicEngine {
     let isDragging = false;
     let lastPos: [number, number] = [0, 0];
 
-    this.canvas.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      lastPos = [e.clientX, e.clientY];
-    });
+    this.canvas.addEventListener(
+      'mousedown',
+      (e) => {
+        isDragging = true;
+        lastPos = [e.clientX, e.clientY];
+      },
+      { signal: this.events.signal },
+    );
 
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastPos[0];
-      const dy = e.clientY - lastPos[1];
+    window.addEventListener(
+      'mousemove',
+      (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastPos[0];
+        const dy = e.clientY - lastPos[1];
 
-      if (e.buttons === 1) {
-        this.camera.yaw += dx / 200;
-        this.camera.pitch += dy / 200;
-      } else if (e.buttons === 4 || (e.buttons === 1 && e.shiftKey)) {
-        this.pan([dx, dy]);
-      }
+        if (e.buttons === 1 && !e.shiftKey) {
+          this.camera.yaw += dx / 200;
+          this.camera.pitch += dy / 200;
+        } else if (e.buttons === 4 || (e.buttons === 1 && e.shiftKey)) {
+          this.pan([dx, dy]);
+        }
 
-      lastPos = [e.clientX, e.clientY];
-      this.requestRender();
-    });
+        lastPos = [e.clientX, e.clientY];
+        this.requestRender();
+      },
+      { signal: this.events.signal },
+    );
 
-    window.addEventListener('mouseup', () => (isDragging = false));
+    window.addEventListener('mouseup', () => (isDragging = false), { signal: this.events.signal });
   }
 
   private setupTouchInteractions(): void {
@@ -156,7 +170,7 @@ export class LitematicEngine {
     this.canvas.addEventListener(
       'touchstart',
       (e) => {
-        if (this.renderers.length === 0) return;
+        if (this.layers.size === 0) return;
         if (e.cancelable) e.preventDefault();
 
         if (e.touches.length === 1) {
@@ -178,13 +192,13 @@ export class LitematicEngine {
           this.touchState.lastPinchDist = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
         }
       },
-      { passive: false },
+      { passive: false, signal: this.events.signal },
     );
 
     this.canvas.addEventListener(
       'touchmove',
       (e) => {
-        if (this.renderers.length === 0) return;
+        if (this.layers.size === 0) return;
         if (e.cancelable) e.preventDefault();
 
         if (this.touchState.mode === 'joystick' && e.touches.length >= 1) {
@@ -233,35 +247,55 @@ export class LitematicEngine {
           this.requestRender();
         }
       },
-      { passive: false },
+      { passive: false, signal: this.events.signal },
     );
 
-    this.canvas.addEventListener('touchend', () => {
-      if (this.touchState.mode === 'joystick') {
-        glMatrix.vec3.set(this.joystickVector, 0, 0, 0);
-      }
-      this.touchState.mode = 'none';
-    });
+    this.canvas.addEventListener(
+      'touchend',
+      () => {
+        if (this.touchState.mode === 'joystick') {
+          glMatrix.vec3.set(this.joystickVector, 0, 0, 0);
+        }
+        this.touchState.mode = 'none';
+      },
+      { signal: this.events.signal },
+    );
   }
 
   private setupVerticalButtons(): void {
     const btnUp = document.getElementById('btn-up');
     const btnDown = document.getElementById('btn-down');
     if (!btnUp || !btnDown) return;
-    btnUp.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      this.pressedKeys.add('Space');
-    });
-    btnUp.addEventListener('touchend', () => {
-      this.pressedKeys.delete('Space');
-    });
-    btnDown.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      this.pressedKeys.add('ShiftLeft');
-    });
-    btnDown.addEventListener('touchend', () => {
-      this.pressedKeys.delete('ShiftLeft');
-    });
+    btnUp.addEventListener(
+      'touchstart',
+      (e) => {
+        e.preventDefault();
+        this.pressedKeys.add('Space');
+      },
+      { signal: this.events.signal },
+    );
+    btnUp.addEventListener(
+      'touchend',
+      () => {
+        this.pressedKeys.delete('Space');
+      },
+      { signal: this.events.signal },
+    );
+    btnDown.addEventListener(
+      'touchstart',
+      (e) => {
+        e.preventDefault();
+        this.pressedKeys.add('ShiftLeft');
+      },
+      { signal: this.events.signal },
+    );
+    btnDown.addEventListener(
+      'touchend',
+      () => {
+        this.pressedKeys.delete('ShiftLeft');
+      },
+      { signal: this.events.signal },
+    );
   }
 
   private pan(offset: [number, number]): void {
@@ -274,7 +308,7 @@ export class LitematicEngine {
 
   private setupIntersectionObserver(): void {
     if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
+    this.observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
@@ -286,95 +320,52 @@ export class LitematicEngine {
       },
       { threshold: 0 },
     );
-    if (this.container) observer.observe(this.container);
+    if (this.container) this.observer.observe(this.container);
   }
 
   pause(): void {
     if (this.isPaused) return;
     this.isPaused = true;
-    this.cachedStructures = this.structures;
-    this.renderers = [];
     this.pressedKeys.clear();
-    glMatrix.vec3.set(this.joystickVector, 0, 0, 0);
-    this.canvas.width = 0;
-    this.canvas.height = 0;
   }
 
   resume(): void {
-    if (!this.isPaused) return;
     this.isPaused = false;
-    if (this.cachedStructures && this.cachedStructures.length > 0) {
-      this.setStructures(this.cachedStructures);
-    }
-    this.resize();
-  }
-
-  resize(): void {
-    const dpr = window.devicePixelRatio || 1;
-    this.canvas.width = window.innerWidth * dpr;
-    this.canvas.height = window.innerHeight * dpr;
-    this.canvas.style.width = window.innerWidth + 'px';
-    this.canvas.style.height = window.innerHeight + 'px';
-    if (this.gl) {
-      this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    }
     this.requestRender();
   }
 
-  setStructure(structure: Structure): void {
-    this.setStructures([{ structure, position: [0, 0, 0] }]);
+  resize(): void {
+    this.renderer.setPixelRatio(window.devicePixelRatio || 1);
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.lens.aspect = window.innerWidth / window.innerHeight;
+    this.lens.updateProjectionMatrix();
+    this.requestRender();
   }
 
-  setStructures(structuresList: StructurePlacement[]): void {
-    this.structures = structuresList;
-    this.cachedStructures = structuresList;
-    if (this.isPaused) return;
+  async addLayer(y: number, data: ArrayBuffer): Promise<void> {
+    const { scene } = await this.loader.parseAsync(data, '');
+    this.layers.set(y, scene);
+    this.scene.add(scene);
+  }
 
-    this.renderers = structuresList.map((s) => ({
-      renderer: new deepslate.StructureRenderer(
-        this.gl!,
-        s.structure as Structure,
-        this.resources as unknown as Resources,
-        { chunkSize: 16 },
-      ),
-      position: s.position || [0, 0, 0],
-    }));
+  setRange(min: number, max: number): void {
+    for (const [y, layer] of this.layers) layer.visible = y >= min && y < max;
+    this.requestRender();
+  }
 
-    // 根据模型包围盒动态计算移动速度
-    let maxDim = 1;
-    if (structuresList.length > 0) {
-      let minX = 0,
-        minY = 0,
-        minZ = 0;
-      let maxX = 0,
-        maxY = 0,
-        maxZ = 0;
-      let first = true;
-      for (const st of structuresList) {
-        const structure = st.structure as Structure;
-        const dims = structure.getSize();
-        const pos = st.position || [0, 0, 0];
-        if (first) {
-          minX = pos[0];
-          minY = pos[1];
-          minZ = pos[2];
-          maxX = pos[0] + dims[0];
-          maxY = pos[1] + dims[1];
-          maxZ = pos[2] + dims[2];
-          first = false;
-        } else {
-          if (pos[0] < minX) minX = pos[0];
-          if (pos[1] < minY) minY = pos[1];
-          if (pos[2] < minZ) minZ = pos[2];
-          if (pos[0] + dims[0] > maxX) maxX = pos[0] + dims[0];
-          if (pos[1] + dims[1] > maxY) maxY = pos[1] + dims[1];
-          if (pos[2] + dims[2] > maxZ) maxZ = pos[2] + dims[2];
-        }
-      }
-      maxDim = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
-    }
-    this.speedScale = Math.min(Math.max(Math.pow(maxDim, 0.5) / 5, 0.2), 5);
-
+  frame(min: number[], max: number[]): void {
+    const center = new THREE.Vector3().fromArray(min).lerp(new THREE.Vector3().fromArray(max), 0.5);
+    const size = new THREE.Vector3().fromArray(max).sub(new THREE.Vector3().fromArray(min)).addScalar(1);
+    const extent = Math.max(size.x, size.y, size.z);
+    this.speedScale = Math.min(Math.max(Math.sqrt(extent) / 5, 0.2), 5);
+    const back = new THREE.Vector3(0, 0, extent / Math.min(this.lens.aspect, 1)).applyEuler(
+      new THREE.Euler(-this.camera.pitch, -this.camera.yaw, 0, 'YXZ'),
+    );
+    center.add(back);
+    glMatrix.vec3.set(this.camera.pos, -center.x, -center.y, -center.z);
+    this.grid = new THREE.GridHelper(Math.ceil(extent), Math.ceil(extent), 0x555555, 0x333333);
+    this.grid.position.set((min[0]! + max[0]!) / 2, min[1]! - 0.51, (min[2]! + max[2]!) / 2);
+    this.scene.add(this.grid);
     this.requestRender();
 
     // 移动端显示触控提示 + 上下按钮，首次触摸后消失
@@ -397,29 +388,16 @@ export class LitematicEngine {
         }, 500);
         if (vControls) vControls.classList.add('fade-guide');
       },
-      { once: true },
+      { once: true, signal: this.events.signal },
     );
   }
 
   private render = (): void => {
-    if (this.isPaused || this.renderers.length === 0) return;
-    const { mat4 } = glMatrix;
-    const canvas = this.canvas;
-    const aspect = canvas.clientWidth / canvas.clientHeight;
-    const projectionMatrix: mat4 = mat4.create();
-    mat4.perspective(projectionMatrix, (70 * Math.PI) / 180, aspect, 0.1, 1000.0);
-    const view: mat4 = mat4.create();
+    if (this.isPaused || this.layers.size === 0) return;
     this.camera.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.camera.pitch));
-    mat4.rotateX(view, view, this.camera.pitch);
-    mat4.rotateY(view, view, this.camera.yaw);
-    mat4.translate(view, view, this.camera.pos);
-
-    for (const r of this.renderers) {
-      const offsetView = mat4.clone(view);
-      mat4.translate(offsetView, offsetView, [r.position[0], r.position[1], r.position[2]]);
-      r.renderer.drawStructure(offsetView);
-    }
-    this.renderers[0]!.renderer.drawGrid(view);
+    this.lens.rotation.set(-this.camera.pitch, -this.camera.yaw, 0, 'YXZ');
+    this.lens.position.fromArray(this.camera.pos).negate();
+    this.renderer.render(this.scene, this.lens);
   };
 
   requestRender(): void {
@@ -447,7 +425,7 @@ export class LitematicEngine {
   }
 
   private startMovementTick(): void {
-    setInterval(() => {
+    this.tick = window.setInterval(() => {
       if (this.isPaused) return;
       const direction = glMatrix.vec3.create();
       const s = this.speedScale;
@@ -477,15 +455,19 @@ export class LitematicEngine {
       }
     }, 1000 / 60);
   }
-}
-
-let engine: LitematicEngine | null = null;
-
-export function createEngine(containerId: string, resources: DeepslateResources): LitematicEngine {
-  engine = new LitematicEngine(containerId, resources);
-  return engine;
-}
-
-export function getEngine(): LitematicEngine | null {
-  return engine;
+  dispose(): void {
+    this.events.abort();
+    clearInterval(this.tick);
+    this.observer?.disconnect();
+    this.isPaused = true;
+    this.scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments)) return;
+      object.geometry.dispose();
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        if ('map' in material && material.map instanceof THREE.Texture) material.map.dispose();
+        material.dispose();
+      }
+    });
+    this.renderer.dispose();
+  }
 }

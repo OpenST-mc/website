@@ -2,6 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import {
+  viewerEngineFiles,
+  viewerEngineSource,
+  viewerEngineVersion,
+  viewerResourceDir,
+  viewerResourceUrl,
+  viewerVersionPattern,
+} from './viewer-assets.ts';
 
 // 构建断言：SSG 产物必须完整。缺项即失败（CI/发布门）。
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +34,11 @@ const ROUTES: Array<{ route: string; file: string; clientEntry?: string }> = [
     file: 'Extra-Function/litematic-converter/index.html',
     clientEntry: 'litematic-converter_converter-client',
   },
-  { route: '/Extra-Function/litematic-preview', file: 'Extra-Function/litematic-preview/index.html' },
+  {
+    route: '/Extra-Function/litematic-preview',
+    file: 'Extra-Function/litematic-preview/index.html',
+    clientEntry: 'litematic-preview_preview-client',
+  },
 ];
 
 // 必须存在于输出的静态资产（公开 URL 可达性守卫）。
@@ -42,13 +54,16 @@ const REQUIRED_ASSETS = [
   'apps/extra/litematic-preview/resource/assets.js',
   'apps/extra/litematic-preview/resource/opaque.js',
   'apps/extra/litematic-preview/resource/atlas.png',
+  ...viewerEngineFiles.map((name) => `${viewerResourceDir}/${name}`),
 ];
 
+const versionedViewerSource = `${viewerResourceUrl}:version(${viewerVersionPattern})`;
 // 静态资产缓存头（vercel.json）：immutable 必须保留。
 const REQUIRED_IMMUTABLE_SOURCES = [
   '/content/(.*).(litematic|webp|png|jpg)',
   '/Extra-Function/(.*).js',
   '/vendor/(.*)',
+  `${versionedViewerSource}/:file(mesh-worker\\.js|models\\.zip|nucleation\\.wasm)`,
 ];
 
 // Vue 已完全移除：CSP 不得再含 `'unsafe-eval'`。
@@ -104,6 +119,28 @@ for (const rel of REQUIRED_ASSETS) {
   if (!fs.existsSync(path.join(out, rel))) fail(`缺少静态资产: ${rel}`);
 }
 
+if (viewerEngineFiles.every((name) => fs.existsSync(path.join(out, viewerResourceDir, name)))) {
+  const version = viewerEngineVersion(out);
+  for (const name of viewerEngineFiles) {
+    const stable = path.join(out, viewerResourceDir, viewerEngineSource(name));
+    const hashed = path.join(out, viewerResourceDir, version, name);
+    if (!fs.existsSync(hashed) || !fs.readFileSync(hashed).equals(fs.readFileSync(stable))) {
+      fail(`缺少或不匹配的版本化预览器资产: ${version}/${name}`);
+    }
+  }
+  const previewHtmlPath = path.join(out, 'Extra-Function/litematic-preview/index.html');
+  const previewScript =
+    fs.existsSync(previewHtmlPath) &&
+    fs
+      .readFileSync(previewHtmlPath, 'utf8')
+      .match(/src="(\/assets\/entries\/src_pages_litematic-preview_preview-client[^"]+)"/)?.[1];
+  if (previewScript && fs.existsSync(path.join(out, previewScript))) {
+    const code = fs.readFileSync(path.join(out, previewScript), 'utf8');
+    if (!code.includes(`${viewerResourceUrl}${version}/mesh-worker.js`))
+      fail(`预览页面未引用版本化 Worker: ${version}/mesh-worker.js`);
+  }
+}
+
 // FDT 守卫：database.json 引用的预览图与缩略图必须已随构建产出（thumb 全量要求）。
 const dbFile = path.join(out, 'archive', 'data', 'database.json');
 if (!fs.existsSync(dbFile)) {
@@ -126,11 +163,28 @@ if (!fs.existsSync(dbFile)) {
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf-8')) as {
   headers?: Array<{ source?: string; headers?: Array<{ key: string; value: string }> }>;
 };
-const csp = vercel.headers
-  ?.flatMap((h) => h.headers ?? [])
-  .find((h) => h.key.toLowerCase() === 'content-security-policy')?.value;
-if (!csp) fail('vercel.json 缺少 Content-Security-Policy');
-else if (csp.includes("'unsafe-eval'")) fail('CSP 仍含 unsafe-eval');
+const policies = (vercel.headers ?? []).flatMap((entry) =>
+  (entry.headers ?? [])
+    .filter((header) => header.key.toLowerCase() === 'content-security-policy')
+    .map((header) => ({ source: entry.source, value: header.value })),
+);
+const base = policies[0];
+const viewer = '/Extra-Function/litematic-preview';
+const sources = ['/(.*)', viewer, `${versionedViewerSource}?/mesh-worker.js`];
+if (policies.length !== sources.length || policies.some((policy, i) => policy.source !== sources[i]))
+  fail('CSP 必须覆盖全站，并仅对预览页面和解析 Worker 例外');
+if (
+  !base ||
+  !base.value.includes("script-src 'self' https://va.vercel-scripts.com;") ||
+  base.value.includes("'wasm-unsafe-eval'") ||
+  base.value.includes("'unsafe-eval'")
+)
+  fail('全站 CSP 不允许 eval');
+else
+  for (const policy of policies.slice(1)) {
+    if (policy.value !== base.value.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"))
+      fail(`预览 CSP 错误: ${policy.source}`);
+  }
 
 for (const source of REQUIRED_IMMUTABLE_SOURCES) {
   const entry = vercel.headers?.find((h) => h.source === source);

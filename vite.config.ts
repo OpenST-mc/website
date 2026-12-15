@@ -5,6 +5,15 @@ import vike from 'vike/plugin';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import {
+  viewerCacheControl,
+  viewerEngineFiles,
+  viewerEngineSource,
+  viewerEngineVersion,
+  viewerResourceDir,
+  viewerResourceUrl,
+  viewerVersionPattern,
+} from './scripts/viewer-assets.ts';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,6 +30,39 @@ const PAGE_ALIASES: Record<string, string> = {
   '/index': '/',
   '/profile/april/december/credits.html': '/profile/april/december',
 };
+
+const viewerVersion = viewerEngineVersion(rootDir);
+const versionedViewerResource = new RegExp(`^(${viewerVersionPattern})/(.+)$`);
+
+// Serve the same negotiated worker resources as the Vercel rewrites.
+function viewerResources(root: string, dev = false): Connect.NextHandleFunction {
+  return (req, res, next) => {
+    const url = req.url ?? '';
+    const pathname = url.split('?')[0] ?? '';
+    if (!pathname.startsWith(viewerResourceUrl)) return next();
+    const resource = pathname.slice(viewerResourceUrl.length);
+    const [, version, versionedName] = resource.match(versionedViewerResource) ?? [];
+    const name = versionedName ?? resource;
+    if (version && viewerEngineFiles.includes(name) && !name.endsWith('.br')) {
+      if (dev) {
+        if (version !== viewerVersion) return next();
+        req.url = viewerResourceUrl + viewerEngineSource(name) + url.slice(pathname.length);
+      } else if (fs.existsSync(path.join(root, viewerResourceDir, version, name))) {
+        res.setHeader('Cache-Control', viewerCacheControl);
+      } else {
+        return next();
+      }
+    }
+    if (name !== 'nucleation.wasm' && name !== 'models.zip') return next();
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (!(req.headers['accept-encoding'] ?? '').split(',').some((encoding) => encoding.trim() === 'br')) return next();
+    const source = dev && version ? viewerEngineSource(name) : name;
+    const file = path.join(root, viewerResourceDir, dev ? '' : (version ?? ''), source + '.br');
+    res.setHeader('Content-Encoding', 'br');
+    res.setHeader('Content-Type', name === 'models.zip' ? 'application/zip' : 'application/wasm');
+    fs.createReadStream(file).on('error', next).pipe(res);
+  };
+}
 
 const rewritePageAlias: Connect.NextHandleFunction = (req, _res, next) => {
   const raw = req.url ?? '';
@@ -42,6 +84,7 @@ function devPublicRewrites(): Plugin {
     apply: 'serve',
     enforce: 'pre',
     configureServer(server) {
+      server.middlewares.use(viewerResources(rootDir, true));
       server.middlewares.use(rewritePageAlias);
       server.middlewares.use((req, res, next) => {
         const raw = req.url ?? '';
@@ -95,6 +138,7 @@ function publicRewritesPreview(): Plugin {
   return {
     name: 'public-rewrites-preview',
     configurePreviewServer(server) {
+      server.middlewares.use(viewerResources(outDir));
       server.middlewares.use(rewritePageAlias);
       server.middlewares.use(handle);
     },
@@ -125,6 +169,7 @@ function preactClient(): Plugin {
 
 export default defineConfig({
   plugins: [devPublicRewrites(), publicRewritesPreview(), preactClient(), react(), tailwindcss(), vike()],
+  define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({
       find: new RegExp('^' + pub.replace(/\//g, '\\/')),
