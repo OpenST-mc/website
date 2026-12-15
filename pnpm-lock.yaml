@@ -203,12 +203,6 @@ importers:
       '@upstash/redis':
         specifier: ^1.41.1
         version: 1.41.1
-      '@vercel/analytics':
-        specifier: ^2.0.1
-        version: 2.0.1(react@19.3.1)
-      '@vercel/speed-insights':
-        specifier: ^2.1.1
-        version: 2.1.1(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -218,9 +212,6 @@ importers:
       react-streaming:
         specifier: 0.4.29
         version: 0.4.29(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      sharp:
-        specifier: 0.35.6
-        version: 0.35.6(@types/node@26.6.12)
       vike:
         specifier: 0.4.267
         version: 0.4.267(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@5.9.3)(yaml@2.9.1))(react-streaming@0.4.29(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(srvx@0.12.8)(supports-color@10.2.2)
@@ -255,6 +246,12 @@ importers:
       '@types/react-dom':
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.3)
+      '@vercel/analytics':
+        specifier: ^2.0.1
+        version: 2.0.1(react@19.3.1)
+      '@vercel/speed-insights':
+        specifier: ^2.1.1
+        version: 2.1.1(react@19.3.1)
       '@vitejs/plugin-react':
         specifier: 6.3.1
         version: 6.3.1(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@5.9.3)(yaml@2.9.1))
@@ -288,6 +285,9 @@ importers:
       react-doctor:
         specifier: 0.9.23
         version: 0.9.23(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0)(playwright@1.66.0)(typescript@5.9.3)(yaml@2.9.1))
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@26.6.12)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
