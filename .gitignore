@@ -43,6 +43,9 @@ blob-report/
 # Vite
 *.timestamp-*-*.mjs
 
+# Generated at build time (data/sitemap.js)
+/sitemap.xml
+
 workers/dist/
 .wrangler/
 .dev.vars
