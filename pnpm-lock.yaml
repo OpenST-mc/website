@@ -46,11 +46,11 @@ importers:
         specifier: 0.187.0
         version: 0.187.0
       vike:
-        specifier: 0.4.267
-        version: 0.4.267(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@0.12.8)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+        specifier: 0.5.1
+        version: 0.5.1(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@1.0.10)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
       vike-react:
-        specifier: 0.6.29
-        version: 0.6.29(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vike@0.4.267(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@0.12.8)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)))
+        specifier: 0.6.35
+        version: 0.6.35(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vike@0.5.1(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@1.0.10)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)))
     devDependencies:
       '@axe-core/playwright':
         specifier: ^4.13.0
@@ -278,8 +278,8 @@ packages:
   '@brillout/picocolors@1.0.31':
     resolution: {integrity: sha512-xFCPBefU/AevF8XkwXSd/jIHA0fWw+mZ/gd5x2WOc5ysG7keHnU8m0gwY2Bvq5lvTyjwT4tiyow6fnMoYdmSqw==}
 
-  '@brillout/vite-plugin-server-entry@0.7.23':
-    resolution: {integrity: sha512-tHI6zRUM+1yQxiC4CTwpPhYhU9Cdo4LkPy0JRxDiFBZSVSauzWTzZv/r7/+dKVk4/ihQmCtI1/XoegKVLMR7CQ==}
+  '@brillout/vite-plugin-server-entry@0.7.24':
+    resolution: {integrity: sha512-n2kylnpZ8xPUS4OwWes1B5lk6XxeUKYg/ZC2rGMkUT/1WHrRuVKSWzxhOT3+wYWPxofttt65yn/p8wmRLi8N+Q==}
 
   '@cloudflare/kv-asset-handler@0.5.0':
     resolution: {integrity: sha512-jxQYkj8dSIzc0cD6cMMNdOc1UVjqSqu8BZdor5s8cGjW2I8BjODt/kWPVdY+u9zj3ms75Q5qaZgnxUad83+eAg==}
@@ -1751,25 +1751,17 @@ packages:
     resolution: {integrity: sha512-8eQ9R218XORK+KLosnf4bu/QsUXvUyVwTbArg7/0NMB1Pu87OJKvj4nhFblkYE8gQV73mW1dx1ptlPCkwRGa7A==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@universal-deploy/netlify@0.2.4':
-    resolution: {integrity: sha512-NfBloag5iUdsKtt4cOGfidYSXzRL8esCJc9onl1HPGf+e2Kgnoz5f4mkxNJVGFzt4XZeEmBvETeDZFvrRu7SEw==}
+  '@universal-deploy/netlify@0.2.5':
+    resolution: {integrity: sha512-EA8zY9iU9B2Cdzi38hK+G1aEabQpt7JsNWNUBihi++/mLhyadCixkF3ujVnF9dUEsYZdQZfiEFRX6lsdXgjllw==}
     peerDependencies:
       vite: '>=7.1'
 
-  '@universal-deploy/node@0.1.13':
-    resolution: {integrity: sha512-hXRcp0edSjuyDtSb1kK1/kHcthGEWRxy4d+pybTiBOMV4IHkO3z+poBvV8DxB03SSq2Y+FVH/Aj2GHxcf/9Rtg==}
+  '@universal-deploy/node@0.1.16':
+    resolution: {integrity: sha512-I753LN0S3gYfKzJQJa0i18aLGkFqsZzD2nN9csyr6DdncP6nu0zuFlhxtOFLO7Ij8Z9x/bl7daxD8g25Y9010Q==}
     peerDependencies:
       vite: '>=7.1'
     peerDependenciesMeta:
       vite:
-        optional: true
-
-  '@universal-deploy/store@0.2.2':
-    resolution: {integrity: sha512-w/BhtDh3ASR6Sli2g5LMDKm1X410esf9vmS5bqBzH+KrDzHEg68tpHWfbcUw1CbNyzieWOj3rGaAx1W3dZKf3g==}
-    peerDependencies:
-      srvx: '*'
-    peerDependenciesMeta:
-      srvx:
         optional: true
 
   '@universal-deploy/store@0.3.0':
@@ -1780,58 +1772,26 @@ packages:
       srvx:
         optional: true
 
-  '@universal-deploy/vite@0.1.14':
-    resolution: {integrity: sha512-+hVhZwqyaexaggHKxbZ1MmYnSLRLuPP/7/B3RZWDYX1ZGYhcJ9uuMJ6JYK9OqOUgY1t25w/9UTq+C22tYbGvmg==}
+  '@universal-deploy/vite@0.2.3':
+    resolution: {integrity: sha512-t84tQdNSQjkgbnBeygva18rgMvBe5Obfh4gGXnaah8kcqsEXu/K0WBd2Zu4uaOjQ7VNRSbzSuyo2zYLyPZgSPg==}
     peerDependencies:
       vite: '>=7.1'
     peerDependenciesMeta:
       vite:
         optional: true
 
-  '@universal-middleware/core@0.4.18':
-    resolution: {integrity: sha512-HOyL82N/OtLQCFePXUwIdcx9PLEHfyF2hqoEd037wBpRpH8DkdGMH9TFXS00tpERYvESMm7TKPXayAfroDXKQg==}
-    peerDependencies:
-      '@cloudflare/workers-types': ^4.20260608.1
-      '@hattip/core': ^0.0.49
-      '@types/express': ^4 || ^5
-      '@webroute/route': ^0.8.0
-      elysia: ^1.4.28
-      fastify: ^5.8.5
-      h3: ^1.15.11
-      hono: ^4.12.23
-      srvx: '>=0.8'
-    peerDependenciesMeta:
-      '@cloudflare/workers-types':
-        optional: true
-      '@hattip/core':
-        optional: true
-      '@types/express':
-        optional: true
-      '@webroute/route':
-        optional: true
-      elysia:
-        optional: true
-      fastify:
-        optional: true
-      h3:
-        optional: true
-      hono:
-        optional: true
-      srvx:
-        optional: true
-
-  '@universal-middleware/core@0.6.2':
-    resolution: {integrity: sha512-E2hzrI74TBSfwxU3jEw4HUqwBHIf5SV94HXooo0Kg14xoqUgbLZk+SSn/eYQhfoZivwCOdb/O70zARTg1V8sCw==}
+  '@universal-middleware/core@0.7.3':
+    resolution: {integrity: sha512-egAiiEYnCz48Art1LIQQZm8ESrF2XLQAEydRmtEerptAqqaJsM56LOmaqmd2BY7Ax+REQwt0OQ5O3wOIWOAZFw==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@cloudflare/workers-types': ^4 || ^5
-      '@hattip/core': ^0.0.49
-      '@types/express': ^4 || ^5
-      '@webroute/route': ^0.8
-      elysia: ^1
-      fastify: ^5
-      h3: ^1
-      hono: ^4
+      '@cloudflare/workers-types': '>=4'
+      '@hattip/core': '>=0.0.49'
+      '@types/express': '>=4'
+      '@webroute/route': '>=0.8'
+      elysia: '>=1'
+      fastify: '>=5'
+      h3: '>=1'
+      hono: '>=4'
       srvx: '>=0.8'
     peerDependenciesMeta:
       '@cloudflare/workers-types':
@@ -1853,11 +1813,12 @@ packages:
       srvx:
         optional: true
 
-  '@universal-middleware/express@0.4.31':
-    resolution: {integrity: sha512-GOgisGh88KE+J4FGHBSI7pYFkrux3KWy1pVw5WfiWWgraM6lwlfV2Bu6NlaobfVmPGAhU/ZVz0XO1mV76UldSQ==}
+  '@universal-middleware/express@0.6.3':
+    resolution: {integrity: sha512-kstmsf3GJtmgFHzzFR3wZasFPHRlKKn3krB6+vkV1uC/Mh9cQIiJgkufm+1Y7PNyGqN1uP8YHzv3TcEpEHWxMg==}
+    engines: {node: '>=22'}
 
-  '@universal-middleware/node@0.2.8':
-    resolution: {integrity: sha512-7lL1wlck1mS+AcWuPkGr7eDDXtlhULk7i1rwRkX+V9BkodK+9hahmSwMDfkPSH6L7k08gVYNoAmps1jkOw6FJQ==}
+  '@universal-middleware/node@0.2.9':
+    resolution: {integrity: sha512-a1zIvxlYGxCp1jPpkCsytDxGjyFwCevG/xkeGue1kS/NRF3Oxh8iZMQqdq/ojmiNKTVdXyPVJDtZ+8g8tM/FdA==}
     engines: {node: '>=22'}
 
   '@upstash/redis@1.39.0':
@@ -2083,8 +2044,8 @@ packages:
   confbox@0.2.4:
     resolution: {integrity: sha512-ysOGlgTFbN2/Y6Cg3Iye8YKulHw+R2fNXHrgSmXISQdMnomY6eNDprVdW9R5xBguEqI954+S6709UyiO7B+6OQ==}
 
-  convert-route@1.1.1:
-    resolution: {integrity: sha512-FENJ90K52uyE/qpbjy0i0gbglgKaL50BweqXx2OPaSG/pby2woRrnAdSVcGCdFFVvb/u/UTGqKybohiqcFWCMQ==}
+  convert-route@2.0.0:
+    resolution: {integrity: sha512-AmkhLDhWQhWjniqUxv4s4u50MlDeFFpmdGb8qojEUMGN2VBjHjxrLw2Mgx71PsVvXPgcN32dEJX1qQf70cAqCQ==}
 
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
@@ -2632,6 +2593,9 @@ packages:
   magic-string@1.4.3:
     resolution: {integrity: sha512-z12OxmaPGE0F4xlpGdjuAUckipLpQlTAuAmyGhNoD7ODpYUzvDfvtxUbjM/jwznyP178oju/KDdyi220wNJ0RQ==}
 
+  magic-string@1.5.0:
+    resolution: {integrity: sha512-BwC5l3uC6a3G0/UsDKnicfm5ZMaXbvHxwxqMuAlJ4mhdEMgkYA/+1MhKTXEbhFYfbXfiaBUHHnf0Ye0r7mTXaw==}
+
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
@@ -2883,8 +2847,9 @@ packages:
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
 
-  rou3@0.8.1:
-    resolution: {integrity: sha512-ePa+XGk00/3HuCqrEnK3LxJW7I0SdNg6EFzKUJG73hMAdDcOUC/i/aSz7LSDwLrGr33kal/rqOGydzwl6U7zBA==}
+  rou3@1.0.0:
+    resolution: {integrity: sha512-ySeaQkSrua+ut9g+65I7FHqOFBaY8tV0FmccXItoq0q21se32Q3u4YiW7/RqXSosWgYJaaKwRHXy3BST9PeCNQ==}
+    engines: {node: '>=20.19.0'}
 
   safe-buffer@5.1.2:
     resolution: {integrity: sha512-Gd2UZBJDkXlY7GbJxfsE8/nvKkUEU1G38c1siN6QP6a9PT9MmHB8GnpscSmMJSoF8LOIrt8ud/wPtojys4G6+g==}
@@ -2902,6 +2867,11 @@ packages:
 
   semver@7.8.5:
     resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+    engines: {node: '>=10'}
+    hasBin: true
+
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -2943,8 +2913,8 @@ packages:
     resolution: {integrity: sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g==}
     engines: {node: '>=0.10.0'}
 
-  srvx@0.12.8:
-    resolution: {integrity: sha512-7k9HoDhluTlD7UJ+F+OopZoPZXB2J8f/5nW2VMLaB8KsSlZlRQxyyoX0hWEQCxB+F+3ZvB5QX3LqB6xSBRfxQQ==}
+  srvx@1.0.10:
+    resolution: {integrity: sha512-3kIzb8RHaNTTuQEy/9hgh/UQudSzqYP6kZzyzBBULm1D4kGbgBU867Q/2kCfWS0X3GZuVEgmOKcY0nAXXBePXg==}
     engines: {node: '>=20.16.0'}
     hasBin: true
 
@@ -3013,6 +2983,10 @@ packages:
     resolution: {integrity: sha512-exgYmnmL/sJpR3upZfXG5PoatXQii55xAiXGXzY+sROLZ/Y+SLcp9PgJNI9Vz37HpQ74WvDcLT8eqm+kV3FzrA==}
     engines: {node: '>=16'}
 
+  tough-cookie@6.1.1:
+    resolution: {integrity: sha512-rc1lW5ADTz0l5vDXcz/9SU9ud2n5c3eNyDHOaQjf1Qxiu6F4s/DcyCDRsRQ1E2jrgxrS9ig3WhK50nZtuoQ0Dw==}
+    engines: {node: '>=16'}
+
   tr46@7.0.0:
     resolution: {integrity: sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg==}
     engines: {node: ^22.14.0 || >=24.0.0}
@@ -3079,20 +3053,20 @@ packages:
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
 
-  vike-react@0.6.29:
-    resolution: {integrity: sha512-LNepTBuycGMxf3ZqCFws/vWlnxmcPrv/QSiGHWn+dWK8uSaYTAK+jSrLY6FnXyHy2e/fCTTFCWBhpr8l1ku9tA==}
+  vike-react@0.6.35:
+    resolution: {integrity: sha512-qcazxE76ELqEnfTrszPvhIM8+sXAdCWD6Hji506iJklAYnGmt9PNDRAmp9VvTgo05hJxBZj90aH7SV5OM6pVNg==}
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
-      vike: '>=0.4.250'
+      vike: '>=0.5.0'
 
-  vike@0.4.267:
-    resolution: {integrity: sha512-HH+Ba+4AJ9SKTkg7k+f/ivjWEweL33689SgOGOyVNViF0P0saUarcWHgvNhBqQ7yXdyxr8v8ENpXL8GA4AhETw==}
+  vike@0.5.1:
+    resolution: {integrity: sha512-/R/7ksfZpmssHxVTJ6Xwbj8n4NlqVz5EIxSi4xUxmgZkBYONQ9ObjL/KKFiPsEaZ1zP75yY3VOBahQ4mkNLr7Q==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
       react-streaming: '>=0.3.42'
-      vite: '>=6.3.0'
+      vite: '>=7.1.0'
     peerDependenciesMeta:
       react-streaming:
         optional: true
@@ -3438,7 +3412,7 @@ snapshots:
 
   '@brillout/picocolors@1.0.31': {}
 
-  '@brillout/vite-plugin-server-entry@0.7.23':
+  '@brillout/vite-plugin-server-entry@0.7.24':
     dependencies:
       '@brillout/import': 0.2.6
       '@brillout/picocolors': 1.0.31
@@ -4475,39 +4449,33 @@ snapshots:
       '@typescript-eslint/types': 8.71.0
       eslint-visitor-keys: 5.0.1
 
-  '@universal-deploy/netlify@0.2.4(srvx@0.12.8)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))':
+  '@universal-deploy/netlify@0.2.5(srvx@1.0.10)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))':
     dependencies:
-      '@universal-deploy/store': 0.3.0(srvx@0.12.8)
+      '@universal-deploy/store': 0.3.0(srvx@1.0.10)
       vite: 7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - srvx
 
-  '@universal-deploy/node@0.1.13(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))':
+  '@universal-deploy/node@0.1.16(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))':
     dependencies:
-      '@universal-deploy/store': 0.3.0(srvx@0.12.8)
+      '@universal-deploy/store': 0.3.0(srvx@1.0.10)
       magic-string: 0.30.21
-      srvx: 0.12.8
+      srvx: 1.0.10
     optionalDependencies:
       vite: 7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
 
-  '@universal-deploy/store@0.2.2(srvx@0.12.8)':
-    dependencies:
-      rou3: 0.8.1
+  '@universal-deploy/store@0.3.0(srvx@1.0.10)':
     optionalDependencies:
-      srvx: 0.12.8
+      srvx: 1.0.10
 
-  '@universal-deploy/store@0.3.0(srvx@0.12.8)':
-    optionalDependencies:
-      srvx: 0.12.8
-
-  '@universal-deploy/vite@0.1.14(srvx@0.12.8)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))':
+  '@universal-deploy/vite@0.2.3(srvx@1.0.10)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))':
     dependencies:
-      '@universal-deploy/netlify': 0.2.4(srvx@0.12.8)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
-      '@universal-deploy/node': 0.1.13(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
-      '@universal-deploy/store': 0.2.2(srvx@0.12.8)
-      '@universal-middleware/express': 0.4.31(srvx@0.12.8)
+      '@universal-deploy/netlify': 0.2.5(srvx@1.0.10)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      '@universal-deploy/node': 0.1.16(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      '@universal-deploy/store': 0.3.0(srvx@1.0.10)
+      '@universal-middleware/express': 0.6.3(srvx@1.0.10)
       magic-string: 0.30.21
-      rou3: 0.8.1
+      rou3: 1.0.0
     optionalDependencies:
       vite: 7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
     transitivePeerDependencies:
@@ -4521,24 +4489,17 @@ snapshots:
       - hono
       - srvx
 
-  '@universal-middleware/core@0.4.18(srvx@0.12.8)':
+  '@universal-middleware/core@0.7.3(srvx@1.0.10)':
     dependencies:
       regexparam: 3.0.0
-      tough-cookie: 6.0.2
+      tough-cookie: 6.1.1
     optionalDependencies:
-      srvx: 0.12.8
+      srvx: 1.0.10
 
-  '@universal-middleware/core@0.6.2(srvx@0.12.8)':
+  '@universal-middleware/express@0.6.3(srvx@1.0.10)':
     dependencies:
-      regexparam: 3.0.0
-      tough-cookie: 6.0.2
-    optionalDependencies:
-      srvx: 0.12.8
-
-  '@universal-middleware/express@0.4.31(srvx@0.12.8)':
-    dependencies:
-      '@universal-middleware/core': 0.4.18(srvx@0.12.8)
-      '@universal-middleware/node': 0.2.8(srvx@0.12.8)
+      '@universal-middleware/core': 0.7.3(srvx@1.0.10)
+      '@universal-middleware/node': 0.2.9(srvx@1.0.10)
     transitivePeerDependencies:
       - '@cloudflare/workers-types'
       - '@hattip/core'
@@ -4550,9 +4511,9 @@ snapshots:
       - hono
       - srvx
 
-  '@universal-middleware/node@0.2.8(srvx@0.12.8)':
+  '@universal-middleware/node@0.2.9(srvx@1.0.10)':
     dependencies:
-      '@universal-middleware/core': 0.6.2(srvx@0.12.8)
+      '@universal-middleware/core': 0.7.3(srvx@1.0.10)
     transitivePeerDependencies:
       - '@cloudflare/workers-types'
       - '@hattip/core'
@@ -4733,7 +4694,7 @@ snapshots:
 
   confbox@0.2.4: {}
 
-  convert-route@1.1.1: {}
+  convert-route@2.0.0: {}
 
   convert-source-map@2.0.0: {}
 
@@ -5242,6 +5203,10 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  magic-string@1.5.0:
+    dependencies:
+      '@jridgewell/sourcemap-codec': 1.6.0
+
   magicast@0.5.5:
     dependencies:
       '@babel/parser': 7.29.9
@@ -5588,7 +5553,7 @@ snapshots:
       '@rollup/rollup-win32-x64-msvc': 4.64.5
       fsevents: 2.3.3
 
-  rou3@0.8.1: {}
+  rou3@1.0.0: {}
 
   safe-buffer@5.1.2: {}
 
@@ -5601,6 +5566,8 @@ snapshots:
   semver@6.3.1: {}
 
   semver@7.8.5: {}
+
+  semver@7.8.6: {}
 
   setimmediate@1.0.5: {}
 
@@ -5660,7 +5627,7 @@ snapshots:
 
   source-map@0.6.1: {}
 
-  srvx@0.12.8: {}
+  srvx@1.0.10: {}
 
   std-env@4.3.0: {}
 
@@ -5708,6 +5675,10 @@ snapshots:
   totalist@3.0.1: {}
 
   tough-cookie@6.0.2:
+    dependencies:
+      tldts: 7.4.18
+
+  tough-cookie@6.1.1:
     dependencies:
       tldts: 7.4.18
 
@@ -5769,33 +5740,33 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  vike-react@0.6.29(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vike@0.4.267(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@0.12.8)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))):
+  vike-react@0.6.35(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vike@0.5.1(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@1.0.10)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))):
     dependencies:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
       react-streaming: 0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      vike: 0.4.267(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@0.12.8)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      vike: 0.5.1(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@1.0.10)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
 
-  vike@0.4.267(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@0.12.8)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)):
+  vike@0.5.1(react-streaming@0.4.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(srvx@1.0.10)(supports-color@10.2.2)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@babel/types': 7.29.8
       '@brillout/import': 0.2.6
       '@brillout/json-serializer': 0.5.27
       '@brillout/picocolors': 1.0.31
-      '@brillout/vite-plugin-server-entry': 0.7.23
-      '@universal-deploy/store': 0.2.2(srvx@0.12.8)
-      '@universal-deploy/vite': 0.1.14(srvx@0.12.8)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
-      '@universal-middleware/core': 0.4.18(srvx@0.12.8)
-      '@universal-middleware/node': 0.2.8(srvx@0.12.8)
+      '@brillout/vite-plugin-server-entry': 0.7.24
+      '@universal-deploy/store': 0.3.0(srvx@1.0.10)
+      '@universal-deploy/vite': 0.2.3(srvx@1.0.10)(vite@7.3.7(@types/node@24.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      '@universal-middleware/core': 0.7.3(srvx@1.0.10)
+      '@universal-middleware/node': 0.2.9(srvx@1.0.10)
       cac: 6.7.14
-      convert-route: 1.1.1
+      convert-route: 2.0.0
       es-module-lexer: 1.7.0
       json5: 2.2.3
-      magic-string: 1.4.3
+      magic-string: 1.5.0
       picomatch: 4.0.7
       rolldown: 1.2.13
-      semver: 7.8.5
+      semver: 7.8.6
       sirv: 3.0.2
       source-map-support: 0.5.21
       tinyglobby: 0.2.17
