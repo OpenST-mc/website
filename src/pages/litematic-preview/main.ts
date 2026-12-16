@@ -27,11 +27,16 @@ export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<vo
   try {
     if (file instanceof File && !file.name.toLowerCase().endsWith('.litematic'))
       throw new Error('请选择 .litematic 文件，压缩包请先解压');
-    const viewerReady = import('./viewer').then(({ LitematicEngine }) => {
+    const viewerReady = import('./viewer').then(async ({ LitematicEngine }) => {
       if (generation !== current) return null;
-      engine = new LitematicEngine('viewer');
-      engine.mirrorMode = document.querySelector<HTMLInputElement>('#mirror-toggle')?.checked ?? false;
-      return engine;
+      const view = await LitematicEngine.create('viewer');
+      if (generation !== current) {
+        view.dispose();
+        return null;
+      }
+      engine = view;
+      view.mirrorMode = document.querySelector<HTMLInputElement>('#mirror-toggle')?.checked ?? false;
+      return view;
     });
     worker = new Worker(`/Extra-Function/litematic-preview/resource/${VIEWER_ENGINE_VERSION}/mesh-worker.js`, {
       type: 'module',

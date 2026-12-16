@@ -1,6 +1,8 @@
 allowBuilds:
   '@parcel/watcher': true
+  '@vgpu/adapter-node': false
   esbuild: true
+  webgpu: false
   workerd: true
 overrides:
   nanoid: 3.3.18

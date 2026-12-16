@@ -1,6 +1,7 @@
 import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import vike from 'vike/plugin';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -168,7 +169,15 @@ function preactClient(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [devPublicRewrites(), publicRewritesPreview(), preactClient(), react(), tailwindcss(), vike()],
+  plugins: [
+    devPublicRewrites(),
+    publicRewritesPreview(),
+    preactClient(),
+    wgslVitePlugin(),
+    react(),
+    tailwindcss(),
+    vike(),
+  ],
   define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({

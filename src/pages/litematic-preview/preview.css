@@ -37,6 +37,12 @@ body:has(.preview-page) {
   background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
 }
 
+#viewer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* 玻璃拟态面板 */
 .glass-panel {
   background: var(--panel-bg);
