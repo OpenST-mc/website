@@ -38,16 +38,15 @@ For every request:
 
 ```bash
 pnpm run dev              # Vite dev server → localhost:4000 (0.0.0.0, CORS 开启)
-pnpm run build            # 完整构建: data/build.ts → sitemap → Tailwind×3 → vendor → Vite/Vike SSG → build:static → check:build
+pnpm run build            # 完整构建: data/build.ts → sitemap → vendor → Vite/Vike SSG（含 Tailwind）→ build:static → check:build
 pnpm run preview          # 预览 SSG 生产产物 dist/client（E2E 基座；Vercel 服务同一产物）
 pnpm run worker:dev       # Wrangler 本地运行 workers/src
 pnpm run worker:check     # Wrangler 打包校验（dry-run，不部署）
 pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 ```
 
-- `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:ArchiveCSS` → `build:PortalCSS` → `build:AdminCSS` → `build:vendor` → `vite build`（Vike `prerender: true` 产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
-- 单独构建 CSS：`pnpm run build:ArchiveCSS` / `build:PortalCSS` / `build:AdminCSS`（生成并提交静态 `css/*Output.css`，用于公开 `/css/*.css` 兼容；页面运行时不再引用它们）。
-- `pnpm run build:vendor`：从 node_modules 复制第三方 dist 到 `vendor/` 并以 esbuild 打包（含 `packages/js/insights-src.js` → insights.bundle.js）。vendor 已提交，仅升级依赖后需重跑。
+- `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:vendor` → `vite build`（Vike `prerender: true`，含 Tailwind Vite 编译产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
+- `pnpm run build:vendor`：从 node_modules 复制第三方 dist 到 `vendor/`、字体到 `webfonts/`，并以 esbuild 打包（含 `packages/js/insights-src.js` → insights.bundle.js）。产物不入库；`pnpm run dev` 的 `predev` 会先执行 `data/build.ts` 与 `build:vendor`。
 - `pnpm run doctor`：React Doctor（`react-doctor`，钉版 devDependency）扫描 React 反模式/性能/安全/可维护性（advisory）。
 - `pnpm run worker:check` 只做 Wrangler dry-run 打包；`worker:deploy` 需 `CLOUDFLARE_API_TOKEN`（或 `wrangler login`），并先确认 `wrangler.jsonc` 的 `name` / `compatibility_date` 与现有 Worker 一致，保留 `BOT_TOKEN` / `WORKER_PROXY_SECRET` 等 vars/secrets。
 - Worker 部署也可手动触发 `.github/workflows/deploy-worker.yml`（需仓库 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）。
@@ -59,7 +58,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 - **数据仓库**：`OpenST-mc/archive`（公开），目录结构 `<一级分类>/<二级标签>/<稿件文件夹>/…`，标签树严格物化站点 `src/lib/config.ts` 的 `TAG_CONFIG`（该库内 `scripts/config.snapshot.json` 为同步快照；config 键含 `/` 时目录名以 `-` 落盘，如 `逻辑/传输`→`逻辑-传输`）。空标签目录以 `.gitkeep` 占位。含 82+ 稿件、独立 CI（落位/稳定 id/存档 sha256/索引/预览图 → 自提交 → 向 website 发 `repository_dispatch(archive-update)`）。每稿件的稳定 id 写在目录内 `.meta.json`（`sub-<epoch>`），存量稿件沿用原 id；`data/index.json` 为全量条目，`_meta/index-by-id.json` 为稳定 id→分类/文件定位表。Secrets：`SITE_DISPATCH_TOKEN`（操作 website 用 PAT）。
 - **新稿件添加流程**：在 archive 库对应标签目录下新建 `<稿件文件夹>/{info.json,preview.*,存档}` → push → CI 生成 `.meta.json` 稳定 id、`preview.webp`/`thumb.webp` 与索引并联动部署；管理员亦可通过 Worker admin API 直接写入现有稿件。投稿页 `info.json` 不再写 `id`。
 - **子模块接入**：website 以 `git submodule add … content` 挂载于 `content/`，站点直接静态服务 `/content/<category>/<稿件文件夹>/…`（immutable 缓存）。
-- **自动同步**：`.github/workflows/sync-archive.yml` 接收 dispatch → `submodule update --remote` → `data/build.ts` 导入 archive 索引生成 `archive/data/database.json` + sitemap → 提交推送触发 Vercel 部署。`main.yml` 仅保留手动全量重建入口。
+- **自动同步**：`.github/workflows/sync-archive.yml` 接收 dispatch → `submodule update --remote` → `data/build.ts` 校验 archive 索引 → 提交子模块指针触发 Vercel 部署（数据库、sitemap.xml、robots.txt 均在部署构建期生成，不入库）。`main.yml` 仅保留手动校验入口。
 - **数据库 category 字段**：值为稿件的相对父路径（单段到三段，如 `其他杂物/整流器/堆分整流器`），前端直链、api/download.js 与 Worker 定位逻辑均按 `[category, 文件夹 id, filename]` 拼接，层级数无关。站点 `ArchiveItem.id` 为文件夹名，`sub_id` 为 archive CI 稳定 id（深链/分享沿用 `sub-*`）。
 - **预览图**：archive CI 产出 `preview.webp`（≤1000px，详情/OG 用）与 `thumb.webp`（≤480px，卡片用）；website `data/build.ts` 只做索引映射（`display` 复用 `preview`），不再向子模块写派生图。`check:build` 断言全部条目的 thumb 已产出。
 
@@ -78,12 +77,12 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 | `apps/extra/litematic-preview/resource/` | WebGL 预览器运行时资源（经典脚本/贴图），构建期拷入输出；页面本体在 `src/pages/litematic-*`                                |
 | `packages/js/insights-src.js`            | 埋点打包源码（esbuild → `vendor/insights.bundle.js`）                                                                      |
 | `assets/`                                | fonts、images、s2t 简繁词典                                                                                                |
-| `css/`                                   | Tailwind v4 三入口与产物（@source 扫描 `src/`）                                                                            |
-| `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建）                                                           |
+| `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                            |
+| `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                   |
 | `scripts/` `data/`                       | 构建/守卫/生成脚本（`check-paths.js`、`check-build.ts`、`build-static.ts`）                                                |
 | `workers/src/`                           | CF Workers 源码（`index.js` + 路由/库模块，Wrangler 打包部署）                                                             |
 | `wrangler.jsonc`                         | Worker 构建/部署配置（`name` 必须与现有 Cloudflare Worker 一致）                                                           |
-| `vendor/`                                | 自托管第三方运行时（构建期生成、已提交）                                                                                   |
+| `vendor/` `webfonts/`                    | 自托管第三方运行时（`build:vendor` 构建期生成，不入库）                                                                    |
 
 ## 公开 URL 兼容
 
@@ -94,9 +93,9 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 ## 前端要点
 
 - React 19 函数组件 + Vike SSG（`prerender: true`），应用代码全部 `.ts/.tsx`；文件式路由，不引入 Router。
-- 第三方库自托管于 `vendor/`，禁止外链 CDN；`vendor/` 由 `pnpm run build:vendor` 从 node_modules 生成并已提交。
+- 第三方库自托管于 `vendor/`，禁止外链 CDN；`vendor/`、`webfonts/` 由 `pnpm run build:vendor` 从 node_modules 生成，不入库。
 - 模块引用用相对路径或别名 `@/*`；运行时公开资源一律以根绝对路径字面量出现（如 `/vendor/deepslate.umd.js`）。
-- CSS：`css/{input,ArchiveInput,AdminInput}.css` 是唯一样式源（Tailwind v4，`source(none)` + `@source ../src`），页面通过相对路径 `import` 引入；dev HMR、构建产出哈希资源。`pnpm run build:*CSS` 仍生成并提交静态 `css/*Output.css`（公开路径兼容）。
+- CSS：`css/{input,ArchiveInput,AdminInput}.css` 是唯一样式源（Tailwind v4，`source(none)` + `@source ../src`），页面通过相对路径 `import` 引入；dev HMR、构建产出哈希资源。
 - **注意**：不能使用 `public/` 目录——静态资产由 `build:static` 显式拷贝进 `dist/client`。
 
 ## 安全头与认证
@@ -127,14 +126,14 @@ Vercel 侧同源端点 `/api/auth/*`、`/api/admin/*`、`/api/submit-issue`、`/
 
 1. 新投稿合并进 `OpenST-mc/archive`（或经 admin API 直接写入）
 2. archive CI 自动重建索引、压缩预览图并 dispatch website
-3. website sync 工作流 bump 子模块指针、重建 database.json/sitemap 并部署
+3. website sync 工作流 bump 子模块指针并触发部署（数据与站点地图在构建期生成）
 
 本地临时辅助脚本目录 `temp-opencode/`（已 gitignore），勿提交正式内容。
 
 ## Tech Stack
 
 - Node `>=24.22.1`（以 `engines` 为准）；包管理 `pnpm@11`（`package.json` `packageManager` 钉版；`overrides`/`allowBuilds` 配置在 `pnpm-workspace.yaml`，勿写回 package.json）；`react ^19` + `vike`/`vike-react`（SSG），不引入 Router/CLI；`vite ^7`；`tailwindcss ^4`；`sharp`（仅 `data/archive-images` 工具/测试）、`esbuild`（精确钉版）；计数 `Upstash Redis`；埋点仅 Vercel 官方二件。
-- 第三方库自托管于 `vendor/`（已提交），禁止外链 CDN。禁止新建 `public/`。
+- 第三方库自托管于 `vendor/`（构建期生成，不入库），禁止外链 CDN。禁止新建 `public/`。
 
 ## Quality Gates
 
@@ -159,7 +158,7 @@ AI must NOT：发明新的路由/目录映射、引入 CDN 或 `public/`、另�
 - `pnpm run preview` 即 SSG 生产产物 `dist/client`（E2E 基座）；页面为构建期预渲染 HTML。
 - Tailwind 三入口以 `@source "../src"` 扫描；新增独立源码目录必须同步三入口，否则类名静默丢失。
 - 构建顺序即 `pnpm run build` 定义（含 `build:static` → `check:build`），不得调换或跳段发版。
-- `content/` 子模块缺失会导致 `data/build.ts`、E2E 与构建断言失败；CI 使用 recursive checkout。
+- `content/` 子模块缺失会导致 `data/build.ts`、`pnpm run dev`（predev）、E2E 与构建断言失败；CI 使用 recursive checkout。
 - Vercel Edge Functions（`api/*.ts`）引用 `src/lib` 时**相对导入不得带 `.ts` 扩展名**：Vercel 构建把 TS 编译产物重命名 `.ts→.js` 但不重写 import 说明符，带扩展名会在部署期报 `referencing unsupported modules` 而失败（门：`test/vercel-edge-imports.test.ts`）。
 - Vercel 对裸 `api/` 目录的 `[...catchall]` 只匹配**单段**路径（多段直接平台 404）：Auth.js 路由须在 `api/auth/` 显式建文件（含 `signin/[provider].ts`、`callback/[provider].ts`），不得用 catch-all（门：`test/vercel-edge-imports.test.ts`）。
 - 登录/登出跳转不得用表单 POST：OAuth 302 到 github.com 会被 CSP `form-action 'self'` 拦截；`src/lib/auth.ts` 走 Auth.js `X-Auth-Return-Redirect` JSON 模式 + `location.assign`（门：`test/auth-flow.test.ts`）。
