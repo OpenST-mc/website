@@ -1,5 +1,6 @@
 name: Sync Archive Submodule
-# 接收稿件库的 repository_dispatch，拉取子模块最新提交并重建数据库与站点地图
+# 接收稿件库的 repository_dispatch，拉取子模块最新提交并校验数据导入；
+# database.json、sitemap.xml、robots.txt 在部署构建期生成，不入库
 on:
   repository_dispatch:
     types: [archive-update]
@@ -37,15 +38,13 @@ jobs:
         if: env.POINTER_CHANGED == 'yes'
         run: pnpm install --frozen-lockfile
 
-      - name: Rebuild Database & Sitemap
+      - name: Validate Archive Import
         if: env.POINTER_CHANGED == 'yes'
-        run: |
-          node data/build.ts
-          node data/sitemap.js
+        run: node data/build.ts
 
       - name: Commit and Push
         if: env.POINTER_CHANGED == 'yes'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: 'chore: 同步稿件库指针并重建数据库 [skip ci]'
-          file_pattern: 'content archive/data/database.json sitemap.xml robots.txt'
+          commit_message: 'chore: 同步稿件库指针 [skip ci]'
+          file_pattern: 'content'

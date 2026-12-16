@@ -56,7 +56,7 @@ const ignoredDirs = new Set([
   'blob-report',
   '.idea',
 ]);
-const ignoredFiles = [/[\\/]resource[\\/]/, /Output\.css$/, /\.min\.js$/];
+const ignoredFiles = [/[\\/]resource[\\/]/, /\.min\.js$/];
 
 function collectFiles(dir: string, files: string[] = []): string[] {
   if (!fs.existsSync(dir)) return files;

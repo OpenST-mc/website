@@ -7,7 +7,6 @@ skills-lock.json
 /test-results/
 /playwright-report/
 /blob-report/
-/css/*Output.css
 *.min.js
 **/resource/assets.js
 /apps/extra/litematic-preview/resource/
