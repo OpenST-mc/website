@@ -31,6 +31,10 @@ const FAVS_KEY = 'openst_favs';
 type PendingData<T> = T | null | 'error';
 type DetailTarget = { subId: string; fromLink: boolean };
 
+function isFavorite(keys: Set<string>, item: ArchiveCardItem) {
+  return keys.has(item.sub_id) || keys.has(item.id);
+}
+
 function loadFavorites(): string[] {
   try {
     return parseFavoriteIds(JSON.parse(localStorage.getItem(FAVS_KEY) || '[]'));
@@ -52,6 +56,7 @@ export default function Page() {
   const { user, isAdmin } = useSession();
 
   const [catalog, setCatalog] = useState<PendingData<ArchiveItem[]>>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [dictionary, setDictionary] = useState<PendingData<ArchiveDict>>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<SelectedTags>(emptySelection);
@@ -66,12 +71,13 @@ export default function Page() {
   const items = catalog === 'error' ? null : catalog;
   const favoriteKeys = useMemo(() => {
     const keys = new Map<string, string>();
-    for (const item of items ?? firstPage) {
-      if (!keys.has(item.id)) keys.set(item.id, item.sub_id);
-      keys.set(item.sub_id, item.sub_id);
+    // A name unique on the first page may repeat on later pages.
+    for (const item of items ?? []) {
+      keys.set(item.id, keys.has(item.id) ? item.id : item.sub_id);
     }
+    for (const item of items ?? []) keys.set(item.sub_id, item.sub_id);
     return keys;
-  }, [items, firstPage]);
+  }, [items]);
   const favoriteIds = useMemo(
     () => new Set(favorites.map((key) => favoriteKeys.get(key) ?? key)),
     [favorites, favoriteKeys],
@@ -90,7 +96,7 @@ export default function Page() {
 
   const fullFilteredList = useMemo(() => {
     let list = getFilteredList(items, searchQuery, selectedTags, index);
-    if (showOnlyFavs) list = list.filter((item) => favoriteIds.has(item.sub_id));
+    if (showOnlyFavs) list = list.filter((item) => isFavorite(favoriteIds, item));
     return list;
   }, [items, searchQuery, selectedTags, index, showOnlyFavs, favoriteIds]);
 
@@ -131,7 +137,13 @@ export default function Page() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [loadAttempt]);
+
+  const retryLoad = () => {
+    setCatalog(null);
+    setDictionary(null);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
 
   useEffect(() => {
     setFavorites(loadFavorites());
@@ -218,11 +230,13 @@ export default function Page() {
     document.body.style.overflow = '';
   };
 
-  const toggleFavorite = (itemId: string) => {
+  const toggleFavorite = (item: ArchiveCardItem) => {
     setFavorites((prev) => {
       const keys = new Set(prev.map((key) => favoriteKeys.get(key) ?? key));
-      if (keys.has(itemId)) keys.delete(itemId);
-      else keys.add(itemId);
+      if (isFavorite(keys, item)) {
+        keys.delete(item.sub_id);
+        keys.delete(item.id);
+      } else keys.add(item.sub_id);
       const next = [...keys];
       try {
         localStorage.setItem(FAVS_KEY, JSON.stringify(next));
@@ -298,10 +312,10 @@ export default function Page() {
                 }}
                 priority={index === 0}
                 isAdmin={isAdmin}
-                isFav={favoriteIds.has(item.sub_id)}
+                isFav={isFavorite(favoriteIds, item)}
                 onOpen={() => openDetail(item)}
                 onEdit={() => openEdit(item)}
-                onToggleFav={() => toggleFavorite(item.sub_id)}
+                onToggleFav={() => toggleFavorite(item)}
               />
             ))}
           </div>
@@ -311,7 +325,7 @@ export default function Page() {
               variant="error"
               title="稿件数据暂不可用"
               description="加载失败，请稍后重试"
-              onRetry={() => window.location.reload()}
+              onRetry={retryLoad}
             />
           ) : isLoading || (detailTarget && catalog === null) ? (
             <StatusPanel variant="loading" title="正在加载稿件..." />
@@ -379,7 +393,7 @@ export default function Page() {
               variant="error"
               title="稿件数据暂不可用"
               description="数据库为空或加载失败，请稍后重试"
-              onRetry={() => window.location.reload()}
+              onRetry={retryLoad}
             />
           ) : (
             <StatusPanel variant="empty" title="没有找到符合条件的机器..." description="尝试清除筛选或更换搜索关键词" />
