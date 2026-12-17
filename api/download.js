@@ -67,8 +67,13 @@ export default async function handler(req, res) {
       // 同一 IP 24 小时内对同一稿件只计一次
       const dedupKey = `dl:ip:${counterKey}:${ipHash}`;
       await redis.eval(
-        `if redis.call('SET', KEYS[1], '1', 'NX', 'EX', 86400) then return redis.call('INCR', KEYS[2]) end return 0`,
-        [dedupKey, counterKey],
+        `if redis.call('SET', KEYS[1], '1', 'NX', 'EX', 86400) then
+           local count = redis.call('INCR', KEYS[2])
+           redis.call('INCR', KEYS[3])
+           return count
+         end
+         return 0`,
+        [dedupKey, counterKey, 'dl:total'],
         [],
       );
     } catch (e) {
