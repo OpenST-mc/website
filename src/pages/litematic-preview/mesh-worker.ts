@@ -1,9 +1,10 @@
 import { parseNbtRoot } from '../../lib/litematic/nbt';
 import { gzipNbt, inflateNbt } from '../../lib/litematic/convert';
+import { decodeLayer, type LayerData } from './decode-layer';
 
 export type ViewerMessage =
   | { kind: 'bounds'; min: number[]; max: number[]; counts: Record<string, number> }
-  | { kind: 'layer'; y: number; glb: ArrayBuffer }
+  | { kind: 'layer'; y: number; layer: LayerData }
   | { kind: 'done' }
   | { kind: 'error'; message: string };
 
@@ -63,7 +64,9 @@ self.onmessage = async ({ data }: MessageEvent<Blob>) => {
       const glb = mesh.toGlbBytes();
       const output = new Uint8Array(glb.len());
       glb.copyInto(0, slice(output));
-      self.postMessage({ kind: 'layer', y, glb: output.buffer } satisfies ViewerMessage, { transfer: [output.buffer] });
+      self.postMessage({ kind: 'layer', y, layer: decodeLayer(output.buffer) } satisfies ViewerMessage, {
+        transfer: [output.buffer],
+      });
     }
     self.postMessage({ kind: 'done' } satisfies ViewerMessage);
   } catch (error) {

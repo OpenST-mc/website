@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { LayerData } from './decode-layer';
 import * as glMatrix from 'gl-matrix';
 import type { vec3 } from 'gl-matrix';
 
@@ -17,7 +17,7 @@ export class LitematicEngine {
   private readonly scene = new THREE.Scene();
   private readonly lens = new THREE.PerspectiveCamera(70, 1, 0.1, 10000);
   private readonly layers = new Map<number, THREE.Group>();
-  private readonly loader = new GLTFLoader();
+  private readonly loader = new THREE.TextureLoader();
   private readonly events = new AbortController();
   private grid?: THREE.GridHelper;
   private speedScale = 1.0;
@@ -46,11 +46,6 @@ export class LitematicEngine {
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(-4, 10, 7);
     this.scene.add(sun);
-    // Load embedded PNGs under img-src rather than connect-src.
-    this.loader.register((parser) => {
-      parser.textureLoader = new THREE.TextureLoader(parser.options.manager);
-      return { name: 'OpenST embedded atlas' };
-    });
     this.joystickVector = glMatrix.vec3.create();
     this.camera = {
       pitch: 0.5,
@@ -342,10 +337,45 @@ export class LitematicEngine {
     this.requestRender();
   }
 
-  async addLayer(y: number, data: ArrayBuffer): Promise<void> {
-    const { scene } = await this.loader.parseAsync(data, '');
-    this.layers.set(y, scene);
-    this.scene.add(scene);
+  async addLayer(y: number, data: LayerData): Promise<void> {
+    const url = URL.createObjectURL(new Blob([data.atlas], { type: 'image/png' }));
+    const map = await this.loader.loadAsync(url).finally(() => URL.revokeObjectURL(url));
+    if (this.events.signal.aborted) {
+      map.dispose();
+      return;
+    }
+    map.flipY = false;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.magFilter = map.minFilter = THREE.NearestFilter;
+    map.generateMipmaps = false;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+
+    const layer = new THREE.Group();
+    layer.position.fromArray(data.translation);
+    layer.scale.fromArray(data.scale);
+    for (const { position, normal, uv, color, indices, material, min, max } of data.primitives) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3, true));
+      geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geometry.setAttribute('color', new THREE.BufferAttribute(color, 4, true));
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      const bounds = new THREE.Box3(new THREE.Vector3().fromArray(min), new THREE.Vector3().fromArray(max));
+      geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+
+      const transparent = material.alphaMode === 'BLEND';
+      const surface = new THREE.MeshStandardMaterial({
+        map,
+        vertexColors: true,
+        transparent,
+        depthWrite: !transparent,
+        alphaTest: material.alphaMode === 'MASK' ? (material.alphaCutoff ?? 0.5) : 0,
+        side: material.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+      });
+      layer.add(new THREE.Mesh(geometry, surface));
+    }
+    this.layers.set(y, layer);
+    this.scene.add(layer);
   }
 
   setRange(min: number, max: number): void {
@@ -460,14 +490,16 @@ export class LitematicEngine {
     clearInterval(this.tick);
     this.observer?.disconnect();
     this.isPaused = true;
+    const resources = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
     this.scene.traverse((object) => {
       if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments)) return;
-      object.geometry.dispose();
+      resources.add(object.geometry);
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        if ('map' in material && material.map instanceof THREE.Texture) material.map.dispose();
-        material.dispose();
+        if ('map' in material && material.map instanceof THREE.Texture) resources.add(material.map);
+        resources.add(material);
       }
     });
+    for (const resource of resources) resource.dispose();
     this.renderer.dispose();
   }
 }
