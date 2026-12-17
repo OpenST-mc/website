@@ -1,6 +1,6 @@
 import { stableId } from '../data/function-index.js';
-// 查询单稿件下载量
-// GET /api/stats?id=<sub_id 或稿件文件夹名>
+// 查询单稿件下载量或总下载量
+// GET /api/stats?id=<sub_id、稿件文件夹名或 total>
 // Redis 未配置时返回 count: null（前端隐藏计数显示）
 import { Redis } from '@upstash/redis';
 
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const canonical = stableId(id);
+    const canonical = id === 'total' ? id : stableId(id);
     const value = canonical ? await redis.get(`dl:${canonical}`) : 0;
     return res.end(JSON.stringify({ id, count: value == null ? 0 : Number(value) }));
   } catch (e) {
