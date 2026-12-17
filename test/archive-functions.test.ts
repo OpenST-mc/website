@@ -46,7 +46,7 @@ it('redirects aliases and stable IDs to the deployed archive commit, including r
   }
 });
 
-it('counts GET atomically, skips HEAD, and reads the stable counter through an alias', async () => {
+it('counts item and total in one deduplicated GET, skips HEAD and reads both counters', async () => {
   vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://mock.redis.test');
   vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'fixture');
   const commands: string[][] = [];
@@ -62,6 +62,18 @@ it('counts GET atomically, skips HEAD, and reads the stable counter through an a
   expect(commands).toEqual([]);
   await download({ ...req, method: 'GET' }, response());
   expect(commands.map(([op]) => op)).toEqual(['eval']);
+  const [, script, keyCount, dedup, counter, total] = commands[0]!;
+  expect.soft(Number(keyCount)).toBe(3);
+  expect
+    .soft([dedup, counter, total])
+    .toEqual([expect.stringContaining(`dl:ip:dl:${item.sub_id}:`), `dl:${item.sub_id}`, 'dl:total']);
+  const counted = script?.match(/if redis\.call\('SET', KEYS\[1\], '1', 'NX', 'EX', 86400\) then([\s\S]*?)end/)?.[1];
+  expect.soft(counted).toContain("redis.call('INCR', KEYS[2])");
+  expect.soft(counted).toContain("redis.call('INCR', KEYS[3])");
   await stats(req, response());
   expect(commands.at(-1)).toEqual(['get', `dl:${item.sub_id}`]);
+  const res = response();
+  await stats({ query: { id: 'total' } }, res);
+  expect.soft(commands.at(-1)).toEqual(['get', 'dl:total']);
+  expect(JSON.parse(res.end.mock.calls[0]![0])).toEqual({ id: 'total', count: 1 });
 });
