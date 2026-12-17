@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest';
-import database from '../archive/data/database.json';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import type { ArchiveItem } from '../src/lib/types';
 
 // Generate the lookup just as a clean Vercel build would.
 execFileSync(process.execPath, ['data/build.ts']);
+const database: ArchiveItem[] = JSON.parse(readFileSync('archive/data/database.json', 'utf8'));
 const item = database.find((entry) => entry.filename)!;
 const { default: download } = await import(/* @vite-ignore */ `${process.cwd()}/api/download.js`);
 const { default: share } = await import(/* @vite-ignore */ `${process.cwd()}/api/share.js`);
