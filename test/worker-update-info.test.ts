@@ -16,6 +16,8 @@ import {
 const { default: worker } = await import(/* @vite-ignore */ `${process.cwd()}/workers/src/index.js`);
 const env = { WORKER_PROXY_SECRET: 'proxy' };
 const revision = 'a'.repeat(40);
+const initialHead = 'b'.repeat(40);
+const uploadedTree = 'c'.repeat(40);
 const item = { id: 'sub-1', category: 'items', aliases: ['shared+name'], folderPath: 'items/shared+name' };
 const info = {
   name: 'Original',
@@ -33,6 +35,7 @@ type TreeEntry = { path: string; sha?: string; content?: string };
 let entries: TreeEntry[];
 let invalidFile: { name: string; contents: string } | undefined;
 let head: string;
+let currentInfo: typeof info;
 let manifest: (typeof item)[];
 let gitBlob: Buffer;
 let conflict: boolean;
@@ -43,7 +46,8 @@ let siteAdmin: typeof admin;
 beforeEach(async () => {
   entries = [];
   invalidFile = undefined;
-  head = revision;
+  head = initialHead;
+  currentInfo = info;
   manifest = [item];
   conflict = false;
   indexedRelease = true;
@@ -76,7 +80,11 @@ beforeEach(async () => {
     if (invalidFile && url.includes(`/${invalidFile.name}?`))
       return Response.json({ content: Buffer.from(invalidFile.contents).toString('base64') });
     if (url.includes('/.meta.json?')) return encoded({ id: item.id });
-    if (url.includes('/info.json?')) return encoded(info);
+    if (url.includes('/info.json?')) return encoded(currentInfo);
+    if (url.includes('/contents/items?ref=')) {
+      const sha = url.endsWith('ref=next') ? uploadedTree : currentInfo === info ? revision : 'd'.repeat(40);
+      return Response.json([{ path: item.folderPath, type: 'dir', sha }]);
+    }
     if (url.includes('/contents/'))
       return Response.json([
         { name: 'preview.jpg', type: 'file' },
@@ -129,8 +137,24 @@ describe('worker archive edits', () => {
       folder: item.aliases[0],
       revision,
       name: info.name,
-      preview: `https://raw.githubusercontent.com/OpenST-mc/archive/${revision}/items/shared%2Bname/preview.jpg`,
+      preview: `https://raw.githubusercontent.com/OpenST-mc/archive/${initialHead}/items/shared%2Bname/preview.jpg`,
     });
+  });
+  it('saves on top of an unrelated archive commit', async () => {
+    const state = await editState(item.id, new AbortController().signal);
+    const { revision: opened } = state.json as { revision: string };
+    head = 'e'.repeat(40);
+    expect((await updateInfo(item.id, { name: 'New' }, opened)).status).toBe(200);
+    expect(head).toBe('next');
+  });
+  it('rejects an intervening info.json edit', async () => {
+    const reopened = await editState(item.id, new AbortController().signal);
+    currentInfo = { ...info, name: 'Another editor' };
+    head = 'f'.repeat(40);
+    const stale = (reopened.json as { revision: string }).revision;
+    expect((await updateInfo(item.id, { name: 'Overwrite' }, stale)).status).toBe(409);
+    expect(head).toBe('f'.repeat(40));
+    expect(entries).toEqual([]);
   });
   it('commits changed fields only and preserves submission metadata', async () => {
     const patch = { name: 'New', submitDate: 'altered', id: 'ignored' };
@@ -171,6 +195,8 @@ describe('worker archive edits', () => {
       [`${item.folderPath}/preview.png`, 'blob'],
     ]);
     expect(head).toBe('next');
+    expect(res.json).toMatchObject({ revision: uploadedTree });
+    expect((await updateInfo(item.id, { name: 'After upload' }, uploadedTree)).status).toBe(200);
   });
   it('serves the deployed editor through its original proxy and folder IDs', async () => {
     siteAdmin = legacyAdmin;
@@ -208,7 +234,7 @@ describe('worker archive edits', () => {
     expect(result.status).toBe(502);
     expect(result.json).toEqual({ error: `Invalid ${name}: expected a JSON object` });
     expect(entries).toEqual([]);
-    expect(head).toBe(revision);
+    expect(head).toBe(initialHead);
   });
   it('rejects malformed patches and concurrent writes from the deployed editor', async () => {
     siteAdmin = legacyAdmin;
