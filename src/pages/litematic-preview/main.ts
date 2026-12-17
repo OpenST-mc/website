@@ -53,7 +53,7 @@ export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<vo
                 createMaterialsList(data.counts);
                 break;
               case 'layer':
-                await view.addLayer(data.y, data.glb);
+                await view.addLayer(data.y, data.layer);
                 break;
               case 'done':
                 resolve();
