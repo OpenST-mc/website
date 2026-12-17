@@ -1,7 +1,6 @@
 import * as THREE from 'three';
+import { vec3 } from 'gl-matrix';
 import type { LayerData } from './decode-layer';
-import * as glMatrix from 'gl-matrix';
-import type { vec3 } from 'gl-matrix';
 
 interface TouchState {
   mode: 'none' | 'joystick' | 'rotate' | 'pan';
@@ -46,11 +45,11 @@ export class LitematicEngine {
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(-4, 10, 7);
     this.scene.add(sun);
-    this.joystickVector = glMatrix.vec3.create();
+    this.joystickVector = vec3.create();
     this.camera = {
       pitch: 0.5,
       yaw: 0.5,
-      pos: glMatrix.vec3.fromValues(0, -5, -30),
+      pos: vec3.fromValues(0, -5, -30),
     };
     this.init();
   }
@@ -232,10 +231,10 @@ export class LitematicEngine {
 
           const dist = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
           const zoomDelta = (dist - this.touchState.lastPinchDist) * this.speedScale * 0.02;
-          const forward = glMatrix.vec3.fromValues(0, 0, zoomDelta);
-          glMatrix.vec3.rotateX(forward, forward, [0, 0, 0], -this.camera.pitch);
-          glMatrix.vec3.rotateY(forward, forward, [0, 0, 0], -this.camera.yaw);
-          glMatrix.vec3.add(this.camera.pos, this.camera.pos, forward);
+          const forward = vec3.fromValues(0, 0, zoomDelta);
+          vec3.rotateX(forward, forward, [0, 0, 0], -this.camera.pitch);
+          vec3.rotateY(forward, forward, [0, 0, 0], -this.camera.yaw);
+          vec3.add(this.camera.pos, this.camera.pos, forward);
 
           this.touchState.lastPos = [cx, cy];
           this.touchState.lastPinchDist = dist;
@@ -249,7 +248,7 @@ export class LitematicEngine {
       'touchend',
       () => {
         if (this.touchState.mode === 'joystick') {
-          glMatrix.vec3.set(this.joystickVector, 0, 0, 0);
+          vec3.set(this.joystickVector, 0, 0, 0);
         }
         this.touchState.mode = 'none';
       },
@@ -294,7 +293,6 @@ export class LitematicEngine {
   }
 
   private pan(offset: [number, number]): void {
-    const { vec3 } = glMatrix;
     const move = vec3.fromValues(offset[0] / 500, -offset[1] / 500, 0);
     vec3.rotateX(move, move, [0, 0, 0], -this.camera.pitch);
     vec3.rotateY(move, move, [0, 0, 0], -this.camera.yaw);
@@ -364,15 +362,22 @@ export class LitematicEngine {
       geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
 
       const transparent = material.alphaMode === 'BLEND';
-      const surface = new THREE.MeshStandardMaterial({
+      const options = {
         map,
         vertexColors: true,
         transparent,
         depthWrite: !transparent,
         alphaTest: material.alphaMode === 'MASK' ? (material.alphaCutoff ?? 0.5) : 0,
-        side: material.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
-      });
-      layer.add(new THREE.Mesh(geometry, surface));
+      };
+      // Equal depth sorts by mesh id. Keep the two passes adjacent
+      // without invalidating the material twice on every frame.
+      const sides =
+        transparent && material.doubleSided
+          ? [THREE.BackSide, THREE.FrontSide]
+          : [material.doubleSided ? THREE.DoubleSide : THREE.FrontSide];
+      for (const side of sides) {
+        layer.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...options, side })));
+      }
     }
     this.layers.set(y, layer);
     this.scene.add(layer);
@@ -392,7 +397,7 @@ export class LitematicEngine {
       new THREE.Euler(-this.camera.pitch, -this.camera.yaw, 0, 'YXZ'),
     );
     center.add(back);
-    glMatrix.vec3.set(this.camera.pos, -center.x, -center.y, -center.z);
+    vec3.set(this.camera.pos, -center.x, -center.y, -center.z);
     this.grid = new THREE.GridHelper(Math.ceil(extent), Math.ceil(extent), 0x555555, 0x333333);
     this.grid.position.set((min[0]! + max[0]!) / 2, min[1]! - 0.51, (min[2]! + max[2]!) / 2);
     this.scene.add(this.grid);
@@ -441,7 +446,6 @@ export class LitematicEngine {
   }
 
   move3d(direction: vec3, relativeVertical = false): void {
-    const { vec3 } = glMatrix;
     const offset = vec3.fromValues(-direction[0], direction[1], direction[2]);
 
     if (relativeVertical) {
@@ -456,8 +460,9 @@ export class LitematicEngine {
 
   private startMovementTick(): void {
     this.tick = window.setInterval(() => {
-      if (this.isPaused) return;
-      const direction = glMatrix.vec3.create();
+      const jv = this.joystickVector;
+      if (this.isPaused || (!this.pressedKeys.size && jv[0] === 0 && jv[2] === 0)) return;
+      const direction = vec3.create();
       const s = this.speedScale;
 
       const keyMap: Record<string, [number, number, number]> = {
@@ -471,16 +476,15 @@ export class LitematicEngine {
 
       this.pressedKeys.forEach((k) => {
         const move = keyMap[k];
-        if (move) glMatrix.vec3.add(direction, direction, move);
+        if (move) vec3.add(direction, direction, move);
       });
 
-      const jv = this.joystickVector;
       if (jv[0] !== 0 || jv[2] !== 0) {
         const js = 0.3 * s;
-        glMatrix.vec3.add(direction, direction, [jv[0] * js, 0, jv[2] * js]);
+        vec3.add(direction, direction, [jv[0] * js, 0, jv[2] * js]);
       }
 
-      if (glMatrix.vec3.length(direction) > 0) {
+      if (vec3.length(direction) > 0) {
         this.move3d(direction, false);
       }
     }, 1000 / 60);
