@@ -1,6 +1,61 @@
 import { test, expect } from '@playwright/test';
 import type { ArchiveItem } from '../src/lib/types';
 
+test('legacy favorites keep shared and missing names and migrate only unique names', async ({ page, request }) => {
+  const catalog = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];
+  const items = catalog.slice(0, 4);
+  items[0]!.id = items[1]!.id = 'shared';
+  items[1]!.category = 'other';
+  items[2]!.id = 'unique';
+  await page.route('**/database.*.json', (route) => route.fulfill({ json: items }));
+  await page.addInitScript(() => localStorage.setItem('openst_favs', JSON.stringify(['shared', 'unique', 'missing'])));
+  await page.goto('/archive');
+  const save = page.getByRole('button', { name: '收藏', exact: true });
+  await expect(page.getByRole('button', { name: /^查看 / })).toHaveCount(4);
+  await save.last().click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('openst_favs')!))).toEqual([
+    'shared',
+    items[2]!.sub_id,
+    'missing',
+    items[3]!.sub_id,
+  ]);
+  await page.getByRole('button', { name: '我的收藏 (4)' }).click();
+  await expect(page.getByRole('button', { name: '取消收藏' })).toHaveCount(4);
+  await page.getByRole('button', { name: '取消收藏' }).first().click();
+  await expect(page.getByRole('button', { name: /^查看 / })).toHaveCount(2);
+});
+
+test('catalog retry clears the error, can fail again and recovers without navigation', async ({ page }) => {
+  let attempts = 0;
+  let documents = 0;
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) documents++;
+  });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/database.*.json', async (route) => {
+    attempts++;
+    if (attempts === 2) await pending;
+    if (attempts <= 2) await route.fulfill({ status: 503, json: {} });
+    else await route.continue();
+  });
+  await page.goto('/archive');
+  const retry = page.getByRole('button', { name: '重试' });
+  await retry.click();
+  await expect.poll(() => attempts).toBe(2);
+  await expect(retry).toBeHidden();
+  release();
+  await expect(retry).toBeVisible();
+  expect(documents).toBe(1);
+  await retry.click();
+  await expect.poll(() => attempts).toBe(3);
+  await page.getByRole('button', { name: '下一页' }).click();
+  await expect(page.getByRole('spinbutton', { name: '跳转页码' })).toHaveValue('2');
+  expect(documents).toBe(1);
+});
+
 test('opening a deep link reuses the catalog preload', async ({ page, request }) => {
   const catalog = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];
   const item = catalog[0]!;
