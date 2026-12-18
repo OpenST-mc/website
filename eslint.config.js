@@ -108,7 +108,6 @@ export default tseslint.config(
       'vendor/',
       'dist/',
       'node_modules/',
-      'css/*Output.css',
       '**/*.min.js',
       '**/resource/assets.js',
       'apps/extra/litematic-preview/resource/',
