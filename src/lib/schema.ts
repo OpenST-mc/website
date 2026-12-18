@@ -19,6 +19,8 @@ export function isArchiveItem(v: unknown): v is ArchiveItem {
     typeof o.preview === 'string' &&
     (o.display === undefined || typeof o.display === 'string') &&
     (o.thumb === undefined || typeof o.thumb === 'string') &&
+    (o.original === undefined || typeof o.original === 'string') &&
+    (o.responsive === undefined || typeof o.responsive === 'string') &&
     typeof o.filename === 'string' &&
     typeof o.sub_id === 'string'
   );
@@ -121,6 +123,10 @@ export function parseWorkerUpload(raw: unknown): WorkerUploadResponse | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   const out: WorkerUploadResponse = {};
+  if (o.success !== undefined) {
+    if (o.success !== true) return null;
+    out.success = true;
+  }
   if (o.downloadUrl !== undefined) {
     if (typeof o.downloadUrl !== 'string') return null;
     if (hasControlChars(o.downloadUrl)) return null;
