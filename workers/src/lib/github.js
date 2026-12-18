@@ -63,7 +63,8 @@ export async function resolveSession(token, ghRepo) {
     isAdmin: repoData?.permissions?.push === true,
   };
 
-  await writeSessionCache(tokenHash, payload);
+  // A failed permission lookup must be retried on the next request.
+  if (repoRes.ok) await writeSessionCache(tokenHash, payload);
   return payload;
 }
 

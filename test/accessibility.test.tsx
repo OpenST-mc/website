@@ -7,6 +7,7 @@ import PreviewPage from '../src/pages/litematic-preview/+Page';
 import { createRangeSliders } from '../src/pages/litematic-preview/main';
 import { SideBar } from '../src/components/SideBar';
 import { DetailModal } from '../src/components/DetailModal';
+import { ImageZoom } from '../src/components/ImageZoom';
 
 vi.mock('../src/hooks/useSession', () => ({
   useSession: () => ({
@@ -58,6 +59,19 @@ beforeEach(() => {
       this.dispatchEvent(new Event('close'));
     },
   });
+});
+
+it('owns the image preview scroll lock and restores it on unmount', () => {
+  const previousOverflow = document.body.style.overflow;
+  try {
+    document.body.style.overflow = 'scroll';
+    const { unmount } = render(<ImageZoom url="/preview.webp" name="Archive" onClose={() => {}} />);
+    expect(document.body.style.overflow).toBe('hidden');
+    unmount();
+    expect(document.body.style.overflow).toBe('scroll');
+  } finally {
+    document.body.style.overflow = previousOverflow;
+  }
 });
 
 afterEach(() => {

@@ -87,6 +87,7 @@ export default function Page() {
   useEffect(() => {
     const applyFromUrl = () => {
       const subId = parseSubIdFromSearch(window.location.search);
+      setZoomImage(null);
       setDetailTarget(subId ? { subId, fromLink: true } : null);
     };
     applyFromUrl();
@@ -140,6 +141,7 @@ export default function Page() {
   };
 
   const closeDetail = () => {
+    setZoomImage(null);
     setDetailTarget(null);
     window.history.pushState({}, '', window.location.pathname);
   };
@@ -158,12 +160,10 @@ export default function Page() {
 
   const handleImageZoom = (url: string, name: string) => {
     setZoomImage({ url, name });
-    document.body.style.overflow = 'hidden';
   };
 
   const closeZoom = () => {
     setZoomImage(null);
-    document.body.style.overflow = '';
   };
 
   return (

@@ -62,9 +62,8 @@ export async function handleExchangeToken({ request, url, config }) {
     isAdmin: repoData?.permissions?.push === true,
   };
 
-  // Prime the session cache so the callback's next lookup avoids
-  // GitHub.
-  await writeSessionCache(await sha256Hex(data.access_token), payload);
+  // Cache only verified permissions; retry upstream failures.
+  if (repoRes.ok) await writeSessionCache(await sha256Hex(data.access_token), payload);
 
   return new Response(JSON.stringify(payload), {
     headers: {

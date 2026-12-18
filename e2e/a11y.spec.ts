@@ -88,6 +88,43 @@ test('image preview keeps Escape and focus in the topmost native dialog', async 
   await expect(trigger).toBeFocused();
 });
 
+test('download acceleration toggles from its visible switch track', async ({ page }) => {
+  await page.goto('/archive');
+  await page
+    .getByRole('button', { name: /^查看 / })
+    .first()
+    .click();
+  const checkbox = page.getByRole('checkbox', { name: 'GitHub 下载加速' });
+  const track = checkbox.locator('..');
+  await expect(checkbox).toBeChecked();
+  await track.click();
+  await expect(checkbox).not.toBeChecked();
+  await track.click();
+  await expect(checkbox).toBeChecked();
+  await checkbox.focus();
+  await checkbox.press('Space');
+  await expect(checkbox).not.toBeChecked();
+});
+
+test('browser history closes the image preview together with its details', async ({ page }, info) => {
+  await page.goto('/archive');
+  const trigger = page.getByRole('button', { name: /^查看 / }).first();
+  await trigger.click();
+  await page.getByRole('button', { name: /^放大预览图/ }).click();
+  const zoom = page.getByRole('dialog', { name: /^图片预览/ });
+  await expect(zoom).toBeVisible();
+  await page.screenshot({ path: info.outputPath('zoom-before-history.png') });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/archive\/?$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.locator('body').evaluate((body) => body.style.overflow)).toBe('');
+  await expect(trigger).toBeFocused();
+  await page.screenshot({ path: info.outputPath('archive-after-history.png') });
+  await page.goForward();
+  await expect(page.locator('dialog.detail-modal-container')).toBeVisible();
+  await expect(zoom).toHaveCount(0);
+});
+
 for (const width of [320, 768, 1024, 1440]) {
   test(`submission controls fit a ${width}px viewport`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
