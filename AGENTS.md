@@ -43,6 +43,7 @@ pnpm run preview          # 预览 SSG 生产产物 dist/client（E2E 基座；V
 pnpm run worker:dev       # Wrangler 本地运行 workers/src
 pnpm run worker:check     # Wrangler 打包校验（dry-run，不部署）
 pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
+npm --prefix content ci && npm --prefix content run build # 在本地重建 archive 子模块的索引与派生图
 ```
 
 - `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:vendor` → `vite build`（Vike `prerender: true`，含 Tailwind Vite 编译产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
@@ -50,7 +51,9 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 - 运行 `pnpm run preview` 后打开终端打印的 Local URL；重新构建后须重启预览进程，以更新静态资源列表。
 - `pnpm run doctor`：React Doctor（`react-doctor`，钉版 devDependency）扫描 React 反模式/性能/安全/可维护性（advisory）。
 - `pnpm run worker:check` 只做 Wrangler dry-run 打包；`worker:deploy` 需 `CLOUDFLARE_API_TOKEN`（或 `wrangler login`），并先确认 `wrangler.jsonc` 的 `name` / `compatibility_date` 与现有 Worker 一致，保留 `BOT_TOKEN` / `WORKER_PROXY_SECRET` 等 vars/secrets。
-- Worker 部署也可手动触发 `.github/workflows/deploy-worker.yml`（需仓库 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）。
+- `.github/workflows/deploy-worker.yml` 使用 Linvin 配置的仓库 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`；默认 `dry_run` 只打包并在 `main` 验证凭据，正式部署仅限 `main`。
+- 先单独将兼容现有站点的 Worker、共享密钥代码和部署工作流合入 `main`；从 `main` 勾选 `dry_run` 运行 `deploy-worker.yml` 验证凭据，再取消勾选运行并部署，成功后合并站点更新。
+- 新站点上线且旧上传令牌的 10 分钟有效期结束后，可仅改代码移除 `workers/src/lib/legacy.js` 及其调用，无需更改平台设置。
 - CI（GitHub Actions）：`.github/workflows/ci.yml`（`quality`：`check:types`/`format:check`/`lint`/`check:emoji`/`worker:check`/`test`/`check:paths`；`build-and-e2e`：`pnpm run build` + `pnpm run test:e2e`；均 `pnpm install --frozen-lockfile`）与 `.github/workflows/react-doctor.yml`（PR 增量扫描 + 评论，advisory）。
 - 依赖安装：`pnpm install`（CI 用 `--frozen-lockfile`）。Vercel 不覆盖 `installCommand`，按 `pnpm-lock.yaml`（lockfileVersion 9.0）自动选择受支持的 pnpm 安装；子模块更新在 `vercel.json` `buildCommand` 内执行。
 
@@ -61,7 +64,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 - **子模块接入**：website 以 `git submodule add … content` 挂载于 `content/`，站点直接静态服务 `/content/<category>/<稿件文件夹>/…`（immutable 缓存）。
 - **自动同步**：`.github/workflows/sync-archive.yml` 接收 dispatch → `submodule update --remote` → `data/build.ts` 校验 archive 索引 → 提交子模块指针触发 Vercel 部署（数据库、sitemap.xml、robots.txt 均在部署构建期生成，不入库）。`main.yml` 仅保留手动校验入口。
 - **数据库 category 字段**：值为稿件的相对父路径（单段到三段，如 `其他杂物/整流器/堆分整流器`），前端直链、api/download.js 与 Worker 定位逻辑均按 `[category, 文件夹 id, filename]` 拼接，层级数无关。站点 `ArchiveItem.id` 为文件夹名，`sub_id` 为 archive CI 稳定 id（深链/分享沿用 `sub-*`）。
-- **预览图**：archive CI 产出 `preview.webp`（≤1000px，详情/OG 用）与 `thumb.webp`（≤480px，卡片用）；website `data/build.ts` 只做索引映射（`display` 复用 `preview`），不再向子模块写派生图。`check:build` 断言全部条目的 thumb 已产出。
+- **预览图**：archive CI 保留 `preview.webp`、`thumb.webp` 兼容路径，并生成有界的 AVIF/WebP 详情图和缩略图；放大图使用 `original`。website `data/build.ts` 只做索引映射，不向子模块写派生图。`check:build` 逐条校验响应式索引引用的全部图片。
 
 ## 本地开发与生产一致性
 
@@ -103,14 +106,14 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name）
 
 - CSP 严格模式（`script-src 'self' https://va.vercel-scripts.com`，**不含** `'unsafe-eval'`），所有页面禁内联 `<script>`/事件属性；`check:build` 断言 CSP。
 - 认证：Auth.js（`@auth/core`）GitHub OAuth，JWT 会话 Cookie 为 HttpOnly；前端 `useSession` 只读非敏感资料，不缓存令牌。
-- 管理员特权：Vercel `api/admin/*`、`api/submit-issue` 在 Edge 侧解析 Auth.js 会话（`src/lib/edge-session.ts`），以服务签名（`src/lib/proxy-sign.ts`）转发 CF Worker（ADR-005 方案 B）；Worker 侧 `/api/check-admin` 仍在 WAF 白名单内。
+- 管理员特权：Vercel `api/admin/*`、`api/submit-issue` 在 Edge 侧解析 Auth.js 会话（`src/lib/edge-session.ts`），以绑定用途、方法和路径的服务签名（`src/lib/proxy-sign.ts`）转发 CF Worker（ADR-005 方案 B）。编辑状态从 `POST /api/admin/update-info` 的 `edit-state` 模式读取；保存按修订号提交变更字段，过期返回 409。
 
 ## 后端
 
 - CF Workers：`https://api.openstmc.com`，源码 `workers/src/index.js`（Wrangler 打包，env 注入密钥）。
 - Worker env/secrets：`BOT_TOKEN`、`CHAT_ID`、`CLIENT_ID`、`CLIENT_SECRET`、`WORKER_PROXY_SECRET`；`GH_REPO` / `ARCHIVE_REPO` / `BLACKLIST_ASNS` 有默认值。密钥必须用 Secret 类型，明文 Text 变量会在 `wrangler deploy` 的远端配置 diff 中回显。
-- `GH_REPO`（权限校验/会话）与 `ARCHIVE_REPO`（稿件内容增删改）分离；管理员端点经 archive `data/index.json` 定位真实路径（兼容稳定 sub-id 与文件夹名，10 分钟 Cache API 缓存）。
-- 上传：浏览器经同源 `api/upload-token`（校验 Auth.js 会话）取短时 HMAC 上传令牌后直连 Worker `/api/archive-upload`（Telegram 中继，≤50MB；Worker 强制校验令牌，匿名请求一律 401）；wiki 提交建 issue 于 `OpenST-mc/Submissions`。
+- `GH_REPO`（权限校验/会话）与 `ARCHIVE_REPO`（稿件内容增删改）分离；Vercel 和 Worker 使用同一权限仓库。管理员端点用当前提交的 `data/release.json`（回退 `data/index.json`）定位稿件，兼容稳定 sub-id 与文件夹名，并以单个条件提交写入。
+- 上传：浏览器经同源 `api/upload-token` 取投稿令牌，或经同源 `api/admin/upload-grant` 取管理员文件授权，然后直连 Worker；两种密钥由现有 `WORKER_PROXY_SECRET` 经 HKDF 分别派生。投稿总量上限 50MB；超过 20MB 的 ZIP 由审核群下载。Wiki 提交校验身份后中继并建 issue 于 `OpenST-mc/Submissions`。
 - 会话：Worker 提供 exchange-token / resolveSession（两级缓存，10 分钟）；站点前端会话统一走 Auth.js `/api/auth/session`，不再使用 localStorage 缓存。
 - `/dl/*` Telegram 文件代理；share/download 依赖 Upstash Redis env。
 
@@ -120,8 +123,8 @@ api.openstmc.com 采用「端点白名单 + Managed Challenge」，新增 API �
 否则 fetch 得到 403 且无 CORS 头。现役端点：`/api/session`、`/api/logout`、`/api/check-admin`、
 `/api/exchange-token`、`/api/submit-issue`、`/api/archive-upload`、`/api/admin/*`（update-info /
 update-preview / replace-litematic / delete-archive）、`/api/wiki/submit-archive`、`/dl/*`、`/health`。
-Vercel 侧同源端点 `/api/auth/*`、`/api/admin/*`、`/api/submit-issue`、`/api/upload-token` 走服务签名/令牌（ADR-005 方案 B），
-不经浏览器直连 Worker，无需额外 WAF 白名单。
+Vercel 侧同源端点无需额外 WAF 白名单。浏览器直传使用既有 `/api/archive-upload`、
+`/api/admin/update-preview`、`/api/admin/replace-litematic`；这些路径须允许 `OPTIONS` 预检。
 
 ## 数据流水线
 
