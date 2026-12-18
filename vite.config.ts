@@ -396,6 +396,10 @@ export default defineConfig({
     sortImports: true,
     sortTailwindcss: true,
   },
+  test: {
+    environment: 'jsdom',
+    include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+  },
   plugins: lazyPlugins(() => [publicRoutes(), preactClient(), react(), tailwindcss(), vike()]),
   define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
