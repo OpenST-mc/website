@@ -240,34 +240,36 @@ export function DetailModal({
                 </button>
               ) : null}
 
-              <div
+              <label
+                htmlFor={proxyId}
                 className={
                   'flex items-center justify-between px-4 py-3 bg-white/5 rounded-2xl border ' +
-                  'border-white/5 hover:border-white/10 transition-colors'
+                  'border-white/5 hover:border-white/10 transition-colors cursor-pointer'
                 }
               >
-                <div className="flex items-center gap-3 text-left">
-                  <div className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-brand">
+                <span className="flex items-center gap-3 text-left">
+                  <span className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-brand">
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M13 10V3L4 14H11V21L20 10H13Z" />
                     </svg>
-                  </div>
-                  <div className="flex flex-col">
-                    <label htmlFor={proxyId} className="text-xs font-bold text-gray-200">
+                  </span>
+                  <span className="flex flex-col">
+                    <span id={`${proxyId}-label`} className="text-xs font-bold text-gray-200">
                       GitHub 下载加速
-                    </label>
+                    </span>
                     <span className="text-[10px] text-gray-500 font-medium">如果下载速度慢请开启</span>
-                  </div>
-                </div>
-                <div className="relative inline-flex items-center cursor-pointer">
+                  </span>
+                </span>
+                <span className="relative inline-flex items-center cursor-pointer">
                   <input
                     id={proxyId}
+                    aria-labelledby={`${proxyId}-label`}
                     type="checkbox"
                     checked={useProxy}
                     onChange={(e) => onToggleProxy(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div
+                  <span
                     className={
                       'w-11 h-6 bg-white/10 rounded-full peer peer-checked:after:translate-x-full ' +
                       "peer-checked:after:border-white after:content-[''] after:absolute " +
@@ -276,8 +278,8 @@ export function DetailModal({
                       'peer-checked:after:bg-black'
                     }
                   />
-                </div>
-              </div>
+                </span>
+              </label>
 
               <div className="flex flex-col gap-2">
                 <a

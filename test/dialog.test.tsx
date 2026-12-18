@@ -55,4 +55,35 @@ describe('useDialog', () => {
     expect(document.activeElement).toBe(trigger);
     trigger.remove();
   });
+
+  it('keeps focus and Escape in the top layer when a covered layer is removed', () => {
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    const closeParent = vi.fn();
+    const closeChild = vi.fn();
+    const { rerender, unmount } = render(<Dialog key="parent" onClose={closeParent} />);
+    rerender(
+      <>
+        <Dialog key="parent" onClose={closeParent} />
+        <Dialog key="child" onClose={closeChild} />
+      </>,
+    );
+    const childControl = screen.getAllByText('第一个')[1]!;
+    expect(document.activeElement).toBe(childControl);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(closeParent).not.toHaveBeenCalled();
+    expect(closeChild).toHaveBeenCalledOnce();
+
+    rerender(
+      <>
+        {null}
+        <Dialog key="child" onClose={closeChild} />
+      </>,
+    );
+    expect(document.activeElement).toBe(childControl);
+    unmount();
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
 });

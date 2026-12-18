@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { useDialog } from '../hooks/useDialog';
 
 interface ImageZoomProps {
@@ -9,6 +10,13 @@ interface ImageZoomProps {
 /** Show an enlarged image with keyboard and focus management. */
 export function ImageZoom({ url, name, onClose }: ImageZoomProps) {
   const dialogRef = useDialog<HTMLDialogElement>(true, onClose);
+  useLayoutEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
 
   return (
     <dialog
