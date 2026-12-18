@@ -455,7 +455,14 @@ export default defineConfig({
       '**/database.json',
     ],
   },
-  plugins: lazyPlugins(() => [devPublicRewrites(), publicRewritesPreview(), preactClient(), react(), tailwindcss(), vike()]),
+  plugins: lazyPlugins(() => [
+    devPublicRewrites(),
+    publicRewritesPreview(),
+    preactClient(),
+    react(),
+    tailwindcss(),
+    vike(),
+  ]),
   define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({
