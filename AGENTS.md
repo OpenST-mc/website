@@ -48,6 +48,7 @@ npm --prefix content ci && npm --prefix content run build # 在本地重建 arch
 
 - `pnpm run build` 依次执行：`data/build.ts`（导入子模块 `content/data/index.json` + `_meta/index-by-id.json`，生成 `archive/data/database.json`）→ `build:sitemap` → `build:vendor` → `vite build`（Vike `prerender: true`，含 Tailwind Vite 编译产出 `dist/client`）→ `build:static`（拷贝静态资产进输出）→ `check:build`（路由/SEO/资产/CSP 断言）。
 - `pnpm run build:vendor`：从 node_modules 复制第三方 dist 到 `vendor/`、字体到 `webfonts/`，并以 esbuild 打包（含 `packages/js/insights-src.js` → insights.bundle.js）。产物不入库；`pnpm run dev` 的 `predev` 会先执行 `data/build.ts` 与 `build:vendor`。
+- 运行 `pnpm run preview` 后打开终端打印的 Local URL；重新构建后须重启预览进程，以更新静态资源列表。
 - `pnpm run doctor`：React Doctor（`react-doctor`，钉版 devDependency）扫描 React 反模式/性能/安全/可维护性（advisory）。
 - `pnpm run worker:check` 只做 Wrangler dry-run 打包；`worker:deploy` 需 `CLOUDFLARE_API_TOKEN`（或 `wrangler login`），并先确认 `wrangler.jsonc` 的 `name` / `compatibility_date` 与现有 Worker 一致，保留 `BOT_TOKEN` / `WORKER_PROXY_SECRET` 等 vars/secrets。
 - `.github/workflows/deploy-worker.yml` 使用 Linvin 配置的仓库 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`；默认 `dry_run` 只打包并在 `main` 验证凭据，正式部署仅限 `main`。
@@ -159,6 +160,7 @@ AI must NOT：发明新的路由/目录映射、引入 CDN 或 `public/`、另�
 ## Gotchas
 
 - `pnpm run preview` 即 SSG 生产产物 `dist/client`（E2E 基座）；页面为构建期预渲染 HTML。
+- `pnpm run build` 后重启 `pnpm run preview`；已运行的预览服务不会识别重新构建后新增的哈希资源文件名。
 - Tailwind 三入口以 `@source "../src"` 扫描；新增独立源码目录必须同步三入口，否则类名静默丢失。
 - 构建顺序即 `pnpm run build` 定义（含 `build:static` → `check:build`），不得调换或跳段发版。
 - `content/` 子模块缺失会导致 `data/build.ts`、`pnpm run dev`（predev）、E2E 与构建断言失败；CI 使用 recursive checkout。
