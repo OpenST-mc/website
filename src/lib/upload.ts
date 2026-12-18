@@ -17,12 +17,14 @@ function formatMB(bytes: number): string {
   return `${Number.isInteger(mb) ? mb : mb.toFixed(1)}MB`;
 }
 
+export function validateUploadSize(bytes: number, label: string, maxBytes = MAX_UPLOAD_BYTES): string | null {
+  return bytes > maxBytes ? `${label}超过 ${formatMB(maxBytes)} 限制（当前 ${formatMB(bytes)}）` : null;
+}
+
 /** 校验失败返回可读错误信息，通过返回 null。 */
 export function validateUploadFile(file: File, options: FileValidationOptions): string | null {
-  const maxBytes = options.maxBytes ?? MAX_UPLOAD_BYTES;
-  if (file.size > maxBytes) {
-    return `${options.label}超过 ${formatMB(maxBytes)} 限制（当前 ${formatMB(file.size)}）`;
-  }
+  const sizeError = validateUploadSize(file.size, options.label, options.maxBytes);
+  if (sizeError) return sizeError;
   const name = file.name.toLowerCase();
   if (!options.extensions.some((ext) => name.endsWith(ext))) {
     return `${options.label}格式不支持，仅接受 ${options.extensions.join(' / ')}`;

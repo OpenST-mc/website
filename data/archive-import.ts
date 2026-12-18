@@ -1,4 +1,5 @@
 // archive CI 产物 -> 站点 database.json 的纯映射与校验（无文件系统副作用）。
+import { ARCHIVE_IMAGES } from '../src/lib/archive-images.ts';
 
 export interface ArchiveIndexEntry {
   id: string;
@@ -9,6 +10,8 @@ export interface ArchiveIndexEntry {
   category: string;
   preview: string;
   thumb: string;
+  original?: string;
+  responsive?: string;
   filename: string;
   sha256?: string;
 }
@@ -40,6 +43,8 @@ export interface ArchiveItem {
   preview: string;
   display: string;
   thumb: string;
+  original?: string;
+  responsive?: string;
   filename: string;
   sub_id: string;
 }
@@ -98,6 +103,12 @@ export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
     if (o.filename && /[\\/\u0000-\u001f]/.test(o.filename)) fail(`${label} filename 非法: ${o.filename}`);
     if (!isContentPath(o.preview)) fail(`${label} preview 必须是 /content/ 下的路径: ${o.preview}`);
     if (!isContentPath(o.thumb)) fail(`${label} thumb 必须是 /content/ 下的路径: ${o.thumb}`);
+    for (const field of ['original', 'responsive'] as const) {
+      const value = o[field];
+      if (value !== undefined && (typeof value !== 'string' || !value || !isContentPath(value))) {
+        fail(`${label} ${field} 必须是 /content/ 下的路径: ${String(value)}`);
+      }
+    }
 
     return {
       id: o.id,
@@ -108,6 +119,8 @@ export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
       category: o.category,
       preview: o.preview,
       thumb: o.thumb,
+      ...(typeof o.original === 'string' ? { original: o.original } : {}),
+      ...(typeof o.responsive === 'string' ? { responsive: o.responsive } : {}),
       filename: o.filename,
       ...(typeof o.sha256 === 'string' ? { sha256: o.sha256 } : {}),
     };
@@ -139,20 +152,16 @@ export function parseMetaIndex(raw: unknown): Map<string, MetaIndexEntry> {
   return out;
 }
 
-/** 稳定 id -> 稿件文件夹；同时守住网站 id（文件夹名）全局唯一。 */
+/** 稳定 id -> 稿件文件夹；文件夹名可在不同分类中重复。 */
 export function buildFolderMap(records: FolderRecord[]): Map<string, FolderLocation> {
   const byId = new Map<string, FolderLocation>();
-  const byFolder = new Map<string, string>();
 
   for (const record of records) {
     if (!isSubId(record.id)) fail(`非法稳定 id: ${record.id}`);
     assertSafeCategory(record.category, `稿件文件夹 category (${record.id})`);
     assertSafeSegment(record.folder, `稿件文件夹 (${record.id})`);
     if (byId.has(record.id)) fail(`重复稳定 id: ${record.id}`);
-    const owner = byFolder.get(record.folder);
-    if (owner !== undefined) fail(`重复文件夹 id: ${record.folder}（${owner} 与 ${record.category}）`);
     byId.set(record.id, { category: record.category, folder: record.folder });
-    byFolder.set(record.folder, record.category);
   }
 
   return byId;
@@ -175,22 +184,28 @@ export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<stri
     );
   }
 
-  const seenFolders = new Set<string>();
   return index.map((entry) => {
     const location = folders.get(entry.id);
     if (!location) fail(`缺少文件夹映射: ${entry.id}`);
     if (location.category !== entry.category) {
       fail(`category 不一致: ${entry.id} index=${entry.category} meta=${location.category}`);
     }
-    if (seenFolders.has(location.folder)) fail(`重复文件夹 id: ${location.folder}`);
-    seenFolders.add(location.folder);
-
     const base = contentBase(location);
     if (entry.preview && !entry.preview.startsWith(`${base}/`)) {
       fail(`preview 路径与文件夹不一致: ${entry.id} -> ${entry.preview}`);
     }
     if (entry.thumb && !entry.thumb.startsWith(`${base}/`)) {
       fail(`thumb 路径与文件夹不一致: ${entry.id} -> ${entry.thumb}`);
+    }
+    if (entry.original && !entry.original.startsWith(`${base}/`)) {
+      fail(`original 路径与文件夹不一致: ${entry.id} -> ${entry.original}`);
+    }
+    if (
+      entry.responsive &&
+      (!entry.responsive.startsWith(`${base}/`) ||
+        !/^responsive-[0-9a-f]{16}$/.test(entry.responsive.slice(base.length + 1)))
+    ) {
+      fail(`responsive 路径与文件夹不一致: ${entry.id} -> ${entry.responsive}`);
     }
 
     return {
@@ -201,8 +216,10 @@ export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<stri
       description: entry.description,
       category: entry.category,
       preview: entry.preview,
-      display: entry.preview,
+      display: entry.responsive ? `${entry.responsive}/${ARCHIVE_IMAGES.detail.large}.webp` : entry.preview,
       thumb: entry.thumb,
+      ...(entry.original ? { original: entry.original } : {}),
+      ...(entry.responsive ? { responsive: entry.responsive } : {}),
       filename: entry.filename,
       sub_id: entry.id,
     };

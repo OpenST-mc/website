@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { proxyHeaders, signUploadToken as signDerivedUploadToken } from '../src/lib/proxy-sign.ts';
 import {
   signProxyRequest,
   verifyProxyRequest,
@@ -10,13 +11,34 @@ import {
   verifyUploadToken,
   uploadTokenPayload,
   UPLOAD_TOKEN_TTL_SEC,
-} from '../src/lib/proxy-sign.ts';
+} from './fixtures/main-site/src/lib/proxy-sign.ts';
 
 const SECRET = 'test-proxy-secret';
 const TS = '1700000000';
 const TS_MS = 1700000000_000;
 const GH = 'gho_dummy_token';
 const BODY = new TextEncoder().encode('{"folder":"abc","name":"x"}');
+
+it('binds new proxy signatures to the intended method and route and accepts derived upload signatures', async () => {
+  const { verifyWorkerProxy, verifyUploadToken: verifyWorkerUpload } = await import(
+    /* @vite-ignore */ `${process.cwd()}/workers/src/lib/crypto.js`
+  );
+  const env = { WORKER_PROXY_SECRET: SECRET };
+  const url = 'https://worker.test/api/admin/update-info';
+  const headers = await proxyHeaders(new Request(url, { method: 'POST' }), SECRET, BODY.buffer, GH);
+  const request = (target: string, method = 'POST') => new Request(target, { method, body: BODY, headers });
+  expect(await verifyWorkerProxy(request(url), env)).toEqual({ token: GH, legacy: false });
+  expect(await verifyWorkerProxy(request(url, 'PUT'), env)).toBeNull();
+  expect(await verifyWorkerProxy(request('https://worker.test/api/admin/delete-archive'), env)).toBeNull();
+  expect(await verifyWorkerProxy(request('https://worker.test/api/submit-issue'), env)).toBeNull();
+
+  const { token, exp } = await signDerivedUploadToken(SECRET, 'editor');
+  expect(token).not.toBe((await signUploadToken(SECRET, 'editor', (exp - 600) * 1000)).token);
+  const upload = new Request('https://worker.test/api/archive-upload', {
+    headers: { 'x-openst-upload-token': token, 'x-openst-upload-user': 'editor' },
+  });
+  expect(await verifyWorkerUpload(upload, env)).toEqual({ login: 'editor' });
+});
 
 // Mirrors workers/src/lib/crypto.js helper; proves cross-impl parity.
 async function workerExpected(secret: string, ts: string, body: Uint8Array, ghToken: string): Promise<string> {
@@ -113,4 +135,13 @@ describe('upload token (投稿上传授权)', () => {
     const forged = await hmacHex(SECRET, uploadTokenPayload('9999999999', LOGIN));
     expect(await verifyUploadToken(SECRET, `9999999999.${forged}`, LOGIN, TS_MS)).toBe(false);
   });
+});
+
+it('requires an exact origin and JSON media type for a cookie-authenticated write', async () => {
+  const { validateWrite } = await import('../src/lib/proxy-sign.ts');
+  const req = (origin: string, type: string) =>
+    new Request('https://portal.test/api/submit-issue', { headers: { origin, 'content-type': type } });
+  expect(validateWrite(req('https://portal.test', 'application/json; charset=utf-8'), 'application/json')).toBeNull();
+  expect(validateWrite(req('https://other.test', 'application/json'), 'application/json')?.status).toBe(403);
+  expect(validateWrite(req('https://portal.test', 'text/plain'), 'application/json')?.status).toBe(415);
 });
