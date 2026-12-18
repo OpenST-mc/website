@@ -27,6 +27,9 @@ export async function handleExchangeToken({ request, url, config }) {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret, code }),
   });
+  if (!res.ok) {
+    return Response.json({ error: 'Token exchange unavailable' }, { status: 502, headers: getCORSHeaders(request) });
+  }
   const data = await res.json();
 
   if (!data.access_token) {
@@ -46,15 +49,17 @@ export async function handleExchangeToken({ request, url, config }) {
     }),
   ]);
 
-  const userData = await userRes.json();
-  const repoData = await repoRes.json();
+  if (!userRes.ok) {
+    return Response.json({ error: 'User verification failed' }, { status: 401, headers: getCORSHeaders(request) });
+  }
+  const [userData, repoData] = await Promise.all([userRes.json(), repoRes.ok ? repoRes.json() : Promise.resolve(null)]);
 
   const payload = {
     user: {
       login: userData.login,
       avatar_url: userData.avatar_url,
     },
-    isAdmin: repoData.permissions?.push === true,
+    isAdmin: repoData?.permissions?.push === true,
   };
 
   // Prime the session cache so the callback's next lookup avoids

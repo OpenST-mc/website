@@ -53,15 +53,14 @@ export async function resolveSession(token, ghRepo) {
   // Do not cache invalid tokens.
   if (!userRes.ok) return null;
 
-  const userData = await userRes.json();
-  const repoData = await repoRes.json();
+  const [userData, repoData] = await Promise.all([userRes.json(), repoRes.ok ? repoRes.json() : Promise.resolve(null)]);
 
   const payload = {
     user: {
       login: userData.login,
       avatar_url: userData.avatar_url,
     },
-    isAdmin: repoRes.ok && repoData.permissions?.push === true,
+    isAdmin: repoData?.permissions?.push === true,
   };
 
   await writeSessionCache(tokenHash, payload);

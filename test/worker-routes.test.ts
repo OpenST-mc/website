@@ -144,12 +144,12 @@ describe('worker routes', () => {
     expect(upstream).toHaveBeenCalledTimes(2);
   });
 
-  it('returns JSON and CORS when an asynchronous route fails parsing an upstream response', async () => {
+  it('returns a gateway error and CORS when the upstream metadata request fails', async () => {
     vi.stubGlobal('fetch', async () => new Response('Service unavailable', { status: 503 }));
     const res = await call('/dl/example', { headers: { origin: 'https://openstmc.com' } });
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(502);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://openstmc.com');
-    await expect(res.json()).resolves.toEqual({ error: 'Internal Server Error' });
+    await expect(res.json()).resolves.toEqual({ error: 'Telegram unavailable' });
   });
 
   it('returns the fallback text for unknown paths', async () => {

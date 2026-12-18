@@ -115,6 +115,9 @@ export async function handleDownload({ request, url, config }) {
   const customFileName = url.searchParams.get('fn');
 
   const tgRes = await fetch(`${config.tgApiBase}/getFile?file_id=${fileId}`);
+  if (!tgRes.ok) {
+    return Response.json({ error: 'Telegram unavailable' }, { status: 502, headers: getCORSHeaders(request) });
+  }
   const tgInfo = await tgRes.json();
 
   if (!tgInfo.ok) {
