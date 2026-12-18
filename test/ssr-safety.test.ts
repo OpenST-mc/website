@@ -2,7 +2,7 @@
 // SSR/水合安全门：在纯 Node（无 jsdom 全局）下渲染页面与组件。
 // 任何渲染期访问 window/document/localStorage/navigator
 // 都会在此抛 ReferenceError。
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { createElement, type ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
 import IndexPage from '../src/pages/index/+Page.tsx';

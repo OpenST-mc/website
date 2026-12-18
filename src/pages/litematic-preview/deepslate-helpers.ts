@@ -28,14 +28,14 @@ export function loadDeepslateResources(textureImage: HTMLImageElement): Deepslat
   Object.keys(assets.blockstates).forEach((id) => {
     const definition = assets.blockstates[id];
     if (definition === undefined) return;
-    blockDefinitions['minecraft:' + id] = deepslate.BlockDefinition.fromJson(id, definition);
+    blockDefinitions['minecraft:' + id] = deepslate.BlockDefinition.fromJson(definition);
   });
 
   const blockModels: Record<string, ReturnType<typeof deepslate.BlockModel.fromJson>> = {};
   Object.keys(assets.models).forEach((id) => {
     const model = assets.models[id];
     if (model === undefined) return;
-    blockModels['minecraft:' + id] = deepslate.BlockModel.fromJson(id, model);
+    blockModels['minecraft:' + id] = deepslate.BlockModel.fromJson(model);
   });
   Object.values(blockModels).forEach((m) => m.flatten({ getBlockModel: (id) => blockModels[id.toString()] ?? null }));
 

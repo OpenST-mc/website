@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { encode } from '@auth/core/jwt';
 import admin from '../api/admin/[...action].ts';
 import { editState, uploadAdminFile, updateInfo } from '../src/lib/api.ts';
@@ -96,7 +96,9 @@ beforeEach(async () => {
       gitBlob = Buffer.from(payload.content, 'base64');
       return Response.json({ sha: 'blob' });
     }
-    const body = JSON.parse(String(init?.body));
+    const rawBody = init?.body;
+    if (typeof rawBody !== 'string') throw new Error('Expected fetch body to be a string');
+    const body = JSON.parse(rawBody);
     if (url.endsWith('/git/trees')) {
       entries = body.tree;
       return Response.json({ sha: 'tree' });

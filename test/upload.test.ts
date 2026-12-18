@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { validateUploadFile, MAX_UPLOAD_BYTES, IMAGE_EXTENSIONS, ARCHIVE_EXTENSIONS } from '../src/lib/upload.ts';
 
 function fakeFile(name: string, size: number, type = ''): File {
