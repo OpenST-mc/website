@@ -20,8 +20,6 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { findEmojiViolations } from '../scripts/emoji-guard.ts';
 
 const rocket = String.fromCodePoint(0x1f680);

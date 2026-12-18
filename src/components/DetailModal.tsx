@@ -31,20 +31,20 @@ export function DetailModal({
   on3DPreview,
   onImageZoom,
 }: DetailModalProps) {
-  const [downloadCount, setDownloadCount] = useState<number | null>(null);
-  const [previewFailed, setPreviewFailed] = useState(false);
   const previewSrc = item.display || item.preview;
+  // 预览失败按图片源分键：换图后旧失败标记自动失效，无需在 effect 中清状态。
+  const [previewFailure, setPreviewFailure] = useState<{ src: string; failed: boolean }>(() => ({
+    src: previewSrc,
+    failed: false,
+  }));
+  const previewFailed = previewFailure.src === previewSrc ? previewFailure.failed : false;
   const titleId = useId();
   const dialogRef = useDialog<HTMLDivElement>(true, onClose, zoomOpen);
-
-  useEffect(() => {
-    setPreviewFailed(false);
-  }, [previewSrc]);
 
   const renderedDescription = useMemo(() => {
     if (!item.description) return '<p class="italic opacity-50 text-gray-600">作者没留下任何简介，一定是大佬吧！</p>';
     try {
-      return DOMPurify.sanitize(String(marked.parse(item.description, { breaks: true, gfm: true })));
+      return DOMPurify.sanitize(marked.parse(item.description, { async: false, breaks: true, gfm: true }));
     } catch {
       return '';
     }
@@ -52,9 +52,14 @@ export function DetailModal({
 
   const id = item.sub_id || item.id;
   const downloadHref = id ? `/api/download?id=${encodeURIComponent(id)}` : '#';
+  // 下载数按条目 id 分键：切条目时旧计数自动失效，迟到响应也不会串到新条目。
+  const [downloadState, setDownloadState] = useState<{ id: string | undefined; count: number | null }>(() => ({
+    id,
+    count: null,
+  }));
+  const downloadCount = downloadState.id === id ? downloadState.count : null;
 
   useEffect(() => {
-    setDownloadCount(null);
     if (!id) return;
     const controller = new AbortController();
     fetchJson<unknown>(`/api/stats?id=${encodeURIComponent(id)}`, {
@@ -64,7 +69,7 @@ export function DetailModal({
     })
       .then(({ data }) => {
         const count = parseDownloadStats(data);
-        if (count !== null) setDownloadCount(count);
+        if (count !== null) setDownloadState({ id, count });
       })
       .catch((error: unknown) => {
         // 统计失败不影响下载：取消静默，其余仅告警。
@@ -145,7 +150,7 @@ export function DetailModal({
                     e.currentTarget.click();
                   }
                 }}
-                onError={() => setPreviewFailed(true)}
+                onError={() => setPreviewFailure({ src: previewSrc, failed: true })}
                 className="w-full h-auto md:max-h-full object-contain rounded-xl shadow-2xl cursor-zoom-in"
               />
             ) : (

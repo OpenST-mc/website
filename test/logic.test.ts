@@ -1,5 +1,5 @@
 // Thin unit tests for src/lib/logic.ts + config.ts (Vitest).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import {
   getFilteredList,
   calculateDynamicTags,
