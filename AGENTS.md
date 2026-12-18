@@ -34,6 +34,7 @@ pnpm run doctor           # React Doctor 扫描（advisory）
 ## 本地开发与生产一致性
 
 - `vite.config.ts` 的 `devPublicRewrites` 镜像 `vercel.json` rewrites：本地访问 `/fonts/*`、`/images/*`、`/Traditional-Simplefild/*`、`/Extra-Function/*`（静态资源）行为与生产一致；页面路由（`/`、`/archive`、`/upload`、`/admin_tools`、`/health`、`/profile/april/december`、`/Extra-Function/*`）由 Vike 接管，不要用物理路径（如 `/apps/extra/`）判断线上表现。
+- 门户字体 JetBrains Mono 由 `@fontsource/jetbrains-mono` 提供（`css/input.css` 导入 latin 权重 CSS），Vite 打包为哈希资源；历史公开 URL `/fonts/JetBrainsMono-Bold.woff2` 由 dev 中间件与 `build:static` 从 Fontsource 读取/复制，仓库不保存字体二进制。
 - `preview` 服务 SSG 产物 `dist/client`，页面 HTML 均在构建期预渲染，不存在「预览 ≠ 生产形态」的差异。
 
 ## 目录结构
@@ -44,7 +45,7 @@ pnpm run doctor           # React Doctor 扫描（advisory）
 | `api/`                                   | Vercel Functions：share、download/stats；`auth/*`（Auth.js Edge）、`admin/*` 与 `submit-issue`（服务签名代理到 Worker） |
 | `apps/extra/litematic-preview/resource/` | WebGL 预览器运行时资源（经典脚本/贴图），构建期拷入输出；页面本体在 `src/pages/litematic-*`                             |
 | `packages/js/insights-src.js`            | 埋点打包源码（esbuild → `vendor/insights.bundle.js`）                                                                   |
-| `assets/`                                | fonts、images、s2t 简繁词典                                                                                             |
+| `assets/`                                | images、s2t 简繁词典                                                                                                    |
 | `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                         |
 | `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                |
 | `scripts/` `data/`                       | 构建/守卫/生成脚本（`check-paths.js`、`check-build.ts`、`build-static.ts`）                                             |

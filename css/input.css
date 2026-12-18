@@ -1,3 +1,7 @@
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-800.css';
 @import 'tailwindcss' source(none);
 
 /* 显式扫描范围：使用本产物的页面（首页/health）与 React 源码 */
@@ -52,12 +56,6 @@
 }
 
 @layer base {
-  @font-face {
-    font-family: 'JetBrains Mono';
-    src: url('/fonts/JetBrainsMono-Bold.woff2') format('woff2');
-    font-display: swap;
-  }
-
   /* 全局元素规则经 :has(.portal-page) 限定在首页/health 挂载期间，
      客户端路由离开后自动失效，避免字体/字重/背景泄漏到其它页面 */
   html:has(.portal-page) {
@@ -71,14 +69,14 @@
     background-color: var(--color-logic-bg);
     color: #a1a1aa;
     /* 解决中文字体变宋体的问题 */
-    font-family: 'JetBrains Mono', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'JetBrains Mono', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     min-height: 100vh;
     width: 100%;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
     scrollbar-gutter: stable;
-    font-weight: 900;
+    font-weight: 800;
     -webkit-font-smoothing: antialiased;
   }
 }
@@ -131,7 +129,7 @@
     right: 0;
     bottom: 0;
     color: rgba(255, 255, 255, 0.03);
-    font-weight: 900;
+    font-weight: 800;
     user-select: none;
     pointer-events: none;
     z-index: 0;
