@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const viewerResourceUrl = '/Extra-Function/litematic-preview/resource/';
@@ -14,14 +14,12 @@ export const viewerEngineFiles = [
 export const viewerVersionPattern = 'v-[a-f0-9]{16}';
 export const viewerCacheControl = 'public, max-age=31536000, immutable';
 
-export function viewerEngineVersion(root: string): string {
+export function viewerEngineVersion(root: string, options: { optional?: boolean } = {}): string {
   const hash = createHash('sha256');
   for (const file of viewerEngineFiles) {
-    hash.update(
-      createHash('sha256')
-        .update(readFileSync(path.join(root, viewerResourceDir, file)))
-        .digest(),
-    );
+    const filePath = path.join(root, viewerResourceDir, file);
+    if (options.optional && !existsSync(filePath)) continue;
+    hash.update(createHash('sha256').update(readFileSync(filePath)).digest());
   }
   return `v-${hash.digest('hex').slice(0, 16)}`;
 }
