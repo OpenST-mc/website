@@ -212,7 +212,7 @@ export default function Page() {
 
   const openEdit = (item: ArchiveCardItem) => {
     if (!item?.id) return;
-    window.location.href = `/admin_tools/admin_edit?folder=${encodeURIComponent(item.id.trim())}`;
+    window.location.href = `/admin_tools/admin_edit?id=${encodeURIComponent(item.sub_id)}`;
   };
 
   const open3DPreview = (item: ArchiveItem) => {
