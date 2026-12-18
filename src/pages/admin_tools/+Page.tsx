@@ -3,14 +3,18 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { DEFAULT_DESC, buildInfoJson, flattenTagConfig, sanitizeZipName } from '../../lib/packer';
 import { notify } from '../../lib/notify';
-import { PREVIEW_ACCEPT, validatePreviewFile, validateUploadFile } from '../../lib/upload';
+import { previewAccept, validatePreviewFile, validateUploadFile } from '../../lib/upload';
 import { MaterialIcon } from '../../components/MaterialIcon';
 import '../../../css/ArchiveInput.css';
 import './admin_tools.css';
 
-const PACKER_ARCHIVE_EXTENSIONS = ['.litematic'];
+const packerArchiveExtensions = ['.litematic'];
 
-// 管理员打包工具：生成投稿压缩包（zip 与 info.json 语义对齐旧实现）。
+// Preserve the administrator packer's ZIP and info.json output
+// format.
+/**
+ * Build administrator submission archives from editable form data.
+ */
 export default function Page() {
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [litematicFile, setLitematicFile] = useState<File | null>(null);
@@ -53,7 +57,7 @@ export default function Page() {
   const handleArchiveFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     if (file) {
-      const invalid = validateUploadFile(file, { extensions: PACKER_ARCHIVE_EXTENSIONS, label: '存档文件' });
+      const invalid = validateUploadFile(file, { extensions: packerArchiveExtensions, label: '存档文件' });
       if (invalid) {
         notify('error', invalid);
         e.target.value = '';
@@ -122,7 +126,12 @@ export default function Page() {
             <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Responsive Factory Mode</p>
           </div>
           {isProcessing ? (
-            <div className="flex items-center gap-2 text-[#40B5AD] bg-[#40B5AD]/10 px-4 py-2 rounded-full border border-[#40B5AD]/20">
+            <div
+              className={
+                'flex items-center gap-2 text-[#40B5AD] bg-[#40B5AD]/10 px-4 py-2 ' +
+                'rounded-full border border-[#40B5AD]/20'
+              }
+            >
               <MaterialIcon name="settings" className="animate-spin" />
               <span className="text-xs font-bold uppercase">Packing &amp; Downloading...</span>
             </div>
@@ -132,10 +141,20 @@ export default function Page() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12">
           <div className="space-y-6 order-1">
             <div className="grid grid-cols-2 gap-4">
-              <label className="border-2 border-dashed border-slate-700 p-4 rounded-2xl text-center cursor-pointer hover:border-[#40B5AD]/50 hover:bg-[#40B5AD]/5 transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]">
+              <label
+                className={
+                  'border-2 border-dashed border-slate-700 p-4 rounded-2xl text-center ' +
+                  'cursor-pointer hover:border-[#40B5AD]/50 hover:bg-[#40B5AD]/5 ' +
+                  'transition-all peer-focus-visible:outline peer-focus-visible:outline-2 ' +
+                  'peer-focus-visible:outline-[#40B5AD]'
+                }
+              >
                 <MaterialIcon name="image" />
                 <p
-                  className={`text-[10px] font-bold uppercase truncate px-2 ${previewFile ? 'text-[#40B5AD]' : 'text-slate-500'}`}
+                  className={
+                    'text-[10px] font-bold uppercase truncate px-2 ' +
+                    (previewFile ? 'text-[#40B5AD]' : 'text-slate-500')
+                  }
                 >
                   {previewFile ? previewFile.name : 'Image'}
                 </p>
@@ -144,13 +163,23 @@ export default function Page() {
                   ref={previewInputRef}
                   onChange={handlePreviewFile}
                   className="sr-only peer"
-                  accept={PREVIEW_ACCEPT}
+                  accept={previewAccept}
                 />
               </label>
-              <label className="border-2 border-dashed border-slate-700 p-4 rounded-2xl text-center cursor-pointer hover:border-[#40B5AD]/50 hover:bg-[#40B5AD]/5 transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]">
+              <label
+                className={
+                  'border-2 border-dashed border-slate-700 p-4 rounded-2xl text-center ' +
+                  'cursor-pointer hover:border-[#40B5AD]/50 hover:bg-[#40B5AD]/5 ' +
+                  'transition-all peer-focus-visible:outline peer-focus-visible:outline-2 ' +
+                  'peer-focus-visible:outline-[#40B5AD]'
+                }
+              >
                 <MaterialIcon name="inventory" />
                 <p
-                  className={`text-[10px] font-bold uppercase truncate px-2 ${litematicFile ? 'text-[#40B5AD]' : 'text-slate-500'}`}
+                  className={
+                    'text-[10px] font-bold uppercase truncate px-2 ' +
+                    (litematicFile ? 'text-[#40B5AD]' : 'text-slate-500')
+                  }
                 >
                   {litematicFile ? litematicFile.name : 'Schem'}
                 </p>
@@ -169,13 +198,19 @@ export default function Page() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="作品名称"
-                className="flex-1 bg-black/40 border border-white/10 p-3 rounded-xl text-white focus:border-[#40B5AD] outline-none text-sm"
+                className={
+                  'flex-1 bg-black/40 border border-white/10 p-3 rounded-xl text-white ' +
+                  'focus:border-[#40B5AD] outline-none text-sm'
+                }
               />
               <input
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="作者"
-                className="sm:w-1/3 bg-black/40 border border-white/10 p-3 rounded-xl text-white focus:border-[#40B5AD] outline-none text-sm"
+                className={
+                  'sm:w-1/3 bg-black/40 border border-white/10 p-3 rounded-xl text-white ' +
+                  'focus:border-[#40B5AD] outline-none text-sm'
+                }
               />
             </div>
 
@@ -184,7 +219,10 @@ export default function Page() {
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 placeholder="Markdown 简介..."
-                className="w-full bg-black/40 border border-white/10 p-4 rounded-xl text-white h-48 lg:h-64 resize-none outline-none focus:border-[#40B5AD] font-mono text-sm"
+                className={
+                  'w-full bg-black/40 border border-white/10 p-4 rounded-xl text-white h-48 ' +
+                  'lg:h-64 resize-none outline-none focus:border-[#40B5AD] font-mono text-sm'
+                }
               />
             </div>
 
@@ -198,11 +236,13 @@ export default function Page() {
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(tag)}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all uppercase tracking-tight ${
-                          tags.includes(tag)
+                        className={
+                          'px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all ' +
+                          'uppercase tracking-tight ' +
+                          (tags.includes(tag)
                             ? 'bg-[#40B5AD] text-slate-900 border-[#40B5AD]'
-                            : 'bg-white/5 text-slate-500 border-white/10'
-                        }`}
+                            : 'bg-white/5 text-slate-500 border-white/10')
+                        }
                       >
                         {tag}
                       </button>
@@ -216,7 +256,11 @@ export default function Page() {
               type="button"
               onClick={generateZip}
               disabled={!isReady || isProcessing}
-              className="w-full bg-[#40B5AD] hover:brightness-110 disabled:opacity-10 text-slate-900 font-black py-5 rounded-2xl transition-all shadow-xl shadow-[#40B5AD]/10 active:scale-95 text-sm uppercase tracking-widest"
+              className={
+                'w-full bg-[#40B5AD] hover:brightness-110 disabled:opacity-10 ' +
+                'text-slate-900 font-black py-5 rounded-2xl transition-all shadow-xl ' +
+                'shadow-[#40B5AD]/10 active:scale-95 text-sm uppercase tracking-widest'
+              }
             >
               {isProcessing ? 'Working...' : 'Pack & Download'}
             </button>
@@ -227,7 +271,12 @@ export default function Page() {
               <span className="w-2 h-2 rounded-full bg-[#40B5AD]" />
               Live Preview
             </p>
-            <div className="bg-white/[0.02] border border-white/5 p-6 rounded-3xl overflow-y-auto markdown-body min-h-[200px] max-h-[400px] lg:max-h-full lg:flex-grow">
+            <div
+              className={
+                'bg-white/[0.02] border border-white/5 p-6 rounded-3xl overflow-y-auto ' +
+                'markdown-body min-h-[200px] max-h-[400px] lg:max-h-full lg:flex-grow'
+              }
+            >
               {desc ? (
                 <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
               ) : (

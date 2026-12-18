@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// M2 静态页对等：health / credits / 404。
+// Preserve the health, credits and error page behavior.
 
 test('health page renders with its SEO title', async ({ page }) => {
   await page.goto('/health');
@@ -23,7 +23,7 @@ test('health page keeps a CDN response without readable HTTP status unverified',
     route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { region: 'TEST' } }),
   );
   await page.route('https://cdn.openstmc.com/**/README.md', (route) =>
-    // Playwright supplies a permissive CORS header if the mock omits it.
+    // Playwright adds permissive CORS headers when omitted.
     route.fulfill({ status: 503, headers: { 'access-control-allow-origin': 'https://openstmc.com' } }),
   );
   await page.goto('/health');

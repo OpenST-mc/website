@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { archivePreviewUrl, toInfoPatch } from '../src/lib/archive-info.ts';
-import { PREVIEW_EXTENSIONS } from '../src/lib/upload.ts';
+import { previewExtensions } from '../src/lib/upload.ts';
 
 describe('toInfoPatch', () => {
   it('emits only the fields maintained by editors', () => {
@@ -17,7 +17,8 @@ describe('toInfoPatch', () => {
       tags: ['合成站', '1.20+'],
       description: '## 说明',
     });
-    // 回归：不得再提交 id / folder / preview / filename / submitDate 等派生字段。
+    // Never submit derived IDs, folders, previews, filenames or
+    // dates.
     expect(Object.keys(patch).sort()).toEqual(['author', 'description', 'name', 'tags']);
   });
 
@@ -26,9 +27,9 @@ describe('toInfoPatch', () => {
   });
 });
 
-describe('PREVIEW_EXTENSIONS', () => {
+describe('previewExtensions', () => {
   it('matches the archive CI image source whitelist', () => {
-    expect(PREVIEW_EXTENSIONS).toEqual(['.png', '.jpg', '.jpeg', '.webp']);
+    expect(previewExtensions).toEqual(['.png', '.jpg', '.jpeg', '.webp']);
   });
 });
 

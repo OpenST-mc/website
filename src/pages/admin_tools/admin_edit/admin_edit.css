@@ -1,5 +1,7 @@
-/* Admin Editor 自定义样式（对齐旧 apps/admin/admin_edit.html）。
-   选择器限定在 .admin-edit-body 根节点内（滚动条规则经 :has 限定），避免客户端路由后泄漏。 */
+/*
+ * Scope legacy editor styles to .admin-edit-body, including
+ * scrollbars via :has, so client navigation cannot leak styles.
+ */
 .admin-edit-body {
   --brand: #40b5ad;
   background: #0a0a0a;

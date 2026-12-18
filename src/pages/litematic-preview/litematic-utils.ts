@@ -1,7 +1,8 @@
-// litematic NBT → 结构数据
-// （自 apps/extra/litematic-preview/src/litematic-utils.js 迁移）。
+// Decode litematic NBT into structure data,
+// preserving the legacy preview module's behavior.
 import type { Litematic, LitematicRegion, NbtCompound, NbtTag, RawLitematicNbt } from './types';
 
+/** Receive decoded non-air blocks in world coordinates. */
 export type BlockVisitor = (x: number, y: number, z: number, blockID: number) => void;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -18,6 +19,7 @@ function asNumber(tag: NbtTag | undefined): number {
   return tag.value;
 }
 
+/** Normalize decoded NBT into the preview's litematic model. */
 export function readLitematicFromNBTData(nbtdata: RawLitematicNbt): Litematic {
   const litematic: Litematic = { regions: [] };
 
@@ -51,7 +53,7 @@ export function readLitematicFromNBTData(nbtdata: RawLitematicNbt): Litematic {
       position: [0, 0, 0],
     };
 
-    // 解析子投影的世界坐标偏移量
+    // Apply each subregion's offset in world coordinates.
     if (region['Position']) {
       const position = asCompound(region['Position']);
       litematicRegion.position = [asNumber(position['x']), asNumber(position['y']), asNumber(position['z'])];
@@ -63,7 +65,8 @@ export function readLitematicFromNBTData(nbtdata: RawLitematicNbt): Litematic {
   return litematic;
 }
 
-// 按需解码：从 packed bit 数据中解码指定 Y 范围，回调仅对非空气方块触发
+// Decode only the requested Y range and visit non-air blocks only.
+/** Decode the selected Y range and visit its non-air blocks. */
 export function iterateRegionBlocks(region: LitematicRegion, yMin: number, yMax: number, callback: BlockVisitor): void {
   const packedData = region.packedData;
   const nbits = region.nbits;
@@ -122,6 +125,9 @@ export function iterateRegionBlocks(region: LitematicRegion, yMin: number, yMax:
 
 // Hacky function needed to convert NBT to pure JSON
 // use at your own risk
+/**
+ * Remove NBT wrappers while retaining compound and list structure.
+ */
 export function stripNBTTyping(nbtData: unknown): unknown {
   if (isRecord(nbtData) && 'type' in nbtData) {
     switch (nbtData['type']) {
@@ -158,6 +164,7 @@ export function stripNBTTyping(nbtData: unknown): unknown {
   return nbtData;
 }
 
+/** Count non-air materials across all litematic regions. */
 export function getMaterialList(litematic: Litematic): Record<string, number> {
   const blockCounts: Record<string, number> = {};
 

@@ -1,6 +1,7 @@
-// archive CI 产物 -> 站点 database.json 的纯映射与校验（无文件系统副作用）。
-import { ARCHIVE_IMAGES } from '../src/lib/archive-images.ts';
+// Map and validate archive CI output without filesystem side effects.
+import { archiveImages } from '../src/lib/archive-images.ts';
 
+/** Archive CI metadata accepted by the site importer. */
 export interface ArchiveIndexEntry {
   id: string;
   name: string;
@@ -16,15 +17,18 @@ export interface ArchiveIndexEntry {
   sha256?: string;
 }
 
+/** Category and folder location of an archive submission. */
 export interface FolderLocation {
   category: string;
   folder: string;
 }
 
+/** Stable submission ID associated with a filesystem location. */
 export interface FolderRecord extends FolderLocation {
   id: string;
 }
 
+/** Worker lookup metadata for locating a stable submission ID. */
 export interface MetaIndexEntry {
   name: string;
   category: string;
@@ -32,7 +36,9 @@ export interface MetaIndexEntry {
   sha256?: string;
 }
 
-/** 站点 ArchiveItem（字段顺序与 archive/data/database.json 现有契约一致）。 */
+/**
+ * Site database entry with the established database.json field order.
+ */
 export interface ArchiveItem {
   id: string;
   name: string;
@@ -49,8 +55,11 @@ export interface ArchiveItem {
   sub_id: string;
 }
 
-/** archive CI/CD 生成的稳定 sub-id 规范（与 api/share.js 一致）。 */
-export const SUB_ID_RE = /^sub-\d+(-\d+)?$/;
+/**
+ * Stable sub-ID format emitted by archive CI/CD and accepted by
+ * share.js.
+ */
+export const subIdRe = /^sub-\d+(-\d+)?$/;
 
 function fail(message: string): never {
   throw new Error(message);
@@ -64,7 +73,8 @@ function isContentPath(value: string): boolean {
   return value === '' || (value.startsWith('/content/') && !value.includes('..') && !value.includes('\\'));
 }
 
-// 路径段禁用字符：斜杠、反斜杠与控制字符。
+// Reject slashes, backslashes and control characters in path
+// segments.
 function hasUnsafeSegmentChar(segment: string): boolean {
   for (let i = 0; i < segment.length; i += 1) {
     const code = segment.charCodeAt(i);
@@ -84,11 +94,14 @@ function assertSafeCategory(category: string, label: string): void {
   for (const segment of category.split('/')) assertSafeSegment(segment, label);
 }
 
+/**
+ * Recognize stable archive IDs, including historical two-part IDs.
+ */
 export function isSubId(value: unknown): value is string {
-  return typeof value === 'string' && SUB_ID_RE.test(value);
+  return typeof value === 'string' && subIdRe.test(value);
 }
 
-/** 校验 content/data/index.json；结构漂移直接构建失败，不静默降级。 */
+/** Validate the archive index; fail builds on schema drift. */
 export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
   if (!Array.isArray(raw)) fail('content/data/index.json 不是数组');
 
@@ -115,7 +128,8 @@ export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
     for (const field of ['original', 'responsive'] as const) {
       const value = o[field];
       if (value !== undefined && (typeof value !== 'string' || !value || !isContentPath(value))) {
-        fail(`${label} ${field} 必须是 /content/ 下的路径: ${String(value)}`);
+        const invalidPath = typeof value === 'string' ? value : JSON.stringify(value);
+        fail(`${label} ${field} 必须是 /content/ 下的路径: ${invalidPath}`);
       }
     }
 
@@ -136,7 +150,9 @@ export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
   });
 }
 
-/** 校验 content/_meta/index-by-id.json（Worker 定位表）。 */
+/**
+ * Validate the Worker lookup table at content/_meta/index-by-id.json.
+ */
 export function parseMetaIndex(raw: unknown): Map<string, MetaIndexEntry> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     fail('content/_meta/index-by-id.json 不是对象');
@@ -161,7 +177,10 @@ export function parseMetaIndex(raw: unknown): Map<string, MetaIndexEntry> {
   return out;
 }
 
-/** 稳定 id -> 稿件文件夹；文件夹名可在不同分类中重复。 */
+/**
+ * Map stable IDs to folders; allow duplicate folder names across
+ * categories.
+ */
 export function buildFolderMap(records: FolderRecord[]): Map<string, FolderLocation> {
   const byId = new Map<string, FolderLocation>();
 
@@ -181,8 +200,9 @@ function contentBase(location: FolderLocation): string {
 }
 
 /**
- * 合并 archive 索引与文件夹映射，生成站点数据库。
- * id=文件夹名（供下载/编辑/收藏），sub_id=archive CI 稳定 id（供深链/分享）。
+ * Merge the archive index with folder records for the site database.
+ * Folder IDs serve downloads, editing and favorites; stable sub-IDs
+ * serve deep links and sharing.
  */
 export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<string, FolderLocation>): ArchiveItem[] {
   if (folders.size > index.length) {
@@ -225,7 +245,7 @@ export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<stri
       description: entry.description,
       category: entry.category,
       preview: entry.preview,
-      display: entry.responsive ? `${entry.responsive}/${ARCHIVE_IMAGES.detail.large}.webp` : entry.preview,
+      display: entry.responsive ? `${entry.responsive}/${archiveImages.detail.large}.webp` : entry.preview,
       thumb: entry.thumb,
       ...(entry.original ? { original: entry.original } : {}),
       ...(entry.responsive ? { responsive: entry.responsive } : {}),
@@ -235,7 +255,9 @@ export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<stri
   });
 }
 
-/** 交叉校验 data/index.json 与 _meta/index-by-id.json。 */
+/**
+ * Cross-check the archive index against its stable-ID lookup table.
+ */
 export function verifyMetaIndex(index: ArchiveIndexEntry[], meta: Map<string, MetaIndexEntry>): void {
   if (meta.size !== index.length) {
     fail(`content/_meta/index-by-id.json 与 data/index.json 数量不一致: ${meta.size} vs ${index.length}`);

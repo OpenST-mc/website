@@ -1,6 +1,7 @@
 import { dismissNotice, getNotices, subscribeNotices } from './notify';
 import { noticeClasses, noticeKindStyles } from './notice-styles';
 
+/** Connect shared notices to imperative pages and return cleanup. */
 export function mountNotices(): void {
   const container = document.createElement('div');
   container.className = noticeClasses.container;

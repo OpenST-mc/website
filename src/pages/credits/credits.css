@@ -1,6 +1,7 @@
-/* Credits 页样式（对齐旧 apps/credits）。
-   全局元素规则经 :has(.credits-page) 限定在本页挂载期间，
-   客户端路由离开后自动失效，避免泄漏到其它页面。 */
+/*
+ * Scope credits styles to the mounted .credits-page so global rules
+ * stop applying after client navigation.
+ */
 
 .credits-page {
   --brand: #ffffff;

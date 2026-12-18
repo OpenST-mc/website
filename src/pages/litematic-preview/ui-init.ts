@@ -1,4 +1,4 @@
-// 预览页 UI 初始化与事件绑定（自 apps/extra/litematic-preview/src/ui-init.js 迁移）。
+// Preserve legacy preview initialization and DOM event bindings.
 import { getEngine, loadAndProcessFile } from './main';
 import { closeSettings, openSettings } from './settings';
 import { showLoading } from './loading';
@@ -6,11 +6,11 @@ import { notify } from '../../lib/notify';
 
 // #https://...
 function handleHashRoute(): void {
-  const hash = window.location.hash.substring(1); // 去掉开头的 #
+  const hash = window.location.hash.substring(1); // Remove the hash prefix before decoding the source URL.
   if (hash && hash.startsWith('http')) {
     console.log(`发现哈希路由: ${hash}`);
 
-    // 同步显示到输入框（视觉反馈）
+    // Mirror the URL in the input so users can see the active source.
     const urlInput = document.getElementById('remote-url-input') as HTMLInputElement | null;
     if (urlInput) urlInput.value = hash;
 
@@ -18,12 +18,12 @@ function handleHashRoute(): void {
   }
 }
 
-// 文件上传统一入口 (适配 File 和 Blob)
+// Use one upload entry point for both File and Blob inputs.
 function handleFileSelection(file: Blob | Promise<Blob> | null): void {
   if (!file) return;
   showLoading();
 
-  // 隐藏主面板的动画
+  // Animate the main panel away while loading the preview.
   const main = document.getElementById('main-content');
   main?.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
 
@@ -93,11 +93,13 @@ function applyMirrorLayout(mirror: boolean): void {
   }
 }
 
-// 预览页初始化（资源与引擎就绪后调用），返回清理函数。
+// Initialize controls after resources are ready and return a cleanup
+// function.
+/** Bind preview interactions and return a cleanup function. */
 export function initPreviewUi(): () => void {
   const cleanups: Array<() => void> = [];
 
-  // 恢复镜像模式
+  // Restore the persisted mirror setting.
   const mirrorCb = document.getElementById('mirror-toggle') as HTMLInputElement | null;
   if (mirrorCb && mirrorCb.checked) {
     const engine = getEngine();
@@ -105,7 +107,8 @@ export function initPreviewUi(): () => void {
     applyMirrorLayout(true);
   }
 
-  // 绑定按钮事件（替代内联 onclick）
+  // Register handlers instead of relying on inline onclick
+  // attributes.
   const settingsButton = document.getElementById('settings-button');
   if (settingsButton) {
     const onClick = (e: Event) => {
@@ -172,11 +175,11 @@ export function initPreviewUi(): () => void {
     cleanups.push(() => mirrorCb.removeEventListener('change', onChange));
   }
 
-  // 监听地址栏手动修改
+  // React to manual hash changes in the address bar.
   window.addEventListener('hashchange', handleHashRoute);
   cleanups.push(() => window.removeEventListener('hashchange', handleHashRoute));
 
-  // 检查 ?viewerUse=URL 参数
+  // Allow the viewerUse query parameter to select the initial source.
   const params = new URLSearchParams(window.location.search);
   const viewerUse = params.get('viewerUse');
   if (viewerUse) {
@@ -190,7 +193,7 @@ export function initPreviewUi(): () => void {
     };
   }
 
-  // 执行哈希路由检查
+  // Apply the initial hash route after event registration.
   handleHashRoute();
 
   return () => {

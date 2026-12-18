@@ -1,4 +1,5 @@
-// 首页页面级 SEO / 样式 / 脚本（与旧 pages/home/index.html <head> 逐字一致）。
+// Preserve the home page's legacy SEO and head metadata.
+/** Provide the home page's canonical metadata and assets. */
 export default function HomeHead() {
   return (
     <>

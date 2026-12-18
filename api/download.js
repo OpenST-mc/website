@@ -1,8 +1,9 @@
-// 下载计数 + 302 跳转
-// GET /api/download?id=<sub_id 或稿件文件夹名>
-// 依赖 Upstash Redis
+// Count downloads before redirecting to the archive.
+// GET /api/download accepts a stable sub_id or submission folder
+// name.
+// Download counters use Upstash Redis.
 // （UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN）；
-// 未配置时仅跳转不计数
+// Missing Redis configuration must not prevent downloads.
 import { Redis } from '@upstash/redis';
 import crypto from 'node:crypto';
 
@@ -12,7 +13,7 @@ const PROXY_BASE = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/Op
 
 let redisClient = null;
 
-// 懒加载 Redis 客户端，环境变量缺失时返回 null
+// Create Redis lazily; return null when credentials are absent.
 function getRedis() {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -29,7 +30,7 @@ function badRequest(res, message) {
   res.end(JSON.stringify({ error: message }));
 }
 
-// 稿件 ID 禁用字符：斜杠、反斜杠与控制字符。
+// Reject slashes, backslashes and control characters in archive IDs.
 function hasUnsafeIdChar(id) {
   for (let i = 0; i < id.length; i += 1) {
     const code = id.charCodeAt(i);
@@ -38,7 +39,7 @@ function hasUnsafeIdChar(id) {
   return false;
 }
 
-// 稿件 ID 校验：仅允许安全字符，防止路径/键注入
+// Validate archive IDs to prevent path and Redis key injection.
 function sanitizeId(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= 200 && !hasUnsafeIdChar(id) ? id : null;
 }
@@ -55,14 +56,15 @@ export default async function handler(req, res) {
     return res.end(JSON.stringify({ error: 'Archive not found' }));
   }
 
-  // 新库结构: content/<分类>/<id>/<文件>；下载直链指向 OpenST-mc/archive 仓库
+  // Content lives under category/id/file; downloads use
+  // OpenST-mc/archive.
   const repoPath = [item.folderPath, item.filename]
     .map((part) => String(part).split('/').map(encodeURIComponent).join('/'))
     .join('/');
   const target = `${PROXY_BASE}/${repoPath}`;
   const rawTarget = `${RAW_BASE}/${repoPath}`;
 
-  // 计数（Redis 未配置时静默跳过，不影响下载）
+  // Skip unavailable Redis counters without blocking the download.
   const redis = getRedis();
   if (redis && req.method === 'GET') {
     try {
@@ -71,7 +73,7 @@ export default async function handler(req, res) {
       const ip = String(forwarded).split(',')[0].trim() || 'unknown';
       const ipHash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 24);
 
-      // 同一 IP 24 小时内对同一稿件只计一次
+      // Count each IP once per submission during a 24-hour window.
       const dedupKey = `dl:ip:${counterKey}:${ipHash}`;
       await redis.eval(
         `if redis.call('SET', KEYS[1], '1', 'NX', 'EX', 86400) then
@@ -88,7 +90,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // 目标地址可选 ?raw=1 走 GitHub 直链（前端默认走 CDN 代理）
+  // The raw=1 option bypasses the CDN and links directly to GitHub.
   res.statusCode = 302;
   res.setHeader('Location', req.query.raw ? rawTarget : target);
   res.setHeader('Cache-Control', 'no-store');

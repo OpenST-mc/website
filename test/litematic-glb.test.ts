@@ -12,7 +12,7 @@ it('transfers the textured stone and water primitives of a Nucleation layer in w
   glb.copyInto(0, bytes as unknown as number[]);
   const decoded = structuredClone(decodeLayer(bytes.buffer), { transfer: [bytes.buffer] });
   const { atlas, primitives, scale, translation } = decoded;
-  expect([...atlas.slice(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+  expect(Array.from(atlas.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   expect(primitives.map((p) => p.material.alphaMode)).toEqual(['OPAQUE', 'BLEND']);
   const [stone, water] = primitives;
   for (const primitive of primitives) {
@@ -20,9 +20,9 @@ it('transfers the textured stone and water primitives of a Nucleation layer in w
       expect(view.buffer).toBe(atlas.buffer);
     }
   }
-  expect([...stone!.indices.slice(0, 6)]).toEqual([0, 2, 1, 0, 3, 2]);
-  expect([...stone!.normal.slice(0, 3)]).toEqual([0, -127, 0]);
-  expect([...stone!.color.slice(0, 4)]).toEqual([255, 255, 255, 255]);
+  expect(Array.from(stone!.indices.slice(0, 6))).toEqual([0, 2, 1, 0, 3, 2]);
+  expect(Array.from(stone!.normal.slice(0, 3))).toEqual([0, -127, 0]);
+  expect(Array.from(stone!.color.slice(0, 4))).toEqual([255, 255, 255, 255]);
   expect(stone!.uv).toHaveLength(48);
   expect(stone!.uv[2]! - stone!.uv[0]!).toBeGreaterThan(0);
   const corner = Array.from(stone!.position.slice(0, 3), (v, i) => v * scale[i]! + translation[i]!);

@@ -1,6 +1,7 @@
 import catalogUrl from '../../../archive/data/database.json?url&no-inline';
 
-// 档案馆页面级 SEO / 样式 / 脚本（对齐旧 apps/portal/index.html <head>）。
+// Preserve the archive page's legacy SEO and stylesheet metadata.
+/** Provide canonical metadata and assets for the archive page. */
 export default function ArchiveHead() {
   return (
     <>

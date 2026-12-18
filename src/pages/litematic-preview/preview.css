@@ -1,5 +1,7 @@
-/* Litematic Preview 页样式（对齐旧 apps/extra/litematic-preview）。
-   全局元素规则经 :has(.preview-page) 限定在本页挂载期间，避免客户端路由后泄漏。 */
+/*
+ * Scope preview styles to mounted .preview-page elements to avoid
+ * global style leaks after navigation.
+ */
 
 .preview-page {
   --primary: #40b5ad;
@@ -26,7 +28,7 @@ body:has(.preview-page) {
   margin: 0;
 }
 
-/* 3D 背景层 */
+/* Keep the 3D canvas behind the controls. */
 #viewer {
   position: fixed;
   inset: 0;
@@ -34,7 +36,7 @@ body:has(.preview-page) {
   background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
 }
 
-/* 玻璃拟态面板 */
+/* Use translucent panels above the viewer. */
 .glass-panel {
   background: var(--panel-bg);
   backdrop-filter: blur(12px);
@@ -73,7 +75,7 @@ body:has(.preview-page) {
   border-left: 1px solid rgba(64, 181, 173, 0.2);
 }
 
-/* 隐藏滚动条 */
+/* Hide scrollbar chrome without disabling scrolling. */
 #settings-material-list::-webkit-scrollbar {
   width: 4px;
 }
@@ -132,7 +134,9 @@ body:has(.preview-page) {
   color: white;
   font-size: 28px;
 }
-/* 首次触摸后消退引导色，保留可用按钮 */
+/*
+ * Fade the hint after first touch while leaving its control usable.
+ */
 #vertical-controls.fade-guide button {
   background: rgba(128, 0, 255, 0.15);
   border-color: rgba(128, 0, 255, 0.2);
@@ -141,7 +145,7 @@ body:has(.preview-page) {
   background: rgba(128, 0, 255, 0.4);
   box-shadow: none;
 }
-/* 镜像开关 */
+/* Style the mirror control. */
 #mirror-toggle:checked + div {
   background: rgba(64, 181, 173, 0.2);
   border-color: var(--primary);
@@ -151,7 +155,7 @@ body:has(.preview-page) {
   background: var(--primary);
 }
 
-/* 移动端操作提示 */
+/* Show the mobile interaction hint. */
 #touch-hints {
   pointer-events: none;
   transition: opacity 0.5s ease;

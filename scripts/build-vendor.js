@@ -1,4 +1,4 @@
-// 构建本地 vendor 库：复制第三方 dist 文件 + esbuild 打包/压缩
+// Copy third-party assets and bundle or minify local vendor entries.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ const copies = [
 ];
 
 const dirCopies = [
-  // font-awesome css 内 url 为 ../webfonts/，需放在 /webfonts/ 根目录
+  // Font Awesome resolves ../webfonts/ relative to its stylesheet.
   { from: 'node_modules/@fortawesome/fontawesome-free/webfonts', to: 'webfonts' },
 ];
 

@@ -2,6 +2,9 @@ import { parseNbtRoot } from '../../lib/litematic/nbt';
 import { gzipNbt, inflateNbt } from '../../lib/litematic/convert';
 import { decodeLayer, type LayerData } from './decode-layer';
 
+/**
+ * Worker messages for bounds, layer data, completion and failures.
+ */
 export type ViewerMessage =
   | { kind: 'bounds'; min: number[]; max: number[]; counts: Record<string, number> }
   | { kind: 'layer'; y: number; layer: LayerData }

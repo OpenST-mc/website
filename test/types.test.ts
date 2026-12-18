@@ -1,4 +1,5 @@
-// 领域类型判别联合：ok/err 分支可穷尽收窄（类型层由 tsc 保证，行为层由此测试固定）。
+// Use discriminated unions for exhaustive ok/error narrowing; tsc
+// validates types and these tests validate behavior.
 import { describe, it, expect } from 'vite-plus/test';
 import type { WorkerResponse } from '../src/lib/types.ts';
 

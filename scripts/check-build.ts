@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { ARCHIVE_IMAGES } from '../src/lib/archive-images.ts';
+import { archiveImages } from '../src/lib/archive-images.ts';
 import {
   viewerEngineFiles,
   viewerEngineVersion,
@@ -11,12 +11,12 @@ import {
   viewerVersionPattern,
 } from './viewer-assets.ts';
 
-// 构建断言：SSG 产物必须完整。缺项即失败（CI/发布门）。
+// Fail CI and release builds when required SSG output is missing.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist', 'client');
 
-// M 阶段推进时扩充：路由 -> 产物 HTML 文件。
-const ROUTES: Array<{ route: string; file: string; clientEntry?: string }> = [
+// Map each public route to its expected prerendered HTML file.
+const routes: Array<{ route: string; file: string; clientEntry?: string }> = [
   { route: '/', file: 'index.html', clientEntry: 'index_portal-client' },
   { route: '/404', file: '404.html', clientEntry: 'error_error-client' },
   { route: '/health', file: 'health/index.html' },
@@ -41,19 +41,19 @@ const ROUTES: Array<{ route: string; file: string; clientEntry?: string }> = [
   },
 ];
 
-// 必须存在于输出的静态资产（公开 URL 可达性守卫）。
-const REQUIRED_ASSETS = ['content', 'assets/images', 'assets/fonts', 'webfonts'];
+// Require these public asset directories in the final output.
+const requiredAssets = ['content', 'assets/images', 'assets/fonts', 'webfonts'];
 
 const versionedViewerSource = `${viewerResourceUrl}:version(${viewerVersionPattern})`;
-// 静态资产缓存头（vercel.json）：immutable 必须保留。
-const REQUIRED_IMMUTABLE_SOURCES = [
+// Keep immutable cache headers on versioned static resources.
+const requiredImmutableSources = [
   '/content/(.*).(litematic|webp|png|jpg|jpeg|avif)',
   '/Extra-Function/(.*).js',
   '/vendor/(.*)',
   `${versionedViewerSource}/:file(mesh-worker\\.js|models\\.zip|nucleation\\.wasm)`,
 ];
 
-// Vue 已完全移除：CSP 不得再含 `'unsafe-eval'`。
+// Vue is gone; CSP must no longer allow unsafe-eval.
 const failures: string[] = [];
 const fail = (msg: string) => failures.push(msg);
 
@@ -87,7 +87,7 @@ function checkHtmlOnly(route: string, html: string, clientEntry: string): void {
   }
 }
 
-for (const { route, file, clientEntry } of ROUTES) {
+for (const { route, file, clientEntry } of routes) {
   const abs = path.join(out, file);
   if (!fs.existsSync(abs)) {
     fail(`缺少预渲染 HTML: ${route} -> ${path.relative(root, abs)}`);
@@ -102,7 +102,7 @@ for (const { route, file, clientEntry } of ROUTES) {
   if (clientEntry) checkHtmlOnly(route, html, clientEntry);
 }
 
-for (const rel of REQUIRED_ASSETS) {
+for (const rel of requiredAssets) {
   if (!fs.existsSync(path.join(out, rel))) fail(`缺少静态资产: ${rel}`);
 }
 
@@ -128,7 +128,8 @@ for (const rel of REQUIRED_ASSETS) {
   }
 }
 
-// FDT 守卫：旧版 archive 索引没有响应式字段；升级后全量检查所有图片。
+// Older indexes omit responsive images; validate all images after
+// migration.
 const dbFile = path.join(out, 'archive', 'data', 'database.json');
 if (!fs.existsSync(dbFile)) {
   fail('缺少 archive/data/database.json');
@@ -154,7 +155,7 @@ if (!fs.existsSync(dbFile)) {
         fail(`稿件 ${id} 缺少响应式图片`);
         continue;
       }
-      for (const { small, large } of Object.values(ARCHIVE_IMAGES)) {
+      for (const { small, large } of Object.values(archiveImages)) {
         for (const name of [small, large]) {
           for (const format of ['avif', 'webp']) checkImage(`${item.responsive}/${name}.${format}`);
         }
@@ -163,7 +164,7 @@ if (!fs.existsSync(dbFile)) {
   }
 }
 
-// CSP 断言 + 静态资产缓存头断言
+// Verify CSP restrictions and static resource cache headers.
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf-8')) as {
   headers?: Array<{ source?: string; headers?: Array<{ key: string; value: string }> }>;
 };
@@ -190,7 +191,7 @@ else
       fail(`预览 CSP 错误: ${policy.source}`);
   }
 
-for (const source of REQUIRED_IMMUTABLE_SOURCES) {
+for (const source of requiredImmutableSources) {
   const entry = vercel.headers?.find((h) => h.source === source);
   const cache = entry?.headers?.find((h) => h.key.toLowerCase() === 'cache-control')?.value ?? '';
   if (!cache.includes('immutable')) fail(`vercel.json 缺少 immutable 缓存头: ${source}`);
@@ -201,4 +202,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error('  - ' + f);
   process.exit(1);
 }
-console.log(`[check-build] 通过：${ROUTES.length} 个路由、${REQUIRED_ASSETS.length} 项静态资产、CSP 已校验`);
+console.log(`[check-build] 通过：${routes.length} 个路由、${requiredAssets.length} 项静态资产、CSP 已校验`);

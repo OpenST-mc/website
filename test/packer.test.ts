@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vite-plus/test';
 import { buildInfoJson, flattenTagConfig, previewFileName, sanitizeZipName } from '../src/lib/packer.ts';
-import { TAG_CONFIG } from '../src/lib/config.ts';
+import { tagConfig } from '../src/lib/config.ts';
 
 describe('flattenTagConfig', () => {
   it('keeps flat-array categories as-is', () => {
@@ -15,7 +15,7 @@ describe('flattenTagConfig', () => {
 
   it('covers the real TAG_CONFIG without throwing', () => {
     const flat = flattenTagConfig();
-    expect(Object.keys(flat).sort()).toEqual(Object.keys(TAG_CONFIG).sort());
+    expect(Object.keys(flat).sort()).toEqual(Object.keys(tagConfig).sort());
     for (const tags of Object.values(flat)) expect(Array.isArray(tags)).toBe(true);
   });
 });
@@ -59,7 +59,7 @@ describe('buildInfoJson', () => {
       filename: '机器.litematic',
       submitDate: '2026-10-05T12:34:56.000Z',
     });
-    // 字段顺序与 4 空格缩进序列化一致
+    // Preserve the serialized field order and four-space indentation.
     expect(JSON.stringify(info, null, 4).split('\n')[1]).toBe(`    "id": "sub-${now.getTime()}",`);
   });
 });

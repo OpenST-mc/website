@@ -12,6 +12,9 @@ interface ArchiveCardProps {
   onToggleFav: () => void;
 }
 
+/**
+ * Present one submission with favorite and administrator controls.
+ */
 export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, onToggleFav }: ArchiveCardProps) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
   const responsive = item.responsive && !failedSources.includes(item.responsive) ? item.responsive : undefined;
@@ -30,7 +33,13 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
   );
 
   return (
-    <div className="group bg-panel rounded-[20px] overflow-hidden border border-white/5 hover:border-brand/40 active:scale-[0.98] transition-all duration-300 shadow-lg flex flex-col h-full relative">
+    <div
+      className={
+        'group bg-panel rounded-[20px] overflow-hidden border border-white/5 ' +
+        'hover:border-brand/40 active:scale-[0.98] transition-all duration-300 ' +
+        'shadow-lg flex flex-col h-full relative'
+      }
+    >
       <button
         type="button"
         onClick={(e) => {
@@ -38,12 +47,17 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
           onToggleFav();
         }}
         aria-label={isFav ? '取消收藏' : '收藏'}
-        className={`absolute top-4 left-4 z-10 p-2.5 rounded-xl bg-black/20 backdrop-blur-md border border-white/5 transition-all hover:scale-110 active:scale-90 ${
-          isFav ? 'opacity-100 bg-brand/10 border-brand/20' : 'opacity-0 group-hover:opacity-100'
-        }`}
+        className={
+          'absolute top-4 left-4 z-10 p-2.5 rounded-xl bg-black/20 backdrop-blur-md ' +
+          'border border-white/5 transition-all hover:scale-110 active:scale-90 ' +
+          (isFav ? 'opacity-100 bg-brand/10 border-brand/20' : 'opacity-0 group-hover:opacity-100')
+        }
       >
         <svg
-          className={`w-4 h-4 transition-colors ${isFav ? 'text-brand fill-current' : 'text-white/40 group-hover:text-white/80'}`}
+          className={
+            'w-4 h-4 transition-colors ' +
+            (isFav ? 'text-brand fill-current' : 'text-white/40 group-hover:text-white/80')
+          }
           viewBox="0 0 24 24"
           stroke="currentColor"
         >
@@ -64,7 +78,11 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
             onEdit();
           }}
           aria-label="编辑稿件"
-          className="absolute top-4 right-4 z-10 bg-brand text-black p-2.5 rounded-xl shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:scale-110 active:scale-95"
+          className={
+            'absolute top-4 right-4 z-10 bg-brand text-black p-2.5 rounded-xl shadow-xl ' +
+            'opacity-0 group-hover:opacity-100 transition-all hover:scale-110 ' +
+            'active:scale-95'
+          }
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -97,12 +115,21 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
             className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+        <div
+          className={
+            'absolute inset-0 bg-gradient-to-t from-black/60 via-transparent ' +
+            'to-transparent opacity-0 group-hover:opacity-100 transition-opacity'
+          }
+        />
       </button>
 
       <div className="p-5 flex flex-col flex-1">
         <button type="button" onClick={onOpen} className="text-left mb-3 w-full">
-          <h3 className="font-bold text-base line-clamp-2 h-[2.8rem] text-gray-100 group-hover:text-brand transition-colors">
+          <h3
+            className={
+              'font-bold text-base line-clamp-2 h-[2.8rem] text-gray-100 ' + 'group-hover:text-brand transition-colors'
+            }
+          >
             {item.name}
           </h3>
           <p className="text-xs text-gray-500 mt-1 truncate">by {item.author}</p>
@@ -111,9 +138,11 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
           {item.tags.map((tag, index) => (
             <span
               key={`${tag}-${index}`}
-              className={`px-2 py-0.5 rounded-md text-[11px] font-bold border border-transparent truncate max-w-[90px] ${
-                index === 0 ? 'bg-brand/10 text-brand' : 'bg-white/5 text-gray-400'
-              }`}
+              className={
+                'px-2 py-0.5 rounded-md text-[11px] font-bold border border-transparent ' +
+                'truncate max-w-[90px] ' +
+                (index === 0 ? 'bg-brand/10 text-brand' : 'bg-white/5 text-gray-400')
+              }
             >
               {tag}
             </span>

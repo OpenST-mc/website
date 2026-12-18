@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const focusableSelector =
+  'a[href], button:not([disabled]), input:not([disabled]), ' +
+  'select:not([disabled]), textarea:not([disabled]), ' +
+  '[tabindex]:not([tabindex="-1"])';
 
 /**
- * 弹层/抽屉的焦点管理：打开时聚焦首个可聚焦元素（或容器本身），
- * Esc 关闭、Tab 焦点陷阱，关闭/卸载时恢复此前焦点。
+ * Focus the first control or container on opening. Trap Tab, dismiss
+ * on Escape and restore prior focus when closing or unmounting.
  */
 export function useDialog<T extends HTMLElement>(
   active: boolean,
@@ -24,7 +26,7 @@ export function useDialog<T extends HTMLElement>(
 
     const focusables = (): HTMLElement[] => {
       if (!container) return [];
-      return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+      return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
         (el) => el.getAttribute('aria-hidden') !== 'true',
       );
     };

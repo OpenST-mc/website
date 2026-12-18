@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSession } from '../lib/auth';
 import type { Session, SessionUser } from '../lib/types';
 
+/** Client session loading and authentication state. */
 export type SessionStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
+/** Session data and authentication actions for client consumers. */
 export interface UseSessionResult {
   user: SessionUser | null;
   isAdmin: boolean;
@@ -11,7 +13,8 @@ export interface UseSessionResult {
   refresh: () => void;
 }
 
-// 会话读取仅发生在客户端（useEffect），不参与 SSG 渲染。
+// Read sessions in useEffect so SSG never accesses browser state.
+/** Load client session data while ignoring stale request results. */
 export function useSession(): UseSessionResult {
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<SessionStatus>('loading');
@@ -22,7 +25,7 @@ export function useSession(): UseSessionResult {
     setStatus('loading');
     getSession()
       .then((s) => {
-        // 竞态保护：只有最新一次请求的结果可以落地。
+        // Only the most recent request may update the session state.
         if (requestId.current !== id) return;
         setSession(s);
         setStatus(s?.user ? 'authenticated' : 'unauthenticated');

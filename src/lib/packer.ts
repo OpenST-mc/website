@@ -1,11 +1,13 @@
-import { TAG_CONFIG, type TagCategoryConfig } from './config.ts';
+import { tagConfig, type TagCategoryConfig } from './config.ts';
 
-// 打包器纯逻辑（与旧 apps/admin/admin_tools.js 语义对等，便于单测）。
+// Keep the legacy packer's pure behavior available to unit tests.
 
-// 输入框默认文案：emoji 规则的唯一例外。
+// Input default descriptions are the sole emoji exception.
+/** Default editable description; the sole permitted emoji content. */
 export const DEFAULT_DESC =
   '### 🚀 机器概览\n- **核心功能**: \n- **适用版本**: Java 1.20.x\n\n### 📖 使用说明\n1. \n\n> 提示：';
 
+/** Administrator form values used to build a submission archive. */
 export interface PackerForm {
   name: string;
   author: string;
@@ -15,6 +17,7 @@ export interface PackerForm {
   litematicFileName: string;
 }
 
+/** Serialized manual metadata stored inside a submission archive. */
 export interface PackerInfoJson {
   id: string;
   name: string;
@@ -27,8 +30,10 @@ export interface PackerInfoJson {
   submitDate: string;
 }
 
-/** 把 TAG_CONFIG 展平为「分类 -> 标签数组」（对象分类只取叶子）。 */
-export function flattenTagConfig(config: Record<string, TagCategoryConfig> = TAG_CONFIG): Record<string, string[]> {
+/**
+ * Flatten tag categories, retaining only leaves in nested categories.
+ */
+export function flattenTagConfig(config: Record<string, TagCategoryConfig> = tagConfig): Record<string, string[]> {
   const res: Record<string, string[]> = {};
   for (const [k, v] of Object.entries(config)) {
     res[k] = Array.isArray(v) ? v : Object.values(v).flat();
@@ -42,12 +47,12 @@ export function previewFileName(fileName: string): string {
   return ext ? `preview.${ext}` : 'preview';
 }
 
-/** 文件名非法字符替换。 */
+/** Replace characters that are invalid in archive filenames. */
 export function sanitizeZipName(name: string): string {
   return name.replace(/[\\/:*?"<>|]/g, '_');
 }
 
-/** 生成 info.json（字段顺序与旧实现一致）。 */
+/** Generate info.json using the established field order. */
 export function buildInfoJson(form: PackerForm, now: Date): PackerInfoJson {
   return {
     id: `sub-${now.getTime()}`,

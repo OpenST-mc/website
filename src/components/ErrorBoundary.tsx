@@ -8,7 +8,8 @@ interface ErrorBoundaryState {
   error: Error | null;
 }
 
-// 页面级错误边界：渲染期抛错时展示可重试的降级 UI，不白屏。
+// Recover from render errors with a retryable page fallback.
+/** Recover from page render errors through a retryable fallback. */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   override state: ErrorBoundaryState = { error: null };
 

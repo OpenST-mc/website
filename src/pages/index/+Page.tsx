@@ -23,6 +23,7 @@ function BypassOverlay() {
   );
 }
 
+/** Render the portal landing page and its navigation. */
 export default function Page() {
   return (
     <div className="min-h-screen p-4 md:p-12 portal-page">
@@ -33,11 +34,20 @@ export default function Page() {
       <div className="rs-wire top-[10%] md:top-[15%]" />
 
       <div className="max-w-6xl mx-auto relative">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-16 md:mb-32 border-b border-white/5 pb-8 gap-6">
+        <header
+          className={
+            'flex flex-col sm:flex-row justify-between items-start sm:items-end mb-16 ' +
+            'md:mb-32 border-b border-white/5 pb-8 gap-6'
+          }
+        >
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className="signal" />
-              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tighter text-white glitch-text cursor-default">
+              <h1
+                className={
+                  'text-3xl md:text-4xl font-extrabold tracking-tighter text-white ' + 'glitch-text cursor-default'
+                }
+              >
                 OPEN<span className="text-[#40B5AD]">ST</span>
               </h1>
             </div>
@@ -67,27 +77,50 @@ export default function Page() {
               </h2>
               <p
                 data-credits-trigger
-                className="text-gray-500 border-l-2 border-red-600 pl-4 md:pl-6 max-w-md italic text-sm md:text-base uppercase cursor-pointer"
+                className={
+                  'text-gray-500 border-l-2 border-red-600 pl-4 md:pl-6 max-w-md italic ' +
+                  'text-sm md:text-base uppercase cursor-pointer'
+                }
               >
                 &quot;开源，社区，MC。&quot;
               </p>
             </div>
 
             <a href="/archive" className="block group relative">
-              <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-cyan-600 opacity-20 group-hover:opacity-40 blur transition duration-500" />
-              <div className="relative tech-panel p-8 md:p-12 overflow-hidden bg-black h-64 md:h-80 flex flex-col justify-between">
+              <div
+                className={
+                  'absolute -inset-1 bg-gradient-to-r from-red-600 to-cyan-600 opacity-20 ' +
+                  'group-hover:opacity-40 blur transition duration-500'
+                }
+              />
+              <div
+                className={
+                  'relative tech-panel p-8 md:p-12 overflow-hidden bg-black h-64 md:h-80 flex ' +
+                  'flex-col justify-between'
+                }
+              >
                 <div className="z-10">
                   <span className="text-[9px] md:text-[10px] text-red-500 font-bold tracking-[0.5em] uppercase">
                     PRIMARY_ENTRY
                   </span>
                   <h3 className="text-2xl md:text-3xl font-extrabold text-white mt-2 md:mt-4 uppercase">进入档案馆</h3>
                 </div>
-                <div className="z-10 flex items-center gap-4 text-[10px] md:text-xs tracking-widest text-gray-500 group-hover:text-white transition-colors">
+                <div
+                  className={
+                    'z-10 flex items-center gap-4 text-[10px] md:text-xs tracking-widest ' +
+                    'text-gray-500 group-hover:text-white transition-colors'
+                  }
+                >
                   <span className="truncate uppercase">Initializing_Session</span>
                   <div className="h-px flex-1 bg-white/10 hidden sm:block" />
                   <span className="shrink-0 uppercase">0x801_Deployed</span>
                 </div>
-                <div className="absolute right-0 bottom-0 text-white/[0.02] font-extrabold text-7xl md:text-9xl -mb-6 -mr-6 md:-mb-10 md:-mr-10 select-none uppercase">
+                <div
+                  className={
+                    'absolute right-0 bottom-0 text-white/[0.02] font-extrabold text-7xl ' +
+                    'md:text-9xl -mb-6 -mr-6 md:-mb-10 md:-mr-10 select-none uppercase'
+                  }
+                >
                   DATA
                 </div>
               </div>
@@ -101,7 +134,12 @@ export default function Page() {
 
             <a href="https://wiki.openstmc.com" target="_blank" className="tech-panel p-6 md:p-8 group">
               <div className="flex justify-between items-start">
-                <h4 className="text-base md:text-lg font-bold text-white group-hover:text-[#40B5AD] transition-colors uppercase">
+                <h4
+                  className={
+                    'text-base md:text-lg font-bold text-white group-hover:text-[#40B5AD] ' +
+                    'transition-colors uppercase'
+                  }
+                >
                   Wiki
                 </h4>
                 <span className="text-gray-800 font-mono text-[10px] md:text-xs uppercase">01</span>
@@ -117,7 +155,12 @@ export default function Page() {
               className="tech-panel p-6 md:p-8 group border-l-purple-900/50 hover:border-l-purple-500"
             >
               <div className="flex justify-between items-start">
-                <h4 className="text-base md:text-lg font-bold text-white group-hover:text-purple-400 transition-colors uppercase">
+                <h4
+                  className={
+                    'text-base md:text-lg font-bold text-white group-hover:text-purple-400 ' +
+                    'transition-colors uppercase'
+                  }
+                >
                   版本转换 (CONV)
                 </h4>
                 <span className="text-gray-800 font-mono text-[10px] md:text-xs uppercase">02</span>
@@ -133,7 +176,12 @@ export default function Page() {
               className="tech-panel p-6 md:p-8 group border-l-orange-900/50 hover:border-l-orange-500"
             >
               <div className="flex justify-between items-start">
-                <h4 className="text-base md:text-lg font-bold text-white group-hover:text-orange-400 transition-colors uppercase">
+                <h4
+                  className={
+                    'text-base md:text-lg font-bold text-white group-hover:text-orange-400 ' +
+                    'transition-colors uppercase'
+                  }
+                >
                   结构预览 (WebGL)
                 </h4>
                 <span className="text-gray-800 font-mono text-[10px] md:text-xs uppercase">03</span>
@@ -158,7 +206,12 @@ export default function Page() {
           </div>
         </div>
 
-        <footer className="mt-24 md:mt-32 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8 md:gap-6">
+        <footer
+          className={
+            'mt-24 md:mt-32 pt-8 border-t border-white/5 flex flex-col md:flex-row ' +
+            'justify-between items-center gap-8 md:gap-6'
+          }
+        >
           <div className="text-[9px] text-gray-700 tracking-[0.2em] md:tracking-[0.5em] uppercase">
             © 2026 OpenST-mc // Technical Storage Protocol
           </div>

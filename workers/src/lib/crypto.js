@@ -1,6 +1,7 @@
-import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from '../../../src/lib/worker-keys.ts';
+import { archiveUploadKey, deriveWorkerKey } from '../../../src/lib/worker-keys.ts';
 
-// 哈希、HMAC 与服务间签名校验（与 src/lib/proxy-sign.ts 对称）。
+// Keep hashing, HMAC and signature verification aligned with the site
+// proxy.
 export async function sha256Hex(text) {
   const data = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest('SHA-256', data);
@@ -44,7 +45,7 @@ async function verifyHmac(secret, payload, signature) {
   return timingSafeEqualHex(await hmacHex(secret, payload), signature);
 }
 
-// 校验 Vercel 代理签名；有效返回 { token }。
+// Return the user token only after proxy signature verification.
 export async function verifyWorkerProxy(request, env) {
   const secret = env.WORKER_PROXY_SECRET;
   if (!secret) return null;
@@ -64,7 +65,7 @@ export async function verifyWorkerProxy(request, env) {
   return (await verifyHmac(secret, payload, sig)) ? { token: ghToken } : null;
 }
 
-// 校验 x-openst-upload-token（`<exp>.<hmac>`）。
+// Verify short-lived <exp>.<hmac> upload tokens.
 export async function verifyUploadToken(request, env) {
   const secret = env.WORKER_PROXY_SECRET;
   if (!secret) return null;
@@ -83,6 +84,6 @@ export async function verifyUploadToken(request, env) {
   if (exp < now || exp > now + UPLOAD_TOKEN_TTL_SEC) return null;
 
   const payload = `upload\n${expStr}\n${login}`;
-  const key = await deriveWorkerKey(secret, ARCHIVE_UPLOAD_KEY);
+  const key = await deriveWorkerKey(secret, archiveUploadKey);
   return (await verifyHmac(key, payload, sig)) ? { login } : null;
 }

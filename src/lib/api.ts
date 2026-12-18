@@ -1,5 +1,5 @@
-// 管理员端点封装：走同源 Vercel 代理 /api/admin/*（T3.1 方案 B），
-// 由代理校验 Auth.js 会话并以服务签名转发 CF Worker。
+// Route administrator actions through the same-origin Vercel proxy.
+// The proxy verifies Auth.js sessions and signs Worker requests.
 
 import { httpFetch } from './http.ts';
 import type { ArchiveInfoPatch } from './archive-info.ts';
@@ -26,14 +26,16 @@ async function post(
     try {
       json = JSON.parse(text) as unknown;
     } catch {
-      /* 非 JSON 保持 undefined */
+      // Keep non-JSON responses undefined.
     }
   }
   const base = { status: response.status, text, json };
   return response.ok ? { ok: true, ...base } : { ok: false, ...base };
 }
 
-/** 只提交人工维护字段；Worker 读取现有 info.json 后按字段合并。 */
+/**
+ * Send editable fields only; let the Worker merge existing info.json.
+ */
 export function updateInfo(
   folder: string,
   newInfo: Partial<ArchiveInfoPatch>,
@@ -42,25 +44,32 @@ export function updateInfo(
   return post('/api/admin/update-info', JSON.stringify({ folder, newInfo, revision }), true);
 }
 
+/** Issue fields accepted by the authenticated submission proxy. */
 export interface SubmitIssuePayload {
   title: string;
   labels: string[];
   body: string;
 }
 
-/** 任意已登录用户：经同源 /api/submit-issue 代理创建投稿 Issue。 */
+/**
+ * Create a submission Issue through the authenticated same-origin
+ * proxy.
+ */
 export function submitIssue(payload: SubmitIssuePayload): Promise<WorkerResponse> {
   return post('/api/submit-issue', JSON.stringify(payload), true);
 }
 
+/** Delete a submission only against the reviewed archive revision. */
 export function deleteArchive(folder: string, revision: string): Promise<WorkerResponse> {
   return post('/api/admin/delete-archive', JSON.stringify({ folder, revision }), true);
 }
 
+/** Read current archive edit metadata with cancellation support. */
 export function editState(folder: string, signal: AbortSignal) {
   return post('/api/admin/update-info', JSON.stringify({ mode: 'edit-state', folder }), true, undefined, signal);
 }
 
+/** Send a replacement file against the reviewed archive revision. */
 export async function uploadAdminFile(
   action: 'update-preview' | 'replace-litematic',
   file: File,

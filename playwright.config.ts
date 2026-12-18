@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// E2E 基座：对 SSG 构建产物（dist/client）做冒烟/对等测试。
-// 前置：先执行 `pnpm run build`（vike preview 需要已构建产物）。
-const PORT = 3000;
+// Run smoke and compatibility tests against built SSG pages.
+// Run pnpm run build first; preview requires existing build output.
+const port = 3000;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -10,12 +10,12 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
   },
   webServer: {
     command: 'pnpm exec vike preview',
-    url: `http://localhost:${PORT}`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

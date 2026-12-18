@@ -1,5 +1,6 @@
-// 全站默认 <head>：referrer 与 favicon。各页 `+Head.tsx` 追加页面级 SEO。
-// 累积（cumulative）：本组件与页面 Head 会同时输出。
+// Share referrer and favicon metadata; pages add their own SEO.
+// Vike renders this cumulative head together with the page head.
+/** Set shared referrer and favicon metadata for all pages. */
 export default function GlobalHead() {
   return (
     <>

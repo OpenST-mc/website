@@ -1,12 +1,12 @@
 import { stableId } from '../data/function-index.js';
-// 查询单稿件下载量或总下载量
-// GET /api/stats?id=<sub_id、稿件文件夹名或 total>
-// Redis 未配置时返回 count: null（前端隐藏计数显示）
+// Read download counts for one submission or the entire archive.
+// GET /api/stats accepts a stable sub_id, folder name or total.
+// Return count: null without Redis so the UI can hide the counter.
 import { Redis } from '@upstash/redis';
 
 let redisClient = null;
 
-// 懒加载 Redis 客户端，环境变量缺失时返回 null
+// Create Redis lazily; return null when credentials are absent.
 function getRedis() {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -17,7 +17,7 @@ function getRedis() {
   return redisClient;
 }
 
-// 稿件 ID 禁用字符：斜杠、反斜杠与控制字符。
+// Reject slashes, backslashes and control characters in archive IDs.
 function hasUnsafeIdChar(id) {
   for (let i = 0; i < id.length; i += 1) {
     const code = id.charCodeAt(i);

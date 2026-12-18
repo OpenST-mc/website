@@ -1,4 +1,4 @@
-// GitHub 会话校验、稿件定位表缓存与文件清理。
+// Share GitHub sessions, archive lookup caching and file cleanup.
 import { sha256Hex } from './crypto.js';
 
 const SESSION_CACHE_TTL = 600;
@@ -29,18 +29,18 @@ export async function writeSessionCache(tokenHash, payload) {
       }),
     );
   } catch {
-    // 缓存写入失败不影响会话功能
+    // Cache write failures must not break session access.
   }
 }
 
-// 校验 token 并解析会话（优先走缓存，减少 GitHub API 调用）。
+// Cache validated GitHub sessions to reduce API requests.
 export async function resolveSession(token, ghRepo) {
   const tokenHash = await sha256Hex(token);
 
   const cached = await readSessionCache(tokenHash);
   if (cached && cached.user) return cached;
 
-  // 并发校验用户信息与仓库写权限
+  // Fetch user data and repository permissions concurrently.
   const [userRes, repoRes] = await Promise.all([
     fetch('https://api.github.com/user', {
       headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
@@ -50,7 +50,7 @@ export async function resolveSession(token, ghRepo) {
     }),
   ]);
 
-  // token 失效时不缓存
+  // Do not cache invalid tokens.
   if (!userRes.ok) return null;
 
   const userData = await userRes.json();

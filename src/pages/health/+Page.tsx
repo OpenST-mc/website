@@ -10,7 +10,7 @@ interface OverallConfig {
   textColor: string;
 }
 
-const OVERALL: Record<OverallStatus, OverallConfig> = {
+const overallConfig: Record<OverallStatus, OverallConfig> = {
   loading: {
     text: '正在读取边缘数据...',
     dot: 'bg-gray-600',
@@ -55,7 +55,7 @@ const OVERALL: Record<OverallStatus, OverallConfig> = {
     text: '本地网络连接断开',
     dot: 'bg-zinc-600',
     badge: 'bg-zinc-800 text-zinc-500',
-    badgeText: 'LOCAL OFFLINE',
+    badgeText: 'LOCAL offlineEndpoint',
     desc: '请检查您的设备网络连接后再试',
     textColor: 'text-yellow-500',
   },
@@ -75,14 +75,20 @@ function pingText(status: EndpointStatus, ping: number | null): string {
   return '-- ms';
 }
 
+/** Display current service availability and probe diagnostics. */
 export default function Page() {
   const { data, overall, refresh, copyDebug } = useHealthCheck();
-  const cfg = OVERALL[overall];
+  const cfg = overallConfig[overall];
 
   return (
     <div className="bg-grid min-h-screen bg-black text-gray-200 font-sans portal-page">
       <div className="max-w-3xl mx-auto px-6 py-12">
-        <header className="flex justify-between items-center mb-12 backdrop-blur-sm bg-black/40 p-4 rounded-xl border border-white/5">
+        <header
+          className={
+            'flex justify-between items-center mb-12 backdrop-blur-sm bg-black/40 p-4 ' +
+            'rounded-xl border border-white/5'
+          }
+        >
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight">OpenST System Status</h1>
             <p className="text-gray-500 text-sm mt-1">站点状态</p>
@@ -92,7 +98,12 @@ export default function Page() {
           </div>
         </header>
 
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 mb-8 text-center shadow-2xl transition-all duration-500">
+        <div
+          className={
+            'bg-zinc-900 border border-zinc-800 rounded-2xl p-10 mb-8 text-center ' +
+            'shadow-2xl transition-all duration-500'
+          }
+        >
           <div className="inline-block p-4 rounded-full bg-zinc-800 mb-4">
             <div className={`w-4 h-4 rounded-full transition-all duration-700 ${cfg.dot}`} />
           </div>
@@ -101,7 +112,12 @@ export default function Page() {
         </div>
 
         <div className="grid gap-4">
-          <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-5 rounded-xl flex items-center justify-between">
+          <div
+            className={
+              'bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-5 rounded-xl flex ' +
+              'items-center justify-between'
+            }
+          >
             <div className="flex items-center gap-4">
               <div className={dotClass(data.portal.status)} />
               <div>
@@ -124,10 +140,20 @@ export default function Page() {
               <div className="text-sm font-mono text-gray-400">{pingText(data.api.status, data.api.ping)}</div>
             </div>
             <div className="flex gap-2">
-              <span className="text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 text-gray-500 tracking-tighter">
+              <span
+                className={
+                  'text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 ' +
+                  'text-gray-500 tracking-tighter'
+                }
+              >
                 NODE: {data.api.status === 'online' && data.api.region ? data.api.region : '--'}
               </span>
-              <span className="text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 text-gray-500 tracking-tighter">
+              <span
+                className={
+                  'text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 ' +
+                  'text-gray-500 tracking-tighter'
+                }
+              >
                 UPSTREAM: {data.api.status === 'online' && data.api.upstream ? data.api.upstream : '--'}
               </span>
             </div>
@@ -146,16 +172,30 @@ export default function Page() {
             <div className="text-sm font-mono text-gray-400">{pingText(data.cdn.status, data.cdn.ping)}</div>
           </div>
           <div className="flex gap-2">
-            <span className="text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 text-gray-500 tracking-tighter">
+            <span
+              className={
+                'text-[10px] font-mono bg-black/40 px-2 py-1 rounded border ' +
+                'border-white/5 text-gray-500 tracking-tighter'
+              }
+            >
               PROBE: HEAD
             </span>
-            <span className="text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 text-gray-500 tracking-tighter">
+            <span
+              className={
+                'text-[10px] font-mono bg-black/40 px-2 py-1 rounded border ' +
+                'border-white/5 text-gray-500 tracking-tighter'
+              }
+            >
               {data.cdn.status === 'unverified' ? 'HTTP 状态不可见' : 'TARGET: ARCHIVE README'}
             </span>
           </div>
         </div>
 
-        <footer className="mt-12 pt-8 border-t border-zinc-800/50 flex flex-col md:flex-row justify-between items-center gap-6">
+        <footer
+          className={
+            'mt-12 pt-8 border-t border-zinc-800/50 flex flex-col md:flex-row ' + 'justify-between items-center gap-6'
+          }
+        >
           <div className="text-xs text-gray-600 font-mono">&copy; 2026 OPENST &bull; AUTO_REFRESH: 30S</div>
           <div className="flex gap-3">
             <button

@@ -1,24 +1,30 @@
-// litematic 版本转换（自 apps/extra/litematic-converter/index.js 迁移，
-// 行为逐条对等）。
-// 纯逻辑：不触 DOM；UI 表单与下载在 +Page.tsx。
+// Litematic version conversion migrated from the legacy converter,
+// preserving its conversion behavior.
+// Keep conversion independent of the DOM; pages own forms and
+// downloads.
 import { gzip, inflate } from 'pako';
 import type { NbtList, NbtRoot, NbtTag } from './nbt';
 import { writeNbtRoot } from './nbt';
 
-export const LEGACY_WARNING_MAX_VERSION = 3105;
-export const NEW_FORMAT_MIN_VERSION = 3953;
+/** Last data version requiring the legacy conversion warning. */
+export const legacyWarningMaxVersion = 3105;
+/** First data version using the newer litematic tag layout. */
+export const newFormatMinVersion = 3953;
 
+/** Decompress litematic bytes before parsing their NBT payload. */
 export function inflateNbt(compressed: Uint8Array): Uint8Array {
   return inflate(compressed);
 }
 
+/** Compress converted NBT into a buffer usable for file downloads. */
 export function gzipNbt(root: NbtRoot): Uint8Array<ArrayBuffer> {
-  // pako 输出为专用 ArrayBuffer；收窄泛型以便直接作为 BlobPart。
+  // Narrow pako's dedicated ArrayBuffer output for use as a BlobPart.
   return gzip(writeNbtRoot(root)) as Uint8Array<ArrayBuffer>;
 }
 
+/** Identify source versions requiring a compatibility warning. */
 export function requiresLegacyWarning(targetVersion: number): boolean {
-  return targetVersion <= LEGACY_WARNING_MAX_VERSION;
+  return targetVersion <= legacyWarningMaxVersion;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -31,6 +37,7 @@ function isTagWithItems(child: unknown): boolean {
   return isRecord(value) && Boolean(value['Items']);
 }
 
+/** Adapt item count tags for the requested Minecraft data version. */
 export function renameCountTags(obj: unknown): void {
   if (!isRecord(obj)) return;
 
@@ -48,14 +55,15 @@ export function renameCountTags(obj: unknown): void {
   }
 }
 
-const SIGN_TEXT_KEYS = ['Text1', 'Text2', 'Text3', 'Text4'] as const;
+const signTextKeys = ['Text1', 'Text2', 'Text3', 'Text4'] as const;
 
+/** Adapt sign text tags for the requested Minecraft data version. */
 export function convertSignTags(obj: unknown): void {
   if (!isRecord(obj)) return;
 
   for (const key in obj) {
-    if ((SIGN_TEXT_KEYS as readonly string[]).includes(key)) {
-      const messages = SIGN_TEXT_KEYS.map((textKey) => (obj[textKey] ? (obj[textKey] as NbtTag).value : '{"text":""}'));
+    if ((signTextKeys as readonly string[]).includes(key)) {
+      const messages = signTextKeys.map((textKey) => (obj[textKey] ? (obj[textKey] as NbtTag).value : '{"text":""}'));
       const glowing = obj['GlowingText'] ? (obj['GlowingText'] as NbtTag).value : 0;
       const color = obj['Color'] ? (obj['Color'] as NbtTag).value : 'black';
 
@@ -98,8 +106,9 @@ export function convertSignTags(obj: unknown): void {
   }
 }
 
-// 旧实现会把红石线 north/south/east/west 的 'none'/'side' 原样写回（等价 no-op）；
-// 为保持转换结果一致，这里保留遍历对等语义但不修改任何值。
+// The legacy converter traversed redstone direction tags without
+// changing their values; preserve that no-op conversion behavior.
+/** Preserve legacy redstone traversal without changing values. */
 export function convertRedstoneWireTags(obj: unknown): void {
   if (!isRecord(obj)) return;
 
@@ -108,6 +117,9 @@ export function convertRedstoneWireTags(obj: unknown): void {
   }
 }
 
+/**
+ * Convert supported NBT tags while preserving the litematic model.
+ */
 export function convertLitematic(root: NbtRoot, targetVersion: number): void {
   const data = root.value;
   const dataVersionTag = data['MinecraftDataVersion'];
@@ -118,7 +130,7 @@ export function convertLitematic(root: NbtRoot, targetVersion: number): void {
 
   dataVersionTag.value = targetVersion;
 
-  if (targetVersion >= NEW_FORMAT_MIN_VERSION) {
+  if (targetVersion >= newFormatMinVersion) {
     versionTag.value = 7;
 
     renameCountTags(data);

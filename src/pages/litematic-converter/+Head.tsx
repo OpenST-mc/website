@@ -1,5 +1,6 @@
-// 转换器页面级样式 / 脚本
-// （对齐旧 apps/extra/litematic-converter/index.html <head>）。
+// Load the converter's page-specific styles and scripts
+// with the same head metadata as the legacy converter page.
+/** Load the converter's page-specific stylesheet and entry point. */
 export default function ConverterHead() {
   return (
     <>

@@ -6,7 +6,8 @@ interface AuthButtonProps {
   className?: string;
 }
 
-// 登录/登出按钮：基于 Auth.js 会话。upload/admin 等页复用。
+// Share Auth.js login controls between upload and admin pages.
+/** Expose sign-in and sign-out controls for the current session. */
 export function AuthButton({ callbackUrl = '/', className }: AuthButtonProps) {
   const { user, status } = useSession();
 

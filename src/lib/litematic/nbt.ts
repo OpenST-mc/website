@@ -1,6 +1,7 @@
-// NBT 二进制读写（litematic-converter 专用）。
-// 浏览器可用、无 Node 依赖：解析用 DataView，写出为手写 writer（字节级对等旧实现）。
+// Read and write binary NBT for the litematic converter.
+// Use browser DataView APIs and preserve the legacy binary encoding.
 
+/** NBT tag names recognized by the parser and writer. */
 export type NbtTagType =
   | 'end'
   | 'byte'
@@ -16,23 +17,26 @@ export type NbtTagType =
   | 'intArray'
   | 'longArray';
 
+/** Typed NBT payload shared across decoding operations. */
 export interface NbtTag {
   type: NbtTagType;
   value: unknown;
 }
 
+/** NBT list payload with one shared element type. */
 export interface NbtList {
   type: NbtTagType;
   value: unknown[];
 }
 
+/** Named root compound consumed by litematic conversion. */
 export interface NbtRoot {
   name: string;
   type: NbtTagType;
   value: Record<string, NbtTag>;
 }
 
-const TAG_NAMES: readonly NbtTagType[] = [
+const tagNames: readonly NbtTagType[] = [
   'end',
   'byte',
   'short',
@@ -48,7 +52,7 @@ const TAG_NAMES: readonly NbtTagType[] = [
   'longArray',
 ];
 
-const TAG_IDS: Record<NbtTagType, number> = {
+const tagIds: Record<NbtTagType, number> = {
   end: 0,
   byte: 1,
   short: 2,
@@ -131,7 +135,7 @@ function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
       for (let i = 0; i < len; i++) {
         items.push(readPayload(view, state, elemId).value);
       }
-      const list: NbtList = { type: TAG_NAMES[elemId] ?? 'end', value: items };
+      const list: NbtList = { type: tagNames[elemId] ?? 'end', value: items };
       return { type: 'list', value: list };
     }
     case 10: {
@@ -170,6 +174,7 @@ function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
   }
 }
 
+/** Decode binary NBT while validating tag and buffer boundaries. */
 export function parseNbtRoot(u8: Uint8Array): NbtRoot {
   const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const state: ReadState = { offset: 0 };
@@ -228,7 +233,7 @@ class NbtWriter {
   }
 
   writePayload(tag: NbtTag): void {
-    const id = TAG_IDS[tag.type];
+    const id = tagIds[tag.type];
     if (id === undefined) throw new Error('Unknown NBT type: ' + tag.type);
     switch (id) {
       case 1:
@@ -260,7 +265,7 @@ class NbtWriter {
         break;
       case 9: {
         const list = tag.value as NbtList;
-        const elemId = TAG_IDS[list.type] ?? 0;
+        const elemId = tagIds[list.type] ?? 0;
         this.u8(elemId);
         this.i32(list.value.length);
         for (const item of list.value) this.writePayload({ type: list.type, value: item });
@@ -271,7 +276,7 @@ class NbtWriter {
         for (const key of Object.keys(value)) {
           const child = value[key];
           if (child === undefined) continue;
-          this.u8(TAG_IDS[child.type]);
+          this.u8(tagIds[child.type]);
           this.str(key);
           this.writePayload(child);
         }
@@ -300,6 +305,7 @@ class NbtWriter {
   }
 }
 
+/** Serialize a named NBT root using the supported tag encodings. */
 export function writeNbtRoot(root: NbtRoot): Uint8Array {
   const w = new NbtWriter();
   w.u8(10);

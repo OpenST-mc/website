@@ -1,4 +1,4 @@
-// 设置项持久化与侧边栏（自 apps/extra/litematic-preview/src/settings.js 迁移）。
+// Preserve legacy preview settings and sidebar persistence.
 type SettingElement = HTMLInputElement | HTMLSelectElement;
 
 function isSettingElement(elem: Element): elem is SettingElement {
@@ -14,7 +14,7 @@ function loadSetting(elem: SettingElement): void {
   if (!key) return;
   const savedValue = localStorage.getItem(key);
 
-  // 记录默认值（用于重置）
+  // Capture initial values so reset can restore them.
   if (elem.type === 'checkbox') {
     elem.dataset.defaultValue = String((elem as HTMLInputElement).checked);
     if (savedValue !== null) (elem as HTMLInputElement).checked = savedValue === 'true';
@@ -24,7 +24,8 @@ function loadSetting(elem: SettingElement): void {
   }
 }
 
-// 初始化所有设置项
+// Initialize persisted settings and their controls.
+/** Restore persisted controls and connect their input handlers. */
 export function initSettings(): void {
   const settings = document.querySelectorAll('.setting');
   settings.forEach((elem) => {
@@ -39,7 +40,8 @@ export function initSettings(): void {
   });
 }
 
-// 侧边栏逻辑
+// Keep sidebar controls synchronized with their visible state.
+/** Expand the preview settings panel. */
 export function openSettings(): void {
   const panel = document.getElementById('settings-panel');
   const gearBtn = document.getElementById('settings-button');
@@ -55,6 +57,7 @@ export function openSettings(): void {
   }
 }
 
+/** Collapse the preview settings panel. */
 export function closeSettings(): void {
   const panel = document.getElementById('settings-panel');
   const gearBtn = document.getElementById('settings-button');
@@ -68,6 +71,7 @@ export function closeSettings(): void {
   }
 }
 
+/** Restore the captured default preview settings. */
 export function resetSettings(): void {
   if (!confirm('确定要重置所有系统设置吗？')) return;
 

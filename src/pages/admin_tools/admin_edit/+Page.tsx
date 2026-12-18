@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { TAG_CONFIG } from '../../../lib/config';
+import { tagConfig } from '../../../lib/config';
 import { deleteArchive, editState, updateInfo, uploadAdminFile } from '../../../lib/api';
-import { MAX_PREVIEW_BYTES, archivePreviewUrl, toInfoPatch } from '../../../lib/archive-info';
+import { maxPreviewBytes, archivePreviewUrl, toInfoPatch } from '../../../lib/archive-info';
 import { sanitizeQueryParam } from '../../../lib/schema';
 import { notify } from '../../../lib/notify';
-import { ARCHIVE_EXTENSIONS, PREVIEW_ACCEPT, validatePreviewFile, validateUploadFile } from '../../../lib/upload';
+import { archiveExtensions, previewAccept, validatePreviewFile, validateUploadFile } from '../../../lib/upload';
 import { useSession } from '../../../hooks/useSession';
 import { AuthButton } from '../../../components/AuthButton';
 import { MaterialIcon } from '../../../components/MaterialIcon';
@@ -25,7 +25,7 @@ interface EditForm {
   filename: string;
 }
 
-const EMPTY_FORM: EditForm = {
+const emptyForm: EditForm = {
   id: '',
   sub_id: '',
   name: '',
@@ -36,10 +36,13 @@ const EMPTY_FORM: EditForm = {
   filename: '',
 };
 
+/**
+ * Edit archive metadata and replace files against reviewed revisions.
+ */
 export default function Page() {
   const { isAdmin, status } = useSession();
-  const [form, setForm] = useState<EditForm>(EMPTY_FORM);
-  const initial = useRef<EditForm>(EMPTY_FORM);
+  const [form, setForm] = useState<EditForm>(emptyForm);
+  const initial = useRef<EditForm>(emptyForm);
   const revision = useRef('');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPreview, setIsUploadingPreview] = useState(false);
@@ -119,7 +122,7 @@ export default function Page() {
       const input = e.currentTarget;
       const file = input.files?.[0];
       if (!file || !form.sub_id) return;
-      const invalid = validatePreviewFile(file, MAX_PREVIEW_BYTES);
+      const invalid = validatePreviewFile(file, maxPreviewBytes);
       if (invalid) {
         notify('error', invalid);
         input.value = '';
@@ -135,7 +138,8 @@ export default function Page() {
         }
         if (res.ok) {
           revision.current = (res.json as { revision: string }).revision;
-          // archive CI 会重新生成 preview.webp；本地先展示刚选中的源图，避免等待 CDN。
+          // Show the selected source immediately while archive CI
+          // rebuilds previews.
           if (previewObjectUrlRef.current) URL.revokeObjectURL(previewObjectUrlRef.current);
           previewObjectUrlRef.current = URL.createObjectURL(file);
           setPreviewOverride(previewObjectUrlRef.current);
@@ -161,7 +165,7 @@ export default function Page() {
       const input = e.currentTarget;
       const file = input.files?.[0];
       if (!file || !form.sub_id) return;
-      const invalid = validateUploadFile(file, { extensions: ARCHIVE_EXTENSIONS, label: '资源文件' });
+      const invalid = validateUploadFile(file, { extensions: archiveExtensions, label: '资源文件' });
       if (invalid) {
         notify('error', invalid);
         input.value = '';
@@ -303,7 +307,9 @@ export default function Page() {
           <div className="flex gap-4">
             <a
               href="/archive"
-              className="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 transition-all text-sm border border-white/10"
+              className={
+                'px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 transition-all text-sm ' + 'border border-white/10'
+              }
             >
               放弃返回
             </a>
@@ -311,7 +317,11 @@ export default function Page() {
               type="button"
               onClick={submitSave}
               disabled={isSaving}
-              className="px-8 py-2.5 rounded-xl bg-[#40B5AD] text-black font-extrabold hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#40B5AD]/20 disabled:opacity-50"
+              className={
+                'px-8 py-2.5 rounded-xl bg-[#40B5AD] text-black font-extrabold ' +
+                'hover:scale-105 active:scale-95 transition-all shadow-lg ' +
+                'shadow-[#40B5AD]/20 disabled:opacity-50'
+              }
             >
               {isSaving ? '同步中...' : '提交修改'}
             </button>
@@ -326,7 +336,10 @@ export default function Page() {
                 <input
                   value={form.name}
                   onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl focus:border-[#40B5AD] outline-none transition-all text-lg"
+                  className={
+                    'w-full bg-white/5 border border-white/10 p-4 rounded-2xl ' +
+                    'focus:border-[#40B5AD] outline-none transition-all text-lg'
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -334,7 +347,10 @@ export default function Page() {
                 <input
                   value={form.author}
                   onChange={(e) => setForm((p) => ({ ...p, author: e.target.value }))}
-                  className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl focus:border-[#40B5AD] outline-none transition-all text-lg"
+                  className={
+                    'w-full bg-white/5 border border-white/10 p-4 rounded-2xl ' +
+                    'focus:border-[#40B5AD] outline-none transition-all text-lg'
+                  }
                 />
               </div>
             </div>
@@ -344,7 +360,7 @@ export default function Page() {
                 标签分类 (二级/三级均可点选)
               </label>
               <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-8">
-                {Object.entries(TAG_CONFIG).map(([mainCat, subConfig]) => (
+                {Object.entries(tagConfig).map(([mainCat, subConfig]) => (
                   <div key={mainCat} className="border-l-2 border-white/10 pl-4">
                     <h3 className="text-sm font-bold text-[#40B5AD] mb-4 flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#40B5AD]" />
@@ -376,11 +392,13 @@ export default function Page() {
                               <button
                                 type="button"
                                 onClick={() => toggleTag(subCat)}
-                                className={`text-[10px] font-mono uppercase tracking-tighter px-2 py-0.5 border rounded transition-all ${
-                                  form.tags.includes(subCat)
+                                className={
+                                  'text-[10px] font-mono uppercase tracking-tighter px-2 py-0.5 border ' +
+                                  'rounded transition-all ' +
+                                  (form.tags.includes(subCat)
                                     ? 'text-[#40B5AD] border-[#40B5AD] bg-[#40B5AD]/10'
-                                    : 'text-white/30 border-transparent hover:text-white/60'
-                                }`}
+                                    : 'text-white/30 border-transparent hover:text-white/60')
+                                }
                               >
                                 {subCat}
                               </button>
@@ -418,18 +436,31 @@ export default function Page() {
               <textarea
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                className="w-full min-h-[500px] bg-white/5 border border-white/10 p-6 rounded-3xl font-mono text-base outline-none focus:border-[#40B5AD] transition-all resize-none"
+                className={
+                  'w-full min-h-[500px] bg-white/5 border border-white/10 p-6 rounded-3xl ' +
+                  'font-mono text-base outline-none focus:border-[#40B5AD] transition-all ' +
+                  'resize-none'
+                }
                 placeholder="输入内容..."
               />
             </div>
 
             <div className="space-y-4 mt-8">
-              <label className="text-xs font-bold text-red-500/60 ml-1 uppercase tracking-widest flex items-center gap-2">
+              <label
+                className={
+                  'text-xs font-bold text-red-500/60 ml-1 uppercase tracking-widest flex ' + 'items-center gap-2'
+                }
+              >
                 高级管理 / 危险操作
               </label>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white/5 border border-white/10 p-5 rounded-3xl flex items-center justify-between group relative overflow-hidden">
+                <div
+                  className={
+                    'bg-white/5 border border-white/10 p-5 rounded-3xl flex items-center ' +
+                    'justify-between group relative overflow-hidden'
+                  }
+                >
                   <div className="flex items-center gap-3 truncate">
                     <div className="p-2.5 rounded-xl bg-[#40B5AD]/10 text-[#40B5AD]">
                       <MaterialIcon name="description" />
@@ -448,15 +479,25 @@ export default function Page() {
                   />
                   <label
                     htmlFor="file-replace"
-                    className={`px-4 py-2 bg-[#40B5AD]/10 text-[#40B5AD] rounded-xl text-[11px] font-bold transition-all border border-[#40B5AD]/20 shrink-0 ${
-                      isUploadingLitematic ? 'opacity-0' : 'cursor-pointer hover:bg-[#40B5AD] hover:text-black'
-                    }`}
+                    className={
+                      'px-4 py-2 bg-[#40B5AD]/10 text-[#40B5AD] rounded-xl text-[11px] font-bold ' +
+                      'transition-all border border-[#40B5AD]/20 shrink-0 ' +
+                      (isUploadingLitematic ? 'opacity-0' : 'cursor-pointer hover:bg-[#40B5AD] hover:text-black')
+                    }
                   >
                     替换文件
                   </label>
                   {isUploadingLitematic ? (
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-10">
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-[#40B5AD] border-t-transparent mr-2" />
+                    <div
+                      className={
+                        'absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center ' + 'justify-center z-10'
+                      }
+                    >
+                      <div
+                        className={
+                          'animate-spin rounded-full h-4 w-4 border-2 border-[#40B5AD] ' + 'border-t-transparent mr-2'
+                        }
+                      />
                       <span className="text-[10px] font-bold text-[#40B5AD]">同步中...</span>
                     </div>
                   ) : null}
@@ -465,7 +506,11 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={handleDeleteArchive}
-                  className="bg-red-500/5 border border-red-500/20 hover:bg-red-500 hover:text-white text-red-500 p-5 rounded-3xl transition-all flex items-center justify-between group"
+                  className={
+                    'bg-red-500/5 border border-red-500/20 hover:bg-red-500 hover:text-white ' +
+                    'text-red-500 p-5 rounded-3xl transition-all flex items-center ' +
+                    'justify-between group'
+                  }
                 >
                   <div className="flex items-center gap-3">
                     <div className="p-2.5 rounded-xl bg-red-500/10 group-hover:bg-white/20">
@@ -511,14 +556,19 @@ export default function Page() {
                   </div>
                 ) : null}
 
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                <div
+                  className={
+                    'absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 ' +
+                    'transition-opacity flex flex-col items-center justify-center gap-2'
+                  }
+                >
                   <span className="text-xs font-bold text-white">更换预览图</span>
                 </div>
                 <input
                   type="file"
                   ref={previewInputRef}
                   className="hidden"
-                  accept={PREVIEW_ACCEPT}
+                  accept={previewAccept}
                   onChange={handlePreviewChange}
                 />
               </div>

@@ -1,5 +1,7 @@
-/* Litematic Converter 页样式（对齐旧 apps/extra/litematic-converter）。
-   全局元素规则经 :has(.converter-page) 限定在本页挂载期间，避免客户端路由后泄漏。 */
+/*
+ * Scope converter styles to mounted .converter-page elements to avoid
+ * global style leaks after navigation.
+ */
 
 .converter-page {
   --brand-color: #40b5ad;
@@ -20,7 +22,7 @@ body:has(.converter-page) {
   z-index: 0;
 }
 
-/* 复用门户卡片样式 */
+/* Reuse the portal's card appearance. */
 .portal-card {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -34,7 +36,7 @@ body:has(.converter-page) {
   transform: translateY(-2px);
 }
 
-/* 自定义输入框样式 */
+/* Keep converter controls visually consistent. */
 .custom-input {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -58,6 +60,6 @@ body:has(.converter-page) {
 }
 
 .converter-page select option {
-  background-color: #1a1a1a; /* 匹配 body 背景 */
+  background-color: #1a1a1a; /* Match the page background. */
   color: #d1d1d6;
 }

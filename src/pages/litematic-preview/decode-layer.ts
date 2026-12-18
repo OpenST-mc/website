@@ -22,8 +22,12 @@ interface LayerDocument {
   }[];
 }
 
+/**
+ * Transferable geometry and textures decoded from one viewer layer.
+ */
 export type LayerData = ReturnType<typeof decodeLayer>;
 
+/** Decode GLB layer geometry into transferable typed array views. */
 export function decodeLayer(buffer: ArrayBuffer) {
   // 12-byte GLB header, then JSON and BIN chunks with 8-byte headers.
   const jsonLength = new DataView(buffer).getUint32(12, true);
@@ -43,7 +47,7 @@ export function decodeLayer(buffer: ArrayBuffer) {
     const { POSITION, NORMAL, TEXCOORD_0, COLOR_0 } = primitive.attributes;
     const position = accessor(POSITION);
     const indices = accessor(primitive.indices);
-    const IndexArray = indices.componentType === 5125 ? Uint32Array : Uint16Array;
+    const indexArrayType = indices.componentType === 5125 ? Uint32Array : Uint16Array;
     const vertices = position.count;
     return {
       position: new Int16Array(buffer, position.offset, vertices * 3),
@@ -52,7 +56,7 @@ export function decodeLayer(buffer: ArrayBuffer) {
       normal: new Int8Array(buffer, accessor(NORMAL).offset, vertices * 3),
       uv: new Float32Array(buffer, accessor(TEXCOORD_0).offset, vertices * 2),
       color: new Uint8Array(buffer, accessor(COLOR_0).offset, vertices * 4),
-      indices: new IndexArray(buffer, indices.offset, indices.count),
+      indices: new indexArrayType(buffer, indices.offset, indices.count),
       material: doc.materials[primitive.material]!,
     };
   });

@@ -6,6 +6,7 @@ interface ImageZoomProps {
   onClose: () => void;
 }
 
+/** Show an enlarged image with keyboard and focus management. */
 export function ImageZoom({ url, name, onClose }: ImageZoomProps) {
   const dialogRef = useDialog<HTMLDivElement>(true, onClose);
 
@@ -16,7 +17,10 @@ export function ImageZoom({ url, name, onClose }: ImageZoomProps) {
       aria-modal="true"
       aria-label={`图片预览：${name}`}
       tabIndex={-1}
-      className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-black/90 backdrop-blur-xl cursor-zoom-out"
+      className={
+        'fixed inset-0 z-[200] flex flex-col items-center justify-center ' +
+        'bg-black/90 backdrop-blur-xl cursor-zoom-out'
+      }
       onClick={onClose}
     >
       <button
