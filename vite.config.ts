@@ -37,39 +37,40 @@ const pageAliases: Record<string, string> = {
 };
 
 const viewerVersion = viewerEngineVersion(rootDir, { optional: true });
-const versionedViewerResource = new RegExp(`^(${viewerVersionPattern})/(.+)$`);
+const versionedViewerResource = new RegExp(`^(${viewerVersionPattern})/([^?]+)(.*)$`);
+const brotliTypes: Record<string, string> = {
+  "nucleation.wasm": "application/wasm",
+  "models.zip": "application/zip",
+};
 
 // Serve the same negotiated worker resources as the Vercel rewrites.
 function viewerResources(root: string, dev = false): Connect.NextHandleFunction {
-  const viewerVersion = dev ? viewerEngineVersion(root) : undefined;
+  const directory = path.join(root, viewerResourceDir);
+  const devVersion = dev ? viewerEngineVersion(root) : undefined;
+
   return (req, res, next) => {
-    const url = req.url ?? "";
-    const pathname = url.split("?")[0] ?? "";
-    if (!pathname.startsWith(viewerResourceUrl)) return next();
-    const resource = pathname.slice(viewerResourceUrl.length);
-    const [, version, name] = resource.match(versionedViewerResource) ?? [];
-    if (!version || !name || !viewerEngineFiles.includes(name) || name.endsWith(".br"))
-      return next();
+    const url = req.url;
+    if (!url?.startsWith(viewerResourceUrl)) return next();
+    const [, version, name, query] = url.slice(viewerResourceUrl.length).match(versionedViewerResource) ?? [];
+    if (!version || !name || name.endsWith(".br") || !viewerEngineFiles.includes(name)) return next();
+
+    const file = path.join(directory, dev ? "" : version, name);
     if (dev) {
-      if (version !== viewerVersion) return next();
-      req.url = viewerResourceUrl + name + url.slice(pathname.length);
-    } else if (fs.existsSync(path.join(root, viewerResourceDir, version, name))) {
-      res.setHeader("Cache-Control", viewerCacheControl);
+      if (version !== devVersion) return next();
+      req.url = viewerResourceUrl + name + query;
     } else {
-      return next();
+      if (!fs.existsSync(file)) return next();
+      res.setHeader("Cache-Control", viewerCacheControl);
     }
-    if (name !== "nucleation.wasm" && name !== "models.zip") return next();
+
+    const type = brotliTypes[name];
+    if (!type) return next();
     res.setHeader("Vary", "Accept-Encoding");
-    if (
-      !(req.headers["accept-encoding"] ?? "")
-        .split(",")
-        .some((encoding) => encoding.trim() === "br")
-    )
-      return next();
-    const file = path.join(root, viewerResourceDir, dev ? "" : version, name + ".br");
+    if (!/(?:^|,)\s*br\s*(?:,|$)/.test(req.headers["accept-encoding"] ?? "")) return next();
+
     res.setHeader("Content-Encoding", "br");
-    res.setHeader("Content-Type", name === "models.zip" ? "application/zip" : "application/wasm");
-    fs.createReadStream(file).on("error", next).pipe(res);
+    res.setHeader("Content-Type", type);
+    fs.createReadStream(file + ".br").on("error", next).pipe(res);
   };
 }
 
