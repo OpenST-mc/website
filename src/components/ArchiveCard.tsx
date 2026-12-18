@@ -36,7 +36,7 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
     <div
       className={
         'group bg-panel rounded-[20px] overflow-hidden border border-white/5 ' +
-        'hover:border-brand/40 active:scale-[0.98] transition-all duration-300 ' +
+        'hover:border-brand/40 active:scale-[0.98] transition duration-300 ' +
         'shadow-lg flex flex-col h-full relative'
       }
     >
@@ -49,7 +49,7 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
         aria-label={isFav ? '取消收藏' : '收藏'}
         className={
           'absolute top-4 left-4 z-10 p-2.5 rounded-xl bg-black/20 backdrop-blur-md ' +
-          'border border-white/5 transition-all hover:scale-110 active:scale-90 ' +
+          'border border-white/5 transition hover:scale-110 active:scale-90 ' +
           (isFav ? 'opacity-100 bg-brand/10 border-brand/20' : 'opacity-0 group-hover:opacity-100')
         }
       >
@@ -80,7 +80,7 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
           aria-label="编辑稿件"
           className={
             'absolute top-4 right-4 z-10 bg-brand text-black p-2.5 rounded-xl shadow-xl ' +
-            'opacity-0 group-hover:opacity-100 transition-all hover:scale-110 ' +
+            'opacity-0 group-hover:opacity-100 transition hover:scale-110 ' +
             'active:scale-95'
           }
         >
@@ -112,7 +112,7 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
             fetchPriority={priority ? 'high' : undefined}
             decoding="async"
             onError={markFailed}
-            className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+            className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
           />
         )}
         <div

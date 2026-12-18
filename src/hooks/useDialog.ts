@@ -16,18 +16,25 @@ export function useDialog<T extends HTMLElement>(
 ): RefObject<T | null> {
   const ref = useRef<T>(null);
   const dialogState = useRef({ onClose, covered });
-  dialogState.current = { onClose, covered };
+  useLayoutEffect(() => {
+    dialogState.current = { onClose, covered };
+  }, [onClose, covered]);
 
   // Install keyboard handling before the open dialog is painted.
   useLayoutEffect(() => {
     if (!active) return;
     const container = ref.current;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = container instanceof HTMLDialogElement ? container : null;
+    if (dialog && !dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
 
     const focusables = (): HTMLElement[] => {
       if (!container) return [];
       return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
-        (el) => el.getAttribute('aria-hidden') !== 'true',
+        (el) => el.tabIndex >= 0 && el.getAttribute('aria-hidden') !== 'true',
       );
     };
 
@@ -37,6 +44,7 @@ export function useDialog<T extends HTMLElement>(
     const onKeyDown = (event: KeyboardEvent): void => {
       if (dialogState.current.covered) return;
       if (event.key === 'Escape') {
+        event.preventDefault();
         event.stopPropagation();
         dialogState.current.onClose();
         return;
@@ -66,6 +74,10 @@ export function useDialog<T extends HTMLElement>(
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
+      if (dialog?.open) {
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      }
       previouslyFocused?.focus();
     };
   }, [active]);

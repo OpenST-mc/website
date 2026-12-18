@@ -33,13 +33,13 @@ const initial: HealthData = {
 
 const offlineEndpoint: EndpointState = { status: 'offline', ping: null };
 
-async function probe(url: string): Promise<HealthData['api']> {
+async function probe(url: string, signal: AbortSignal): Promise<HealthData['api']> {
   const start = Date.now();
   const options: RequestInit = {
     method: url === apiHealthUrl ? 'GET' : 'HEAD',
     cache: 'no-store',
     redirect: 'error',
-    signal: AbortSignal.timeout(6000),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
   };
 
   try {
@@ -73,13 +73,13 @@ export interface HealthCheck {
 export function useHealthCheck(): HealthCheck {
   const [data, setData] = useState<HealthData>(initial);
   const [overall, setOverall] = useState<OverallStatus>('loading');
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const inFlight = useRef(false);
+  const inFlight = useRef<AbortController | null>(null);
 
   const check = useCallback(async () => {
     if (inFlight.current) return;
-    inFlight.current = true;
+    const controller = new AbortController();
+    inFlight.current = controller;
+    const signal = controller.signal;
     try {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setData({ portal: offlineEndpoint, api: offlineEndpoint, cdn: offlineEndpoint });
@@ -87,7 +87,12 @@ export function useHealthCheck(): HealthCheck {
         return;
       }
 
-      const [portal, api, cdn] = await Promise.all([probe(portalUrl), probe(apiHealthUrl), probe(cdnHealthUrl)]);
+      const [portal, api, cdn] = await Promise.all([
+        probe(portalUrl, signal),
+        probe(apiHealthUrl, signal),
+        probe(cdnHealthUrl, signal),
+      ]);
+      if (signal.aborted) return;
       setData({ portal, api, cdn });
 
       const statuses = [portal.status, api.status, cdn.status];
@@ -96,18 +101,22 @@ export function useHealthCheck(): HealthCheck {
       else if (statuses.includes('unverified')) setOverall('unverified');
       else setOverall('operational');
     } finally {
-      inFlight.current = false;
+      if (inFlight.current === controller) inFlight.current = null;
     }
   }, []);
 
   useEffect(() => {
     void check();
     const id = window.setInterval(() => void check(), 30000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      inFlight.current?.abort();
+      inFlight.current = null;
+    };
   }, [check]);
 
   const copyDebug = useCallback(() => {
-    const d = dataRef.current;
+    const d = data;
     const statusText = (endpoint: EndpointState) =>
       endpoint.status === 'online' ? `${endpoint.ping}ms` : endpoint.status;
     const info = [
@@ -124,7 +133,7 @@ export function useHealthCheck(): HealthCheck {
       .writeText(info)
       .then(() => notify('success', '诊断信息已复制到剪贴板'))
       .catch(() => notify('error', '复制失败，请检查浏览器剪贴板权限'));
-  }, []);
+  }, [data]);
 
   return { data, overall, refresh: () => void check(), copyDebug };
 }

@@ -1,8 +1,9 @@
+import { MarkdownPreview } from '../../components/MarkdownPreview';
+import { LabeledInput, LabeledTextarea } from '../../components/FormFields';
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
 import { DEFAULT_DESC, buildInfoJson, flattenTagConfig, sanitizeZipName } from '../../lib/packer';
 import { notify } from '../../lib/notify';
+import { downloadFile } from '../../lib/download';
 import { previewAccept, validatePreviewFile, validateUploadFile } from '../../lib/upload';
 import { MaterialIcon } from '../../components/MaterialIcon';
 import '../../../css/ArchiveInput.css';
@@ -27,14 +28,7 @@ export default function Page() {
   const litematicInputRef = useRef<HTMLInputElement>(null);
 
   const flatConfig = useMemo(() => flattenTagConfig(), []);
-  const previewHtml = useMemo(() => {
-    if (!desc) return '';
-    try {
-      return DOMPurify.sanitize(marked.parse(desc, { async: false }));
-    } catch {
-      return '';
-    }
-  }, [desc]);
+  const selectedTags = useMemo(() => new Set(tags), [tags]);
   const isReady = Boolean(name && previewFile && litematicFile);
 
   const toggleTag = (tag: string) =>
@@ -97,19 +91,11 @@ export default function Page() {
       folder.file(litematicFile.name, litematicFile);
 
       const blob = await zip.generateAsync({ type: 'blob' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${sanitizeZipName(name)}.zip`;
-      a.click();
-
-      window.setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        resetEverything();
-        setIsProcessing(false);
-      }, 500);
+      await downloadFile(blob, `${sanitizeZipName(name)}.zip`, 500);
+      resetEverything();
     } catch (e) {
       notify('error', '打包失败: ' + (e as Error).message);
+    } finally {
       setIsProcessing(false);
     }
   };
@@ -194,28 +180,37 @@ export default function Page() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <input
+              <LabeledInput
+                id="packer-name"
+                label="作品名称"
+                fieldClassName="flex-1"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="作品名称"
                 className={
-                  'flex-1 bg-black/40 border border-white/10 p-3 rounded-xl text-white ' +
+                  'w-full bg-black/40 border border-white/10 p-3 rounded-xl text-white ' +
                   'focus:border-[#40B5AD] outline-none text-sm'
                 }
               />
-              <input
+              <LabeledInput
+                id="packer-author"
+                label="作者"
+                fieldClassName="sm:w-1/3"
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="作者"
                 className={
-                  'sm:w-1/3 bg-black/40 border border-white/10 p-3 rounded-xl text-white ' +
+                  'w-full bg-black/40 border border-white/10 p-3 rounded-xl text-white ' +
                   'focus:border-[#40B5AD] outline-none text-sm'
                 }
               />
             </div>
 
             <div className="space-y-2">
-              <textarea
+              <LabeledTextarea
+                id="packer-description"
+                label="简介"
+                fieldClassName=""
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 placeholder="Markdown 简介..."
@@ -239,7 +234,7 @@ export default function Page() {
                         className={
                           'px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all ' +
                           'uppercase tracking-tight ' +
-                          (tags.includes(tag)
+                          (selectedTags.has(tag)
                             ? 'bg-[#40B5AD] text-slate-900 border-[#40B5AD]'
                             : 'bg-white/5 text-slate-500 border-white/10')
                         }
@@ -278,7 +273,7 @@ export default function Page() {
               }
             >
               {desc ? (
-                <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                <MarkdownPreview markdown={desc} />
               ) : (
                 <div className="text-slate-600 text-xs italic">No description to preview...</div>
               )}

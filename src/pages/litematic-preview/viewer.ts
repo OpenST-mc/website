@@ -426,7 +426,7 @@ export class LitematicEngine {
         }, 500);
         if (vControls) vControls.classList.add('fade-guide');
       },
-      { once: true, signal: this.events.signal },
+      { once: true, passive: true, signal: this.events.signal },
     );
   }
 
