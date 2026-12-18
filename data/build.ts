@@ -1,3 +1,4 @@
+import { mapConcurrent } from './concurrency.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -31,14 +32,12 @@ function parentOf(rel: string): string {
   return dir === '.' ? '' : dir;
 }
 
-/**
- * Archive CI writes stable sub-IDs into each folder's .meta.json.
- * Build the missing sub-ID to folder mapping from those records.
- */
-async function collectFolderRecords(rel = ''): Promise<FolderRecord[]> {
+// Archive CI writes stable sub-IDs into each folder's .meta.json.
+// Build the missing sub-ID to folder mapping from those records.
+async function scanFolder(rel: string): Promise<{ records: FolderRecord[]; children: string[] }> {
   const abs = rel ? path.join(contentDir, rel) : contentDir;
   const entries = await fs.readdir(abs, { withFileTypes: true }).catch(() => null);
-  if (!entries) return [];
+  if (!entries) return { records: [], children: [] };
 
   if (entries.some((entry) => entry.isFile() && entry.name === '.meta.json')) {
     const raw = await readJson(path.join(abs, '.meta.json'));
@@ -47,16 +46,21 @@ async function collectFolderRecords(rel = ''): Promise<FolderRecord[]> {
     }
     const id = (raw as Record<string, unknown>).id;
     if (typeof id !== 'string' || !id) throw new Error(`.meta.json 缺少稳定 id: ${rel || '.'}`);
-    return [{ id, category: parentOf(rel), folder: path.posix.basename(rel) }];
+    return { records: [{ id, category: parentOf(rel), folder: path.posix.basename(rel) }], children: [] };
   }
 
-  const records: FolderRecord[] = [];
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
-    if (rel === '' && reserved.has(entry.name)) continue;
-    records.push(...(await collectFolderRecords(rel ? `${rel}/${entry.name}` : entry.name)));
-  }
-  return records;
+  const children = entries
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && (rel !== '' || !reserved.has(entry.name)))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((entry) => (rel ? `${rel}/${entry.name}` : entry.name));
+  return { records: [], children };
+}
+
+async function collectFolderRecords(paths = ['']): Promise<FolderRecord[]> {
+  const groups = await mapConcurrent(paths, 8, scanFolder);
+  const records = groups.flatMap((group) => group.records);
+  const children = groups.flatMap((group) => group.children);
+  return children.length ? records.concat(await collectFolderRecords(children)) : records;
 }
 
 async function build(): Promise<void> {
