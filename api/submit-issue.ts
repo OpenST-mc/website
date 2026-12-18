@@ -1,5 +1,5 @@
-import { proxyHeaders, validateWrite } from '../src/lib/proxy-sign';
-import { readEdgeSession } from '../src/lib/edge-session';
+import { proxyHeaders, validateWrite } from '../src/lib/auth/proxy-sign';
+import { readEdgeSession } from '../src/lib/auth/edge-session';
 
 // ADR-005: submission Issue proxy for authenticated users.
 // Verify Auth.js, then sign the Worker request with the session

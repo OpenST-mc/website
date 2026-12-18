@@ -8,6 +8,17 @@ OpenST的官方网站
 
 采用 React + TypeScript + Vike（SSG 预渲染）+ Tailwind CSS + CF Workers + Vercel Functions 架构
 
+## 代码组织
+
+- `src/pages/`：Vike 路由入口、配置、页面元数据和服务端数据加载。
+- `src/features/`：按业务功能维护页面、组件、Hooks 和局部样式。
+- `src/components/`：按用途分类的通用组件。
+- `src/hooks/`：通用 Hooks。
+- `src/lib/`：按存档、认证、数据契约、通知、文件、HTTP 和投影工具分类的共享逻辑。
+- `test/`：按功能分类的单元、组件和集成测试。
+
+目录明细和新增文件的归属规则见[功能目录约定](src/organize-code-by-feature.adr.md)。
+
 ## 鸣谢 & 参考 (Acknowledgments)
 
 本项目的实现离不开以下优秀开源项目的启发与代码支持：

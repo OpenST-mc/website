@@ -1,7 +1,7 @@
 import { readFile, truncate, writeFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import JSZip from 'jszip';
-import type { ArchiveItem } from '../src/lib/types';
+import type { ArchiveItem } from '../src/lib/contracts/types';
 
 const previewInput = 'input[accept=".png,.jpg,.jpeg,.webp"]';
 const preview = {

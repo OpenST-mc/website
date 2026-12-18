@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { archiveImages } from '../src/lib/archive-images.ts';
+import { archiveImages } from '../src/lib/archive/archive-images.ts';
 import {
   viewerEngineFiles,
   viewerEngineVersion,
@@ -17,13 +17,13 @@ const out = path.join(root, 'dist', 'client');
 
 // Map each public route to its expected prerendered HTML file.
 const routes: Array<{ route: string; file: string; clientEntry?: string }> = [
-  { route: '/', file: 'index.html', clientEntry: 'index_portal-client' },
-  { route: '/404', file: '404.html', clientEntry: 'error_error-client' },
+  { route: '/', file: 'index.html', clientEntry: 'pages_index_portal-client' },
+  { route: '/404', file: '404.html', clientEntry: 'pages_error_error-client' },
   { route: '/health', file: 'health/index.html' },
   {
     route: '/profile/april/december',
     file: 'profile/april/december/index.html',
-    clientEntry: 'credits_credits-client',
+    clientEntry: 'pages_credits_credits-client',
   },
   { route: '/admin_tools', file: 'admin_tools/index.html' },
   { route: '/admin_tools/admin_edit', file: 'admin_tools/admin_edit/index.html' },
@@ -32,12 +32,12 @@ const routes: Array<{ route: string; file: string; clientEntry?: string }> = [
   {
     route: '/Extra-Function/litematic-converter',
     file: 'Extra-Function/litematic-converter/index.html',
-    clientEntry: 'litematic-converter_converter-client',
+    clientEntry: 'features_litematic-converter_converter-client',
   },
   {
     route: '/Extra-Function/litematic-preview',
     file: 'Extra-Function/litematic-preview/index.html',
-    clientEntry: 'litematic-preview_preview-client',
+    clientEntry: 'features_litematic-preview_preview-client',
   },
 ];
 
@@ -63,7 +63,7 @@ function checkHtmlOnly(route: string, html: string, clientEntry: string): void {
     if (!/\bsrc="[^"]+"/.test(tag) && !/\btype="application\/ld\+json"/.test(tag)) fail(`${route} 包含内联脚本`);
   }
   const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]!);
-  const entryPattern = new RegExp(`^/assets/entries/src_pages_${clientEntry}\\.[\\w-]+\\.js$`);
+  const entryPattern = new RegExp(`^/assets/entries/src_${clientEntry}\\.[\\w-]+\\.js$`);
   if (scripts.filter((src) => entryPattern.test(src)).length !== 1) fail(`${route} 缺少独立客户端入口`);
   for (const script of scripts) {
     if (script !== '/vendor/insights.bundle.js' && !entryPattern.test(script)) fail(`${route} 加载额外脚本: ${script}`);
@@ -120,7 +120,7 @@ for (const rel of requiredAssets) {
     fs.existsSync(previewHtmlPath) &&
     fs
       .readFileSync(previewHtmlPath, 'utf8')
-      .match(/src="(\/assets\/entries\/src_pages_litematic-preview_preview-client[^"]+)"/)?.[1];
+      .match(/src="(\/assets\/entries\/src_features_litematic-preview_preview-client[^"]+)"/)?.[1];
   if (previewScript && fs.existsSync(path.join(out, previewScript))) {
     const code = fs.readFileSync(path.join(out, previewScript), 'utf8');
     if (!code.includes(`${viewerResourceUrl}${version}/mesh-worker.js`))
