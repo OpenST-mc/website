@@ -2,7 +2,7 @@
 // SSR/水合安全门：在纯 Node（无 jsdom 全局）下渲染页面与组件。
 // 任何渲染期访问 window/document/localStorage/navigator
 // 都会在此抛 ReferenceError。
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { createElement, type ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
 import IndexPage from '../src/pages/index/+Page.tsx';
@@ -10,7 +10,7 @@ import HealthPage from '../src/pages/health/+Page.tsx';
 import UploadPage from '../src/pages/upload/+Page.tsx';
 import AdminToolsPage from '../src/pages/admin_tools/+Page.tsx';
 import AdminEditPage from '../src/pages/admin_tools/admin_edit/+Page.tsx';
-import CreditsPage from '../src/pages/credits/+Page.tsx';
+import CreditsPage from '../src/pages/credits/+Page.server.tsx';
 import ConverterPage from '../src/pages/litematic-converter/+Page.tsx';
 import PreviewPage from '../src/pages/litematic-preview/+Page.tsx';
 import { NavBar } from '../src/components/NavBar.tsx';

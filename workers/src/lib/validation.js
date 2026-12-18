@@ -29,6 +29,15 @@ export function normalizeInfoPatch(raw) {
   return Object.keys(patch).length ? patch : null;
 }
 
+// 文件名禁用字符：斜杠、反斜杠与控制字符。
+function hasUnsafeFileNameChar(name) {
+  for (let i = 0; i < name.length; i += 1) {
+    const code = name.charCodeAt(i);
+    if (code === 0x2f || code === 0x5c || code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 function isSafeFileName(name) {
   return (
     typeof name === 'string' &&
@@ -36,7 +45,7 @@ function isSafeFileName(name) {
     name.length <= 200 &&
     name !== '.' &&
     name !== '..' &&
-    !/[\/\\\u0000-\u001f\u007f]/.test(name)
+    !hasUnsafeFileNameChar(name)
   );
 }
 
