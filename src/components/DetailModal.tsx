@@ -6,10 +6,12 @@ import { parseDownloadStats } from '../lib/schema';
 import { notify } from '../lib/notify';
 import { useDialog } from '../hooks/useDialog';
 import type { ArchiveItem } from '../lib/types';
+import { ArchivePicture } from './ArchivePicture';
 
 interface DetailModalProps {
   item: ArchiveItem;
   isAdmin: boolean;
+  zoomOpen?: boolean;
   useProxy: boolean;
   onToggleProxy: (v: boolean) => void;
   onClose: () => void;
@@ -21,6 +23,7 @@ interface DetailModalProps {
 export function DetailModal({
   item,
   isAdmin,
+  zoomOpen,
   useProxy,
   onToggleProxy,
   onClose,
@@ -32,7 +35,7 @@ export function DetailModal({
   const [previewFailed, setPreviewFailed] = useState(false);
   const previewSrc = item.display || item.preview;
   const titleId = useId();
-  const dialogRef = useDialog<HTMLDivElement>(true, onClose);
+  const dialogRef = useDialog<HTMLDivElement>(true, onClose, zoomOpen);
 
   useEffect(() => {
     setPreviewFailed(false);
@@ -127,12 +130,20 @@ export function DetailModal({
         <div className="flex flex-col md:flex-row w-full overflow-y-auto md:overflow-visible">
           <div className="w-full md:w-3/5 bg-black/20 flex items-center justify-center border-b md:border-b-0 md:border-r border-white/5 p-4 md:p-10 md:sticky md:top-0 h-auto md:h-[90vh]">
             {previewSrc && !previewFailed ? (
-              <img
+              <ArchivePicture
+                kind="detail"
+                responsive={item.responsive}
                 src={previewSrc}
                 alt={item.name}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onImageZoom((e.target as HTMLImageElement).src, item.name);
+                role="button"
+                tabIndex={0}
+                aria-label={`放大预览图：${item.name}`}
+                onClick={() => onImageZoom(item.original || item.preview || previewSrc, item.name)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
                 }}
                 onError={() => setPreviewFailed(true)}
                 className="w-full h-auto md:max-h-full object-contain rounded-xl shadow-2xl cursor-zoom-in"
