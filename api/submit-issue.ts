@@ -1,4 +1,4 @@
-import { PROXY_SIG_HEADER, PROXY_TOKEN_HEADER, PROXY_TS_HEADER, signProxyRequest } from '../src/lib/proxy-sign';
+import { proxyHeaders, validateWrite } from '../src/lib/proxy-sign';
 import { readEdgeSession } from '../src/lib/edge-session';
 
 // 方案 B（ADR-005）：任意已登录用户的投稿 Issue 代理。
@@ -17,20 +17,18 @@ export default async function handler(request: Request): Promise<Response> {
   const secret = process.env.WORKER_PROXY_SECRET;
   if (!secret) return json(500, { error: 'Proxy not configured' });
 
+  const rejected = validateWrite(request, 'application/json');
+  if (rejected) return rejected;
+
   const session = await readEdgeSession(request);
   if (!session?.ghToken) return json(401, { error: 'Unauthorized' });
 
   const body = await request.arrayBuffer();
-  const timestamp = Math.floor(Date.now() / 1000).toString();
-  const signature = await signProxyRequest(secret, timestamp, body, session.ghToken);
-
   const upstream = await fetch(`${WORKER_BASE}/api/submit-issue`, {
     method: 'POST',
     headers: {
       'content-type': request.headers.get('content-type') ?? 'application/json',
-      [PROXY_TS_HEADER]: timestamp,
-      [PROXY_TOKEN_HEADER]: session.ghToken,
-      [PROXY_SIG_HEADER]: signature,
+      ...(await proxyHeaders(request, secret, body, session.ghToken)),
     },
     body,
   });

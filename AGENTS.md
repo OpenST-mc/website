@@ -8,7 +8,7 @@
 
 ```bash
 pnpm run dev              # Vite dev server → localhost:4000（0.0.0.0，CORS 开启）
-pnpm run build            # data/build.ts → sitemap → vendor → vp build（Vike SSG）→ build:static → check:build
+pnpm run build            # data/build.ts → sitemap → vendor → vp build → prerender → build:static → check:build
 pnpm run preview          # 预览 SSG 生产产物 dist/client（与 Vercel 服务同一产物；E2E 基座）
 pnpm run worker:dev       # Wrangler 本地运行 workers/src
 pnpm run worker:check     # Wrangler dry-run 打包校验
@@ -16,7 +16,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name/co
 pnpm run doctor           # React Doctor 扫描（advisory）
 ```
 
-- `pnpm run build` 顺序固定，不得调换或跳段：`data/build.ts` 导入 `content/` 子模块的 `data/index.json` 与 `_meta/index-by-id.json`，生成 `archive/data/database.json`；随后执行 `build:sitemap`、`build:vendor`、`vp build`（Vike `prerender: true` 产出 `dist/client`）、`build:static`、`check:build`（路由/SEO/资产/CSP 断言）。`content/` 子模块缺失会导致构建、E2E 与断言失败（CI 使用 recursive checkout）。
+- `pnpm run build` 顺序固定，不得调换或跳段：`data/build.ts` 导入 `content/` 子模块的 `data/index.json` 与 `_meta/index-by-id.json`，生成 `archive/data/database.json`；随后执行 `build:sitemap`、`build:vendor`、`vp build`、`node scripts/prerender.ts`（Vike API 生成 SSG HTML；`vp build` 走 Vite JS API，不会触发 Vike CLI 的自动预渲染）、`build:static`、`check:build`（路由/SEO/资产/CSP 断言）。`content/` 子模块缺失会导致构建、E2E 与断言失败（CI 使用 recursive checkout）。
 - `pnpm run build:vendor` 从 node_modules 复制第三方 dist 到 `vendor/` 并以 esbuild 打包 `packages/js/insights-src.js` → `insights.bundle.js`。产物不入库；`pnpm run dev` 的 `predev` 会先执行 `data/build.ts` 与 `build:vendor`。
 - Worker 部署也可手动触发 `.github/workflows/deploy-worker.yml`（需仓库 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）。
 - 依赖安装：`pnpm install`（CI 用 `--frozen-lockfile`）。Vercel 不覆盖 `installCommand`，按 `pnpm-lock.yaml`（lockfileVersion 9.0）自动选择受支持的 pnpm；子模块更新在 `vercel.json` `buildCommand` 内执行。
@@ -34,6 +34,7 @@ pnpm run doctor           # React Doctor 扫描（advisory）
 ## 本地开发与生产一致性
 
 - `vite.config.ts` 的 `devPublicRewrites` 镜像 `vercel.json` rewrites：本地访问 `/fonts/*`、`/images/*`、`/Traditional-Simplefild/*`、`/Extra-Function/*`（静态资源）行为与生产一致；页面路由（`/`、`/archive`、`/upload`、`/admin_tools`、`/health`、`/profile/april/december`、`/Extra-Function/*`）由 Vike 接管，不要用物理路径（如 `/apps/extra/`）判断线上表现。
+- 门户字体 JetBrains Mono 由 `@fontsource/jetbrains-mono` 提供（`css/input.css` 导入 latin 权重 CSS），Vite 打包为哈希资源；历史公开 URL `/fonts/JetBrainsMono-Bold.woff2` 由 dev 中间件与 `build:static` 从 Fontsource 读取/复制，仓库不保存字体二进制。
 - `preview` 服务 SSG 产物 `dist/client`，页面 HTML 均在构建期预渲染，不存在「预览 ≠ 生产形态」的差异。
 
 ## 目录结构
@@ -44,13 +45,13 @@ pnpm run doctor           # React Doctor 扫描（advisory）
 | `api/`                                   | Vercel Functions：share、download/stats；`auth/*`（Auth.js Edge）、`admin/*` 与 `submit-issue`（服务签名代理到 Worker） |
 | `apps/extra/litematic-preview/resource/` | WebGL 预览器运行时资源（经典脚本/贴图），构建期拷入输出；页面本体在 `src/pages/litematic-*`                             |
 | `packages/js/insights-src.js`            | 埋点打包源码（esbuild → `vendor/insights.bundle.js`）                                                                   |
-| `assets/`                                | fonts、images、s2t 简繁词典                                                                                             |
-| `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                          |
-| `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                 |
+| `assets/`                                | images、s2t 简繁词典                                                                                                    |
+| `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                         |
+| `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                |
 | `scripts/` `data/`                       | 构建/守卫/生成脚本（`check-paths.js`、`check-build.ts`、`build-static.ts`）                                             |
 | `workers/src/`                           | CF Workers 源码（`index.js` + 路由/库模块，Wrangler 打包部署）                                                          |
 | `wrangler.jsonc`                         | Worker 构建/部署配置（`name` 必须与现有 Cloudflare Worker 一致）                                                        |
-| `vendor/` `webfonts/`                    | 自托管第三方运行时（`build:vendor` 构建期生成，不入库）                                                                  |
+| `vendor/` `webfonts/`                    | 自托管第三方运行时（`build:vendor` 构建期生成，不入库）                                                                 |
 
 ## 公开 URL 兼容
 
@@ -69,7 +70,7 @@ pnpm run doctor           # React Doctor 扫描（advisory）
 
 - CSP 严格模式（`script-src 'self' https://va.vercel-scripts.com`，不含 `'unsafe-eval'`），所有页面禁内联 `<script>`/事件属性；`check:build` 断言 CSP。
 - 认证：Auth.js（`@auth/core`）GitHub OAuth，JWT 会话 Cookie 为 HttpOnly；前端 `useSession` 只读非敏感资料，不缓存令牌。
-- 管理员特权：Vercel `api/admin/*`、`api/submit-issue` 在 Edge 侧解析 Auth.js 会话（`src/lib/edge-session.ts`），以服务签名（`src/lib/proxy-sign.ts`）转发 CF Worker（ADR-005 方案 B）；Worker 侧 `/api/check-admin` 仍在 WAF 白名单内。
+- 管理员特权：Vercel `api/admin/*`、`api/submit-issue` 在 Edge 侧解析 Auth.js 会话（`src/lib/edge-session.ts`），以绑定用途、方法和路径的服务签名（`src/lib/proxy-sign.ts`）转发 CF Worker（ADR-005 方案 B）。编辑状态从 `POST /api/admin/update-info` 的 `edit-state` 模式读取；保存按修订号提交变更字段，过期返回 409。
 
 ## 后端
 
