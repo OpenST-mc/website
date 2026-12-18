@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /** Public prefix for versioned viewer engine resources. */
@@ -20,14 +20,12 @@ export const viewerVersionPattern = 'v-[a-f0-9]{16}';
 export const viewerCacheControl = 'public, max-age=31536000, immutable';
 
 /** Derive a viewer version from its engine and built resources. */
-export function viewerEngineVersion(root: string): string {
+export function viewerEngineVersion(root: string, options: { optional?: boolean } = {}): string {
   const hash = createHash('sha256');
   for (const file of viewerEngineFiles) {
-    hash.update(
-      createHash('sha256')
-        .update(readFileSync(path.join(root, viewerResourceDir, file)))
-        .digest(),
-    );
+    const filePath = path.join(root, viewerResourceDir, file);
+    if (options.optional && !existsSync(filePath)) continue;
+    hash.update(createHash('sha256').update(readFileSync(filePath)).digest());
   }
   return `v-${hash.digest('hex').slice(0, 16)}`;
 }
