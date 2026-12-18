@@ -24,19 +24,23 @@
     "test": "vp test run",
     "test:e2e": "playwright test",
     "check:paths": "node scripts/check-paths.js",
-    "build": "node data/build.ts && pnpm run build:sitemap && pnpm run build:vendor && vp build && pnpm run build:static && pnpm run check:build"
+    "build": "node data/build.ts && pnpm run build:sitemap && pnpm run build:vendor && vp build && node scripts/prerender.ts && pnpm run build:static && pnpm run check:build"
   },
   "dependencies": {
     "@auth/core": "0.41.3",
     "@upstash/redis": "^1.41.1",
+    "nucleation": "0.14.1",
+    "preact": "11.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-streaming": "0.4.29",
-    "vike": "0.4.267",
-    "vike-react": "0.6.29"
+    "three": "0.187.0",
+    "vike": "0.5.1",
+    "vike-react": "0.6.35"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "^4.3.5",
@@ -45,9 +49,12 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@typescript/native": "npm:typescript@7.0.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "@vitejs/plugin-react": "6.3.1",
+    "binaryen": "123.0.0",
     "deepslate": "^0.27.3",
     "dompurify": "^3.5.1",
     "esbuild": "0.28.2",
@@ -60,7 +67,7 @@
     "react-doctor": "0.9.23",
     "sharp": "0.35.6",
     "tailwindcss": "^4.3.5",
-    "typescript": "5.9.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "wrangler": "4.173.1"

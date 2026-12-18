@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { Identifier } from 'deepslate';
+import { Cull, Identifier } from 'deepslate';
 import type { BlockModel, TextureAtlasProvider } from 'deepslate';
 import {
   getMaterialList,
@@ -183,14 +183,9 @@ describe('loadDeepslateResources', () => {
     expect(resources.getTextureUV(Identifier.parse('minecraft:block/test_textured'))).toEqual([0, 0, 1, 1]);
 
     const model = resources.getBlockModel('minecraft:block/test_textured') as BlockModel;
-    const buffers = model.getBuffers(
-      Identifier.parse('minecraft:test_textured'),
-      {},
-      resources as unknown as TextureAtlasProvider,
-      0,
-      { up: false, down: false, east: false, west: false, north: false, south: false },
-    );
-    expect(buffers.texCoord).toHaveLength(8);
+    const mesh = model.getMesh(resources as unknown as TextureAtlasProvider, Cull.none());
+    expect(mesh.quadVertices()).toBe(4);
+    expect(mesh.quads[0]?.vertices().every((vertex) => Array.isArray(vertex.texture))).toBe(true);
   });
 });
 
