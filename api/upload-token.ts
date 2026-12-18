@@ -1,5 +1,5 @@
-import { readEdgeSession } from '../src/lib/edge-session';
-import { signUploadToken } from '../src/lib/proxy-sign';
+import { readEdgeSession } from '../src/lib/auth/edge-session';
+import { signUploadToken } from '../src/lib/auth/proxy-sign';
 
 // ADR-005 extension: authorize direct submission uploads.
 // Send uploads up to 50 MB directly to the Worker, bypassing Edge
