@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   buildFolderMap,
@@ -62,14 +63,55 @@ async function build(): Promise<void> {
   console.log('正在导入 archive CI 数据库（content/data/index.json）...');
   console.time('导入耗时');
 
-  const index = parseArchiveIndex(await readJson(INDEX_FILE));
-  const metaIndex = parseMetaIndex(await readJson(META_INDEX_FILE));
-  verifyMetaIndex(index, metaIndex);
-
-  const folders = buildFolderMap(await collectFolderRecords());
-  const database = mapArchiveDatabase(index, folders);
-
+  const manifestFile = path.join(CONTENT_DIR, 'data/release.json');
+  const hasManifest = await fs.stat(manifestFile).then(
+    () => true,
+    (error) => {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    },
+  );
+  const source = await readJson(hasManifest ? manifestFile : INDEX_FILE);
+  const index = parseArchiveIndex(source);
+  const records = hasManifest
+    ? (source as (FolderRecord & { folderPath: string; aliases: string[] })[]).map((record) => {
+        if (
+          record.folderPath !== path.posix.join(record.category, record.folder) ||
+          !record.aliases.includes(record.folder)
+        ) {
+          throw new Error(`Invalid release location: ${record.id}`);
+        }
+        return record;
+      })
+    : await collectFolderRecords();
+  if (!hasManifest) verifyMetaIndex(index, parseMetaIndex(await readJson(META_INDEX_FILE)));
+  const database = mapArchiveDatabase(index, buildFolderMap(records));
+  const revision = execFileSync('git', ['-C', CONTENT_DIR, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const aliases: Record<string, string> = Object.create(null);
+  const items = Object.fromEntries(
+    database.map((item, i) => {
+      const names = hasManifest ? (source as { aliases: string[] }[])[i]!.aliases : [item.id];
+      for (const name of names) aliases[name] ??= item.sub_id;
+      const { name, description, preview, category, id, filename } = item;
+      return [
+        item.sub_id,
+        {
+          name,
+          description: description
+            .replace(/[#*`>!-]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 150),
+          preview,
+          folderPath: path.posix.join(category, id),
+          filename,
+        },
+      ];
+    }),
+  );
   await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
+  await fs.writeFile(path.join(root, 'data/function-index.json'), JSON.stringify({ revision, aliases, items }));
+
   await fs.writeFile(OUTPUT_FILE, JSON.stringify(database, null, 4));
 
   console.log(`导入成功：${database.length} 个稿件（sub-id 由 archive CI/CD 维护）`);

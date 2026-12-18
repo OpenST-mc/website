@@ -2,6 +2,7 @@
 // 1:1 port of apps/portal/scripts/logic.js (behaviour preserved).
 
 import { TAG_CONFIG, type TagCategoryConfig } from './config.ts';
+import type { ArchiveDict } from './types.ts';
 
 /** 过滤逻辑所需的最小字段；完整领域类型见 types.ts 的 ArchiveItem。 */
 export interface FilterableItem {
@@ -16,7 +17,32 @@ export interface FilterableItem {
 /** Selected tags per category; absent means no selection. */
 export type SelectedTags = Record<string, string[] | undefined>;
 
-export type NormalizeFn = (value: string) => string;
+type NormalizeFn = (value: string) => string;
+
+function getSearchFields(item: FilterableItem, normalize: NormalizeFn) {
+  return {
+    text: [item.name ?? '', item.author ?? '', item.description ?? ''].map(normalize),
+    tags: (item.tags ?? []).map((tag) => tag.toLowerCase()),
+    subId: item.sub_id?.toLowerCase(),
+  };
+}
+
+interface SearchIndex {
+  normalize: NormalizeFn;
+  fields: ReadonlyMap<FilterableItem, ReturnType<typeof getSearchFields>>;
+}
+
+export function createSearchIndex(items: FilterableItem[], dict: ArchiveDict): SearchIndex {
+  const variants = new Map<string, string>();
+  for (const [i, char] of dict.t.entries()) {
+    // Preserve the original first-match lookup.
+    if (!variants.has(char)) variants.set(char, dict.s[i] ?? char);
+  }
+
+  const normalize = (value: string) =>
+    Array.from(value.toLowerCase().trim(), (char) => variants.get(char) ?? char).join('');
+  return { normalize, fields: new Map(items.map((item) => [item, getSearchFields(item, normalize)])) };
+}
 
 // 处理标签展开
 function getExpandedTags(config: TagCategoryConfig | undefined, val: string): string[] {
@@ -60,31 +86,34 @@ export function getFilteredList<T extends FilterableItem>(
   data: T[] | null | undefined,
   search: string | null | undefined,
   selected: SelectedTags,
-  normalizeFn?: NormalizeFn,
+  index?: SearchIndex,
 ): T[] {
   if (!data) return [];
 
   const query = search ? search.toLowerCase().trim() : '';
 
   // 检查是否有任何标签被选中
-  const hasActiveTags = Object.values(selected).some((arr) => arr && arr.length > 0);
+  const activeTags = Object.entries(selected).filter(([, tags]) => tags?.length);
 
   // 快速放行逻辑：如果搜索框为空且没有选中任何标签，直接返回原始数据
   // 这能确保“清除所有筛选”操作在 UI 上得到最快响应
-  if (!query && !hasActiveTags) {
+  if (!query && !activeTags.length) {
     return data;
   }
 
   // 1. Staff 强定位模式
   if (query.includes('sub-')) {
-    return data.filter((item) => item.sub_id && item.sub_id.toLowerCase().includes(query));
+    return data.filter((item) => (index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase())?.includes(query));
   }
+
+  const tagQuery = query.startsWith('#') ? query.slice(1) : null;
+  const normQuery = tagQuery === null ? (index?.normalize(query) ?? query) : '';
 
   // 2. 普通过滤模式
   return data.filter((item) => {
     // 侧边栏标签过滤
-    const matchSidebarTags = Object.entries(selected).every(([cat, valList]) => {
-      if (!valList || valList.length === 0) return true;
+    const matchSidebarTags = activeTags.every(([cat, valList]) => {
+      if (!valList) return true;
       const config = TAG_CONFIG[cat];
 
       return valList.every((val) => {
@@ -117,23 +146,15 @@ export function getFilteredList<T extends FilterableItem>(
     if (!query) return true;
 
     // #前缀模式
-    if (query.startsWith('#')) {
-      const tagQuery = query.slice(1);
+    if (tagQuery !== null) {
       if (!tagQuery) return true;
-      return item.tags ? item.tags.some((t) => t.toLowerCase().includes(tagQuery)) : false;
+      const tags = index?.fields.get(item)?.tags ?? item.tags?.map((tag) => tag.toLowerCase());
+      return tags?.some((tag) => tag.includes(tagQuery)) ?? false;
     }
 
     // 常规模糊匹配
-    const normQuery = normalizeFn ? normalizeFn(query) : query;
-    const normName = normalizeFn ? normalizeFn(item.name || '') : (item.name || '').toLowerCase();
-    const normAuthor = normalizeFn ? normalizeFn(item.author || '') : (item.author || '').toLowerCase();
-    const normDesc = normalizeFn ? normalizeFn(item.description || '') : (item.description || '').toLowerCase();
-
-    const matchText = normName.includes(normQuery) || normAuthor.includes(normQuery) || normDesc.includes(normQuery);
-
-    const matchTags = item.tags ? item.tags.some((t) => t.toLowerCase().includes(query)) : false;
-
-    return matchText || matchTags;
+    const fields = index?.fields.get(item) ?? getSearchFields(item, (value) => value.toLowerCase());
+    return fields.text.some((field) => field.includes(normQuery)) || fields.tags.some((tag) => tag.includes(query));
   });
 }
 
@@ -200,10 +221,13 @@ export function calculateDynamicTags<T extends FilterableItem>(
 // 路径转义
 export function getSafePath(path: string | null | undefined): string {
   if (!path) return '';
-  return path
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/');
+  return (
+    path
+      .split('/')
+      // The preview server matches '+' only in its literal spelling.
+      .map((segment) => encodeURIComponent(segment).replaceAll('%2B', '+'))
+      .join('/')
+  );
 }
 
 // 预览页直链：与 preview 同目录的存档文件（站点静态服务 /content/**，同源、无跳转依赖）。

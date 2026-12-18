@@ -88,13 +88,21 @@ export async function handleAdmin({ request, env, config, proxy }) {
     return response.json();
   };
   const { commit } = await gh('branches/main');
-  const revision = grant ? grant.revision : adminRevision(input, proxy, commit.sha);
-  if (!editState && revision !== commit.sha) return conflict();
   const { entry, status } = await resolveReleaseItem(config.archiveRepo, commit.sha, folder);
   if (!entry) return fail(status, 'Archive location is missing or ambiguous');
   const prefix = entry.folderPath;
   const encodedPath = prefix.split('/').map(encodeURIComponent).join('/');
   const dir = `contents/${encodedPath}`;
+  // The directory entry's tree SHA covers only this submission.
+  const parent = dir.slice(0, dir.lastIndexOf('/'));
+  const folderRevision = async (sha) => {
+    const siblings = await gh(`${parent}?ref=${sha}`);
+    return siblings.find((file) => file.type === 'dir' && file.path === prefix)?.sha;
+  };
+  const revision = await folderRevision(commit.sha);
+  if (!revision) return conflict();
+  const expected = grant ? grant.revision : adminRevision(input, proxy, revision);
+  if (!editState && expected !== revision) return conflict();
   const ref = `?ref=${commit.sha}`;
   const meta = parseArchiveObject((await gh(`${dir}/.meta.json${ref}`)).content);
   if (!meta) return fail(502, 'Invalid .meta.json: expected a JSON object');
@@ -113,7 +121,7 @@ export async function handleAdmin({ request, env, config, proxy }) {
         {
           id: entry.id,
           folder: folderName,
-          revision: commit.sha,
+          revision,
           name: info.name || folderName,
           author: info.author || 'Unknown',
           tags: info.tags || [],
@@ -162,12 +170,14 @@ export async function handleAdmin({ request, env, config, proxy }) {
     tree: nextTree.sha,
     parents: [commit.sha],
   });
+  const nextRevision = action === 'delete-archive' ? null : await folderRevision(next.sha);
+  if (action !== 'delete-archive' && !nextRevision) return fail(502, 'Missing updated archive folder');
   try {
     await gh('git/refs/heads/main', 'PATCH', { sha: next.sha, force: false });
   } catch (error) {
-    if (error.status === 409 || (error.status === 422 && (await gh('branches/main')).commit.sha !== revision))
+    if (error.status === 409 || (error.status === 422 && (await gh('branches/main')).commit.sha !== commit.sha))
       return conflict();
     throw error;
   }
-  return Response.json({ success: true, revision: next.sha }, { headers });
+  return Response.json({ success: true, revision: nextRevision }, { headers });
 }
