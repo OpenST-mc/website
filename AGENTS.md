@@ -45,12 +45,12 @@ pnpm run doctor           # React Doctor 扫描（advisory）
 | `apps/extra/litematic-preview/resource/` | WebGL 预览器运行时资源（经典脚本/贴图），构建期拷入输出；页面本体在 `src/pages/litematic-*`                             |
 | `packages/js/insights-src.js`            | 埋点打包源码（esbuild → `vendor/insights.bundle.js`）                                                                   |
 | `assets/`                                | fonts、images、s2t 简繁词典                                                                                             |
-| `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                          |
-| `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                 |
+| `css/`                                   | Tailwind v4 三入口样式源（`@source` 扫描 `src/`，由 Vite 编译）                                                         |
+| `archive/data/database.json`             | SSG 构建期数据源（`data/build.ts` 从 `content/` 子模块索引重建，不入库）                                                |
 | `scripts/` `data/`                       | 构建/守卫/生成脚本（`check-paths.js`、`check-build.ts`、`build-static.ts`）                                             |
 | `workers/src/`                           | CF Workers 源码（`index.js` + 路由/库模块，Wrangler 打包部署）                                                          |
 | `wrangler.jsonc`                         | Worker 构建/部署配置（`name` 必须与现有 Cloudflare Worker 一致）                                                        |
-| `vendor/` `webfonts/`                    | 自托管第三方运行时（`build:vendor` 构建期生成，不入库）                                                                  |
+| `vendor/` `webfonts/`                    | 自托管第三方运行时（`build:vendor` 构建期生成，不入库）                                                                 |
 
 ## 公开 URL 兼容
 
