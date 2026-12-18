@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { MeshConfig, MeshResult, ResourcePack, Schematic } from 'nucleation';
-import { expect, it } from 'vitest';
+import { expect, it } from 'vite-plus/test';
 import { decodeLayer } from '../src/pages/litematic-preview/decode-layer';
 
 it('transfers the textured stone and water primitives of a Nucleation layer in world coordinates', () => {

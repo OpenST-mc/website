@@ -67,3 +67,4 @@ temp-opencode/
 /data/skills/
 
 /data/function-index.json
+.vitest/

@@ -21,6 +21,13 @@ export async function getCsrfToken(): Promise<string> {
   return typeof data?.csrfToken === 'string' ? data.csrfToken : '';
 }
 
+function hasControlChars(v: string): boolean {
+  for (let i = 0; i < v.length; i += 1) {
+    if (v.charCodeAt(i) <= 0x1f) return true;
+  }
+  return false;
+}
+
 // 开放重定向防护：callbackUrl 仅允许站内相对路径。
 // 拒绝绝对 URL（`https://evil.com`）、协议相对（`//evil.com`）、
 // 反斜杠绕过（`/\evil.com`）与控制字符。
@@ -28,7 +35,7 @@ export function sanitizeCallbackUrl(url: unknown): string {
   if (typeof url !== 'string' || url.length === 0) return '/';
   if (!url.startsWith('/')) return '/';
   if (url.startsWith('//') || url.startsWith('/\\')) return '/';
-  if (/[\u0000-\u001f]/.test(url)) return '/';
+  if (hasControlChars(url)) return '/';
   return url;
 }
 

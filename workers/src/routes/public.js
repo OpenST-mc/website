@@ -66,7 +66,8 @@ export async function handleArchiveUpload({ request, env, url, config }) {
 
   const zipFile = fd.get('zip');
   const previewFile = fd.get('preview');
-  const name = (fd.get('name') || '').toString().slice(0, 100);
+  const rawName = fd.get('name');
+  const name = typeof rawName === 'string' ? rawName.slice(0, 100) : '';
 
   // 类型校验：预览图必须为图片，压缩包必须为 zip
   if (!previewFile || (previewFile.type && !previewFile.type.startsWith('image/'))) {

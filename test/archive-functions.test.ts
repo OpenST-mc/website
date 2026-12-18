@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { ArchiveItem } from '../src/lib/types';

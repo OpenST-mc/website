@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { pathToFileURL } from 'node:url';
 import { encode } from '@auth/core/jwt';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import issue from '../api/submit-issue.ts';
 import uploadToken from '../api/upload-token.ts';
 import { signUploadToken } from '../src/lib/proxy-sign.ts';
