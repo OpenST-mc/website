@@ -355,12 +355,6 @@ export default defineConfig({
     },
   },
   fmt: {
-    singleQuote: true,
-    semi: true,
-    trailingComma: "all",
-    printWidth: 120,
-    endOfLine: "lf",
-    sortPackageJson: false,
     ignorePatterns: [
       "/vendor/",
       "/dist/",
@@ -390,6 +384,8 @@ export default defineConfig({
       "/archive/data/database.json",
       "**/database.json",
     ],
+    sortImports: true,
+    sortTailwindcss: true,
   },
   plugins: lazyPlugins(() => [publicRoutes(), preactClient(), react(), tailwindcss(), vike()]),
   define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
