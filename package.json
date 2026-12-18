@@ -19,6 +19,7 @@
     "check:style": "node scripts/style-guard.ts",
     "check:types": "tsrs --noEmit --fast",
     "doctor": "react-doctor",
+    "doctor:check": "react-doctor --yes --no-score --blocking warning --no-respect-inline-disables",
     "format": "vp fmt .",
     "format:check": "vp fmt --check .",
     "check:emoji": "node scripts/emoji-guard.ts",

@@ -163,23 +163,27 @@ export function createRangeSliders(maxHeight: number, base: number): void {
     el.className = 'w-full accent-[#40B5AD] bg-white/10 h-1 rounded-lg appearance-none cursor-pointer';
   };
 
-  const minLabel = document.createElement('div');
+  const minLabel = document.createElement('label');
   minLabel.className = 'text-[10px] font-mono text-white/60 uppercase';
-  minLabel.innerText = 'Height Min';
+  minLabel.textContent = 'Height Min';
+  minLabel.htmlFor = 'preview-height-min';
 
   const minSlider = document.createElement('input');
   minSlider.type = 'range';
+  minSlider.id = minLabel.htmlFor;
   minSlider.min = '0';
   minSlider.max = String(maxHeight);
   minSlider.value = '0';
   createStyling(minSlider);
 
-  const maxLabel = document.createElement('div');
+  const maxLabel = document.createElement('label');
   maxLabel.className = 'text-[10px] font-mono text-white/60 uppercase mt-2';
-  maxLabel.innerText = 'Height Max';
+  maxLabel.textContent = 'Height Max';
+  maxLabel.htmlFor = 'preview-height-max';
 
   const maxSlider = document.createElement('input');
   maxSlider.type = 'range';
+  maxSlider.id = maxLabel.htmlFor;
   maxSlider.min = '0';
   maxSlider.max = String(maxHeight);
   maxSlider.value = String(maxHeight);

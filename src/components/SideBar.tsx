@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { tagConfig } from '../lib/config';
 import { useDialog } from '../hooks/useDialog';
 import type { SelectedTags } from '../lib/logic';
@@ -35,6 +35,7 @@ export function SideBar({
 }: SideBarProps) {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const drawerRef = useDialog<HTMLElement>(isOpen, onClose);
+  const searchId = useId();
 
   const handleSubCatClick = (cat: string, subCat: string, hasSubTags: boolean) => {
     if (hasSubTags) setExpandedGroups((prev) => ({ ...prev, [subCat]: !prev[subCat] }));
@@ -64,8 +65,12 @@ export function SideBar({
         }
       >
         <div className="flex flex-col gap-3 mb-6 shrink-0">
+          <label htmlFor={searchId} className="text-xs font-bold text-gray-400">
+            搜索存档
+          </label>
           <div className="relative">
             <input
+              id={searchId}
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               type="text"

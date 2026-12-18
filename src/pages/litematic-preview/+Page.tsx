@@ -28,10 +28,10 @@ export default function Page() {
       </div>
 
       <div id="vertical-controls" className="hidden">
-        <button id="btn-up">
+        <button id="btn-up" type="button" aria-label="向上移动">
           <i>↑</i>
         </button>
-        <button id="btn-down">
+        <button id="btn-down" type="button" aria-label="向下移动">
           <i>↓</i>
         </button>
       </div>
@@ -50,21 +50,24 @@ export default function Page() {
       <a
         href="#"
         id="settings-button"
-        className="fixed top-6 right-8 z-[110] text-white/70 hover:text-[#40B5AD] transition-all"
+        className="fixed top-6 right-8 z-[110] text-white/70 hover:text-[#40B5AD] transition-colors"
       >
         <span aria-label="设置">⚙</span>
       </a>
 
       <div
         id="main-content"
-        className="relative z-10 flex flex-col items-center justify-center min-h-screen p-6 transition-all duration-700"
+        className={
+          'relative z-10 flex flex-col items-center justify-center min-h-screen p-6 ' +
+          'transition-[opacity,transform] duration-700'
+        }
       >
         <div className="glass-panel max-w-2xl w-full p-10 text-center">
           <h1 className="text-3xl font-black tracking-tighter mb-2 text-[#40B5AD] italic">投影预览系统</h1>
           <p className="text-xs font-mono text-white/60 mb-10 uppercase tracking-[0.3em]">Litematic Preview</p>
 
           <div id="file-loader-panel">
-            <input id="file-upload" type="file" hidden />
+            <input id="file-upload" type="file" className="sr-only" accept=".litematic" />
             <label htmlFor="file-upload" id="drop-zone">
               <div className="flex flex-col items-center pointer-events-none">
                 <i className="text-5xl text-[#40B5AD] mb-4">↑</i>
@@ -74,6 +77,9 @@ export default function Page() {
             </label>
 
             <div className="mt-12">
+              <label htmlFor="remote-url-input" className="block text-xs text-white/60 mb-2">
+                远程投影链接
+              </label>
               <div className="relative group">
                 <input
                   id="remote-url-input"
@@ -84,7 +90,12 @@ export default function Page() {
                     'focus:border-[#40B5AD] transition-all font-mono text-sm'
                   }
                 />
-                <button id="submit-remote-btn" className="absolute right-2 top-2 p-2 text-[#40B5AD]">
+                <button
+                  id="submit-remote-btn"
+                  type="button"
+                  aria-label="加载链接"
+                  className="absolute right-2 top-2 p-2 text-[#40B5AD]"
+                >
                   <i aria-label="加载链接">→</i>
                 </button>
               </div>

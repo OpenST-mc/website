@@ -1,12 +1,11 @@
-import { useEffect, useId, useMemo, useState, type MouseEvent } from 'react';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { useEffect, useId, useState } from 'react';
 import { fetchJson, HttpError } from '../lib/http';
 import { parseDownloadStats } from '../lib/schema';
 import { notify } from '../lib/notify';
 import { useDialog } from '../hooks/useDialog';
 import type { ArchiveItem } from '../lib/types';
 import { ArchivePicture } from './ArchivePicture';
+import { MarkdownDescription } from './MarkdownDescription';
 
 interface DetailModalProps {
   item: ArchiveItem;
@@ -41,16 +40,8 @@ export function DetailModal({
   }));
   const previewFailed = previewFailure.src === previewSrc ? previewFailure.failed : false;
   const titleId = useId();
-  const dialogRef = useDialog<HTMLDivElement>(true, onClose, zoomOpen);
-
-  const renderedDescription = useMemo(() => {
-    if (!item.description) return '<p class="italic opacity-50 text-gray-600">作者没留下任何简介，一定是大佬吧！</p>';
-    try {
-      return DOMPurify.sanitize(marked.parse(item.description, { async: false, breaks: true, gfm: true }));
-    } catch {
-      return '';
-    }
-  }, [item.description]);
+  const proxyId = useId();
+  const dialogRef = useDialog<HTMLDialogElement>(true, onClose, zoomOpen);
 
   const id = item.sub_id || item.id;
   const downloadHref = id ? `/api/download?id=${encodeURIComponent(id)}` : '#';
@@ -72,7 +63,7 @@ export function DetailModal({
     })
       .then(({ data }) => {
         const count = parseDownloadStats(data);
-        if (count !== null) setDownloadState({ id, count });
+        if (!controller.signal.aborted && count !== null) setDownloadState({ id, count });
       })
       .catch((error: unknown) => {
         // Failed statistics must not block downloads; ignore
@@ -83,11 +74,6 @@ export function DetailModal({
     return () => controller.abort();
   }, [id]);
 
-  const handleMdClick = (e: MouseEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement;
-    if (target.tagName === 'IMG') onImageZoom((target as HTMLImageElement).src, 'Preview');
-  };
-
   const copyPermalink = () => {
     if (!item.sub_id) return;
     navigator.clipboard
@@ -97,15 +83,20 @@ export function DetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-6 detail-modal-container">
-      <div className="absolute inset-0 bg-black/95 backdrop-blur-md" onClick={onClose} aria-hidden="true" />
-
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className={
+        'fixed inset-0 z-[100] m-0 h-full w-full max-h-none max-w-none border-0 bg-black/95 backdrop-blur-md ' +
+        'open:flex items-center justify-center p-0 md:p-6 detail-modal-container'
+      }
+    >
+      <button type="button" tabIndex={-1} aria-label="收起稿件详情" onClick={onClose} className="absolute inset-0" />
       <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
         className={
           'bg-[#1a1a1a] w-full max-w-6xl md:rounded-[2rem] shadow-2xl overflow-hidden ' +
           'relative z-10 flex flex-col md:flex-row h-full md:h-auto md:max-h-[90vh] ' +
@@ -230,9 +221,7 @@ export function DetailModal({
               <h4 className="text-[10px] text-brand font-bold mb-3 uppercase tracking-widest opacity-80">
                 Description
               </h4>
-              <div className="markdown-body text-sm leading-relaxed" onClick={handleMdClick}>
-                <div dangerouslySetInnerHTML={{ __html: renderedDescription }} />
-              </div>
+              <MarkdownDescription markdown={item.description} onImageZoom={onImageZoom} />
             </div>
 
             <div className="pt-6 pb-10 mt-auto flex flex-col gap-4">
@@ -264,12 +253,15 @@ export function DetailModal({
                     </svg>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-gray-200">GitHub 下载加速</span>
+                    <label htmlFor={proxyId} className="text-xs font-bold text-gray-200">
+                      GitHub 下载加速
+                    </label>
                     <span className="text-[10px] text-gray-500 font-medium">如果下载速度慢请开启</span>
                   </div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
+                <div className="relative inline-flex items-center cursor-pointer">
                   <input
+                    id={proxyId}
                     type="checkbox"
                     checked={useProxy}
                     onChange={(e) => onToggleProxy(e.target.checked)}
@@ -284,7 +276,7 @@ export function DetailModal({
                       'peer-checked:after:bg-black'
                     }
                   />
-                </label>
+                </div>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -306,6 +298,6 @@ export function DetailModal({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

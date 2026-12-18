@@ -65,3 +65,41 @@ test('archive sidebar drawer opens and closes with Escape on mobile', async ({ p
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
 });
+
+test('image preview keeps Escape and focus in the topmost native dialog', async ({ page }) => {
+  await page.goto('/archive');
+  const trigger = page.getByRole('button', { name: /^查看 / }).first();
+  await trigger.click();
+  const details = page.locator('dialog.detail-modal-container');
+  await expect(details).toBeVisible();
+  const image = details.getByRole('button', { name: /^放大预览图/ });
+  await image.focus();
+  await image.press('Enter');
+  const zoom = page.getByRole('dialog', { name: /^图片预览/ });
+  await expect(zoom).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(zoom.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(zoom).toBeHidden();
+  await expect(details).toBeVisible();
+  await expect(image).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+for (const width of [320, 768, 1024, 1440]) {
+  test(`submission controls fit a ${width}px viewport`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { name: 'Layout tester' } } }));
+    await page.goto('/upload');
+    await expect(page.getByRole('textbox', { name: '作品名称' })).toBeVisible();
+    for (const control of await page.getByRole('textbox').all()) {
+      const box = await control.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    await page.screenshot({ path: info.outputPath(`submission-${width}.png`), fullPage: true });
+  });
+}

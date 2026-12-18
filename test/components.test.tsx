@@ -3,9 +3,28 @@ import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { ArchiveCard } from '../src/components/ArchiveCard';
 import { SideBar } from '../src/components/SideBar';
 import { DetailModal } from '../src/components/DetailModal';
+import { MarkdownDescription } from '../src/components/MarkdownDescription';
 import type { ArchiveItem } from '../src/lib/types';
 
 afterEach(cleanup);
+
+it('keeps Markdown image controls sanitized, current and disposable', () => {
+  const firstZoom = vi.fn();
+  const latestZoom = vi.fn();
+  const markdown = '<img alt="Diagram" src="/diagram.png" onerror="alert(1)">';
+  const { rerender, unmount } = render(<MarkdownDescription markdown={markdown} onImageZoom={firstZoom} />);
+  const image = screen.getByAltText('Diagram');
+  const button = screen.getByRole('button', { name: '放大图片：Diagram' });
+  expect(image.getAttribute('onerror')).toBeNull();
+  fireEvent.click(button);
+  expect(firstZoom).toHaveBeenCalledWith(expect.stringContaining('/diagram.png'), 'Diagram');
+  rerender(<MarkdownDescription markdown={markdown} onImageZoom={latestZoom} />);
+  fireEvent.click(button);
+  expect(latestZoom).toHaveBeenCalledOnce();
+  unmount();
+  fireEvent.click(button);
+  expect(latestZoom).toHaveBeenCalledOnce();
+});
 
 class MockIntersectionObserver {
   observe(): void {}
