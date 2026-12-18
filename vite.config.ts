@@ -31,11 +31,11 @@ const PAGE_ALIASES: Record<string, string> = {
   '/profile/april/december/credits.html': '/profile/april/december',
 };
 
-const viewerVersion = viewerEngineVersion(rootDir);
 const versionedViewerResource = new RegExp(`^(${viewerVersionPattern})/(.+)$`);
 
 // Serve the same negotiated worker resources as the Vercel rewrites.
 function viewerResources(root: string, dev = false): Connect.NextHandleFunction {
+  const viewerVersion = dev ? viewerEngineVersion(root) : undefined;
   return (req, res, next) => {
     const url = req.url ?? '';
     const pathname = url.split('?')[0] ?? '';
@@ -456,6 +456,10 @@ export default defineConfig({
     ],
   },
   plugins: lazyPlugins(() => [
+    {
+      name: 'viewer-engine-version',
+      config: () => ({ define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerEngineVersion(rootDir)) } }),
+    },
     devPublicRewrites(),
     publicRewritesPreview(),
     preactClient(),
@@ -463,7 +467,6 @@ export default defineConfig({
     tailwindcss(),
     vike(),
   ]),
-  define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({
       find: new RegExp('^' + pub.replace(/\//g, '\\/')),
