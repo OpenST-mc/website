@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
 
 // SSG 输出为 dist/client（HTML + 哈希资源）。原「仓库根静态服务」下的公开目录
 // 需拷贝进输出，保持公开 URL 不变（extra 资源与其余静态资产）。
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist', 'client');
 
-const DIRS = ['apps', 'archive', 'assets', 'content', 'vendor', 'webfonts'];
+const DIRS = ['archive', 'assets', 'content', 'vendor', 'webfonts'];
 // 注意：根 index.html / 404.html 由 Vike SSG 生成，绝不覆盖。
 const FILES = ['robots.txt', 'sitemap.xml'];
 
@@ -22,6 +23,13 @@ for (const rel of DIRS) {
   }
   fs.cpSync(src, path.join(out, rel), { recursive: true, filter: skipDotGit });
   dirCount++;
+}
+
+const version = viewerEngineVersion(root);
+const versionDir = path.join(out, viewerResourceDir, version);
+fs.mkdirSync(versionDir, { recursive: true });
+for (const file of viewerEngineFiles) {
+  fs.copyFileSync(path.join(root, viewerResourceDir, file), path.join(versionDir, file));
 }
 
 let fileCount = 0;
