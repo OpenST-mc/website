@@ -36,12 +36,12 @@ export interface PackerInfoJson {
 export function flattenTagConfig(config: Record<string, TagCategoryConfig> = tagConfig): Record<string, string[]> {
   const res: Record<string, string[]> = {};
   for (const [k, v] of Object.entries(config)) {
-    res[k] = Array.isArray(v) ? v : Object.values(v).flat();
+    res[k] = [...new Set(Array.isArray(v) ? v : Object.values(v).flat())];
   }
   return res;
 }
 
-/** `a.PNG` -> `preview.png`。 */
+/** Normalize source extensions, for example a.PNG to preview.png. */
 export function previewFileName(fileName: string): string {
   const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
   return ext ? `preview.${ext}` : 'preview';

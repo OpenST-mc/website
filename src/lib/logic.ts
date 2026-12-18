@@ -1,7 +1,7 @@
 // Pure archive filtering/narrowing logic, framework-agnostic.
 // 1:1 port of apps/portal/scripts/logic.js (behaviour preserved).
 
-import { tagConfig, type TagCategoryConfig } from './config.ts';
+import { tagConfig } from './config.ts';
 import type { ArchiveDict } from './types.ts';
 
 /**
@@ -47,42 +47,23 @@ export function createSearchIndex(items: FilterableItem[], dict: ArchiveDict): S
   return { normalize, fields: new Map(items.map((item) => [item, getSearchFields(item, normalize)])) };
 }
 
-// Expand hierarchical tags before building the search index.
-function getExpandedTags(config: TagCategoryConfig | undefined, val: string): string[] {
-  if (!val) return [];
-  if (!config) return [val];
-  if (Array.isArray(config)) return [val];
-
-  const subContent = config[val];
-  if (!Array.isArray(subContent) || subContent.length === 0) {
-    return [val];
-  }
-  return subContent.flat(Infinity);
-}
-
-function findContextParent(
-  config: TagCategoryConfig | undefined,
-  tagName: string,
-  activeVals: string[],
-): string | null {
-  if (!config || Array.isArray(config)) return null;
-
-  // Prefer a parent category that the user also selected.
-  for (const subCat of Object.keys(config)) {
-    const leaves = config[subCat];
-    if (Array.isArray(leaves) && leaves.includes(tagName)) {
-      // An explicitly selected parent disambiguates a shared leaf
-      // tag.
-      if (activeVals.includes(subCat)) return subCat;
+function requiredTagGroups(selected: SelectedTags): string[][] {
+  return Object.entries(selected).flatMap(([category, values]) => {
+    if (!values?.length) return [];
+    const config = tagConfig[category];
+    if (!config || Array.isArray(config)) return values.map((value) => [value]);
+    const selectedValues = new Set(values);
+    const parents = new Map<string, string[]>();
+    for (const [parent, leaves] of Object.entries(config)) {
+      for (const leaf of leaves) parents.set(leaf, [...(parents.get(leaf) ?? []), parent]);
     }
-  }
-
-  // Otherwise preserve the first matching parent.
-  const fallback = Object.keys(config).find((subCat) => {
-    const leaves = config[subCat];
-    return Array.isArray(leaves) && leaves.includes(tagName);
+    return values.map((value) => {
+      if (config[value]) return [value];
+      const candidates = parents.get(value) ?? [];
+      const parent = candidates.find((candidate) => selectedValues.has(candidate)) ?? candidates[0];
+      return parent ? [value, parent] : [value];
+    });
   });
-  return fallback ?? null;
 }
 
 // Apply search and hierarchical tag filters together.
@@ -108,45 +89,22 @@ export function getFilteredList<T extends FilterableItem>(
 
   // Staff searches resolve an exact submission directly.
   if (query.includes('sub-')) {
-    return data.filter((item) => (index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase())?.includes(query));
+    return data.filter((item) => {
+      const subId = index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase();
+      return typeof subId === 'string' && subId.includes(query);
+    });
   }
 
   const tagQuery = query.startsWith('#') ? query.slice(1) : null;
   const normQuery = tagQuery === null ? (index?.normalize(query) ?? query) : '';
+  const required = requiredTagGroups(selected);
 
   // Apply ordinary category and search filtering otherwise.
   return data.filter((item) => {
-    // Apply the selected sidebar tags.
-    const matchSidebarTags = activeTags.every(([cat, valList]) => {
-      if (!valList) return true;
-      const config = tagConfig[cat];
-
-      return valList.every((val) => {
-        const itemTags = item.tags || [];
-        // Detect leaf tags shared by more than one parent category.
-        const subCat = findContextParent(config, val, valList);
-
-        if (config && !Array.isArray(config)) {
-          const subContent = config[val];
-          if (subContent) {
-            return itemTags.includes(val);
-          }
-        }
-
-        // For a leaf tag, require its matching parent as well.
-        if (subCat && subCat !== val) {
-          // Require both the parent and leaf to avoid ambiguous
-          // matches.
-          return itemTags.includes(val) && itemTags.includes(subCat);
-        }
-
-        // Fall back to flat matching for tags without a hierarchy.
-        const allowedTags = getExpandedTags(config, val);
-        return itemTags.some((t) => allowedTags.includes(t));
-      });
-    });
-
-    if (!matchSidebarTags) return false;
+    if (required.length) {
+      const tags = new Set(item.tags ?? []);
+      if (!required.every((group) => group.every((tag) => tags.has(tag)))) return false;
+    }
 
     // Combine tag filters with the current search query.
     if (!query) return true;
@@ -212,13 +170,13 @@ export function calculateDynamicTags<T extends FilterableItem>(
 
   const groups: Record<string, Set<string>> = {};
   categories.forEach((cat) => {
-    const selectedForCat = (selected && selected[cat]) || [];
+    const selectedForCat = new Set(selected[cat] ?? []);
     const narrowed = new Set<string>();
     const fullSet = fullGroups[cat] ?? new Set<string>();
     fullSet.forEach((tag) => {
       // Keep selected tags visible while removing absent, unselected
       // tags.
-      if (selectedForCat.includes(tag) || visibleTags.has(tag)) {
+      if (selectedForCat.has(tag) || visibleTags.has(tag)) {
         narrowed.add(tag);
       }
     });
