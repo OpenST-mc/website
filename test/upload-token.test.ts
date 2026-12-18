@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { encode, type JWT } from '@auth/core/jwt';
 import handler from '../api/upload-token.ts';
 import { verifyUploadToken } from '../src/lib/proxy-sign.ts';

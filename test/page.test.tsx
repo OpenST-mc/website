@@ -1,5 +1,5 @@
 // Example component test: Vitest + Testing Library + jsdom wiring.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
 import Page from '../src/pages/index/+Page.tsx';
 

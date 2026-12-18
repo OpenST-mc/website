@@ -3,7 +3,7 @@
 // litematic-converter/index.js is not importable: zero exports,
 // top-level `document`. This file tests URL builders with fixtures.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 // --- Inline fixtures mirroring source; kept in sync by hand ---
 

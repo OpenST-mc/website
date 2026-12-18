@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { parseWorkerUpload } from '../src/lib/schema.ts';
 import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from '../src/lib/worker-keys.ts';
 import { submitIssue } from './fixtures/main-site/src/lib/api.ts';
@@ -25,7 +25,9 @@ it.each([
   let lookedUp = false;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url === '/api/submit-issue') {
-      const body = new TextEncoder().encode(String(init?.body));
+      const rawBody = init?.body;
+      if (typeof rawBody !== 'string') throw new Error('Expected fetch body to be a string');
+      const body = new TextEncoder().encode(rawBody);
       const ts = String(Math.floor(Date.now() / 1000));
       const headers = {
         origin,
@@ -36,7 +38,9 @@ it.each([
       return worker.fetch(new Request(api + url, { ...init, headers }), env);
     }
     if (url.endsWith('/issues')) {
-      issueBody = JSON.parse(String(init?.body)).body;
+      const rawBody = init?.body;
+      if (typeof rawBody !== 'string') throw new Error('Expected fetch body to be a string');
+      issueBody = JSON.parse(rawBody).body;
       return Response.json({ number: 42 });
     }
     if (url.includes('/getFile?')) {
