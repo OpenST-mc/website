@@ -66,8 +66,7 @@ export default async function handler(request: Request): Promise<Response> {
     body,
   });
 
-  const text = await upstream.text();
-  return new Response(text, {
+  return new Response(upstream.body, {
     status: upstream.status,
     headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' },
   });
