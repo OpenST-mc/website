@@ -1,2 +1,2 @@
-// 对外 URL 保持 /profile/april/december。
+// Preserve the public /profile/april/december URL.
 export default '/profile/april/december';

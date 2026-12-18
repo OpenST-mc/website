@@ -1,15 +1,17 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-// M6 · 可访问性门：关键页面无 serious/critical 级 axe 违规（WCAG 2 A/AA）。
-// 例外（维护者决定，2026-10）：保留原暗色视觉层次，显式豁免 color-contrast 规则。
-const A11Y_PAGES = ['/', '/health', '/admin_tools', '/archive'];
+// Reject serious or critical axe violations on key pages (WCAG 2
+// A/AA).
+// Maintainer exception (2026-10): retain dark colors and waive
+// color-contrast.
+const a11yPages = ['/', '/health', '/admin_tools', '/archive'];
 
-for (const path of A11Y_PAGES) {
+for (const path of a11yPages) {
   test(`axe: no serious/critical violations on ${path}`, async ({ page }) => {
     await page.goto(path);
-    // 首页有字体劫持骨架屏（loading-skeleton 的 background-clip:text 会让
-    // axe 误判对比度），等骨架解锁后的最终状态再扫描。
+    // Wait for the home page's font-loading skeleton to disappear;
+    // its background-clip text can confuse axe contrast detection.
     await page
       .waitForFunction(() => document.body.classList.contains('ready'), undefined, { timeout: 5000 })
       .catch(() => undefined);
@@ -38,7 +40,8 @@ for (const path of A11Y_PAGES) {
   });
 }
 
-// 键盘可达：卡片为真实按钮；详情弹层可 Esc 关闭且焦点被管理。
+// Require keyboard-accessible cards, Escape dismissal and managed
+// focus.
 test('archive detail modal supports keyboard open/close', async ({ page }) => {
   await page.goto('/archive');
   const firstCard = page.getByRole('button', { name: /^查看 / }).first();

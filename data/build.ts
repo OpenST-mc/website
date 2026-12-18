@@ -12,11 +12,11 @@ import {
 } from './archive-import.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CONTENT_DIR = path.join(root, 'content');
-const INDEX_FILE = path.join(CONTENT_DIR, 'data/index.json');
-const META_INDEX_FILE = path.join(CONTENT_DIR, '_meta/index-by-id.json');
-const OUTPUT_FILE = path.join(root, 'archive/data/database.json');
-const RESERVED = new Set(['scripts', 'data', '_meta', 'docs', 'node_modules']);
+const contentDir = path.join(root, 'content');
+const indexFile = path.join(contentDir, 'data/index.json');
+const metaIndexFile = path.join(contentDir, '_meta/index-by-id.json');
+const outputFile = path.join(root, 'archive/data/database.json');
+const reserved = new Set(['scripts', 'data', '_meta', 'docs', 'node_modules']);
 
 async function readJson(file: string): Promise<unknown> {
   try {
@@ -32,11 +32,11 @@ function parentOf(rel: string): string {
 }
 
 /**
- * archive CI 把稳定 sub-id 写在每个稿件目录的 .meta.json 中；
- * 索引本身不携带文件夹名，因此这里建立 sub-id -> 文件夹 的映射。
+ * Archive CI writes stable sub-IDs into each folder's .meta.json.
+ * Build the missing sub-ID to folder mapping from those records.
  */
 async function collectFolderRecords(rel = ''): Promise<FolderRecord[]> {
-  const abs = rel ? path.join(CONTENT_DIR, rel) : CONTENT_DIR;
+  const abs = rel ? path.join(contentDir, rel) : contentDir;
   const entries = await fs.readdir(abs, { withFileTypes: true }).catch(() => null);
   if (!entries) return [];
 
@@ -53,7 +53,7 @@ async function collectFolderRecords(rel = ''): Promise<FolderRecord[]> {
   const records: FolderRecord[] = [];
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
-    if (rel === '' && RESERVED.has(entry.name)) continue;
+    if (rel === '' && reserved.has(entry.name)) continue;
     records.push(...(await collectFolderRecords(rel ? `${rel}/${entry.name}` : entry.name)));
   }
   return records;
@@ -63,7 +63,7 @@ async function build(): Promise<void> {
   console.log('正在导入 archive CI 数据库（content/data/index.json）...');
   console.time('导入耗时');
 
-  const manifestFile = path.join(CONTENT_DIR, 'data/release.json');
+  const manifestFile = path.join(contentDir, 'data/release.json');
   const hasManifest = await fs.stat(manifestFile).then(
     () => true,
     (error) => {
@@ -71,7 +71,7 @@ async function build(): Promise<void> {
       throw error;
     },
   );
-  const source = await readJson(hasManifest ? manifestFile : INDEX_FILE);
+  const source = await readJson(hasManifest ? manifestFile : indexFile);
   const index = parseArchiveIndex(source);
   const records = hasManifest
     ? (source as (FolderRecord & { folderPath: string; aliases: string[] })[]).map((record) => {
@@ -84,9 +84,9 @@ async function build(): Promise<void> {
         return record;
       })
     : await collectFolderRecords();
-  if (!hasManifest) verifyMetaIndex(index, parseMetaIndex(await readJson(META_INDEX_FILE)));
+  if (!hasManifest) verifyMetaIndex(index, parseMetaIndex(await readJson(metaIndexFile)));
   const database = mapArchiveDatabase(index, buildFolderMap(records));
-  const revision = execFileSync('git', ['-C', CONTENT_DIR, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const revision = execFileSync('git', ['-C', contentDir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const aliases: Record<string, string> = Object.create(null);
   const items = Object.fromEntries(
     database.map((item, i) => {
@@ -109,10 +109,10 @@ async function build(): Promise<void> {
       ];
     }),
   );
-  await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
+  await fs.mkdir(path.dirname(outputFile), { recursive: true });
   await fs.writeFile(path.join(root, 'data/function-index.json'), JSON.stringify({ revision, aliases, items }));
 
-  await fs.writeFile(OUTPUT_FILE, JSON.stringify(database, null, 4));
+  await fs.writeFile(outputFile, JSON.stringify(database, null, 4));
 
   console.log(`导入成功：${database.length} 个稿件（sub-id 由 archive CI/CD 维护）`);
   console.timeEnd('导入耗时');

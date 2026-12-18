@@ -1,12 +1,14 @@
 import { decode, type JWT } from '@auth/core/jwt';
 
-// Auth.js 会话 JWT 的 Edge 侧只读解析（api/admin/* 与 api/submit-issue 共用）。
+// Decode session JWTs on Edge for the administrator and Issue
+// proxies.
+/** Server-only JWT claims used for authenticated proxy requests. */
 export interface SessionToken extends JWT {
   ghToken?: string;
   isAdmin?: boolean;
 }
 
-const SESSION_COOKIES = ['__Secure-authjs.session-token', 'authjs.session-token'];
+const sessionCookies = ['__Secure-authjs.session-token', 'authjs.session-token'];
 
 function readCookie(header: string, name: string): string | null {
   for (const part of header.split(/;\s*/)) {
@@ -16,11 +18,12 @@ function readCookie(header: string, name: string): string | null {
   return null;
 }
 
+/** Decode the HttpOnly Auth.js session for an Edge request. */
 export async function readEdgeSession(request: Request): Promise<SessionToken | null> {
   const secret = process.env.AUTH_SECRET;
   if (!secret) return null;
   const header = request.headers.get('cookie') ?? '';
-  for (const name of SESSION_COOKIES) {
+  for (const name of sessionCookies) {
     const raw = readCookie(header, name);
     if (!raw) continue;
     const token = (await decode({ token: raw, secret, salt: name })) as SessionToken | null;

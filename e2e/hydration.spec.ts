@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-// M6 · 水合/运行时安全冒烟：无 hydration mismatch、无未捕获异常。
-const PAGES = [
+// Catch hydration mismatches and uncaught runtime exceptions.
+const pages = [
   '/',
   '/archive',
   '/health',
@@ -14,7 +14,7 @@ const PAGES = [
   '/not-a-page',
 ];
 
-for (const path of PAGES) {
+for (const path of pages) {
   test(`no hydration mismatch or uncaught errors on ${path}`, async ({ page }) => {
     const problems: string[] = [];
     page.on('console', (msg) => {

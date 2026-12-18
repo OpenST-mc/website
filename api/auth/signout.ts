@@ -1,6 +1,7 @@
 import { authHandler } from '../../src/lib/auth-server';
 
-// Auth.js 显式路由（对齐 /api/auth/signout）。
+// Explicit Auth.js route for /api/auth/signout.
+/** Run this endpoint on the Vercel Edge runtime. */
 export const config = { runtime: 'edge' as const };
 
 export default authHandler;

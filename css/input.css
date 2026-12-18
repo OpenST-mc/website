@@ -4,11 +4,14 @@
 @import '@fontsource/jetbrains-mono/latin-800.css';
 @import 'tailwindcss' source(none);
 
-/* 显式扫描范围：使用本产物的页面（首页/health）与 React 源码 */
+/* Scan the home and health pages and their React components. */
 @source "../src";
 
 @theme {
-  /* 恢复 Tailwind 4.2 的默认系统字体栈（4.3 起默认改为 -apple-system…，与旧版观感不一致） */
+  /*
+   * Keep Tailwind 4.2 system fonts; 4.3 changes their visual
+   * appearance.
+   */
   --font-sans:
     ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --color-st-cyan: #40b5ad;
@@ -34,7 +37,7 @@
       opacity: 0.3;
     }
   }
-  /* 方案 A: 适合超大文字横向无限循环滚动 (Marquee) */
+  /* Use a seamless horizontal marquee for very large text. */
   @keyframes marquee {
     from {
       transform: translateX(0);
@@ -43,7 +46,9 @@
       transform: translateX(-100%);
     }
   }
-  --animate-marquee: marquee 180s linear infinite; /* 超长周期，线性速度 */
+  --animate-marquee: marquee 180s linear infinite; /*
+ * Keep the long animation cycle linear to maintain a constant speed.
+ */
 }
 
 @keyframes scan {
@@ -56,8 +61,10 @@
 }
 
 @layer base {
-  /* 全局元素规则经 :has(.portal-page) 限定在首页/health 挂载期间，
-     客户端路由离开后自动失效，避免字体/字重/背景泄漏到其它页面 */
+  /*
+   * Scope global rules to mounted portal pages so client navigation
+   * cannot leak fonts, weights or backgrounds.
+   */
   html:has(.portal-page) {
     background-color: var(--color-logic-bg);
     overflow-x: hidden;
@@ -68,7 +75,7 @@
   body:has(.portal-page) {
     background-color: var(--color-logic-bg);
     color: #a1a1aa;
-    /* 解决中文字体变宋体的问题 */
+    /* Keep Chinese text from falling back to a serif font. */
     font-family: 'JetBrains Mono', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     min-height: 100vh;
     width: 100%;
@@ -164,7 +171,7 @@
   }
 }
 
-/* M6 �� ���̿ɼ����㣨unlayered ���������� Tailwind �ֲ㹤���࣬���� outline-none�� */
+/* Keep keyboard focus visible above layered Tailwind utilities. */
 :focus-visible {
   outline: 2px solid #40b5ad;
   outline-offset: 2px;

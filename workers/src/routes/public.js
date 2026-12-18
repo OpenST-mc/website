@@ -1,4 +1,5 @@
-// 公开端点：投稿中继、Telegram 下载代理、Issue 提交、健康检查与 Wiki 提交。
+// Serve archive relays, downloads, Issues, health checks and Wiki
+// submissions.
 import { verifyUploadToken } from '../lib/crypto.js';
 import { checkCSRF, getAuthToken, getCORSHeaders, hitRateBucket, isRateLimited } from '../lib/http.js';
 import { MAX_ARCHIVE_BYTES } from '../lib/validation.js';
@@ -68,7 +69,7 @@ export async function handleArchiveUpload({ request, env, url, config }) {
   const rawName = fd.get('name');
   const name = typeof rawName === 'string' ? rawName.slice(0, 100) : '';
 
-  // 类型校验：预览图必须为图片，压缩包必须为 zip
+  // Require an image preview and a ZIP archive.
   if (!previewFile || (previewFile.type && !previewFile.type.startsWith('image/'))) {
     return new Response('Invalid preview file', { status: 400, headers: getCORSHeaders(request) });
   }
@@ -89,7 +90,7 @@ export async function handleArchiveUpload({ request, env, url, config }) {
   docFd.append('chat_id', config.chatId);
   docFd.append('document', zipFile);
 
-  // 并发发送预览图与存档压缩包
+  // Send the preview and archive to Telegram concurrently.
   const [photo, document] = await Promise.all([
     sendTelegramRequest(`${config.tgApiBase}/sendPhoto`, { method: 'POST', body: photoFd }),
     sendTelegramRequest(`${config.tgApiBase}/sendDocument`, { method: 'POST', body: docFd }),
@@ -124,7 +125,7 @@ export async function handleDownload({ request, url, config }) {
   const fileResponse = await fetch(`https://api.telegram.org/file/bot${config.botToken}/${realPath}`);
 
   const newHeaders = new Headers(fileResponse.headers);
-  // 对公开下载中继允许宽泛的跨域，或保持与根策略一致
+  // Allow cross-origin access to public download relays.
   newHeaders.set('Access-Control-Allow-Origin', '*');
   newHeaders.set('Content-Type', 'application/octet-stream');
 
@@ -151,7 +152,7 @@ export async function handleSubmitIssue({ request, proxyToken }) {
     return new Response('Unauthorized', { status: 401, headers: getCORSHeaders(request) });
   }
 
-  // 请求体大小与字段长度上限
+  // Bound request bodies and individual field lengths.
   const contentLength = Number(request.headers.get('Content-Length') || 0);
   if (contentLength > 100 * 1024) {
     return new Response('Payload Too Large', { status: 413, headers: getCORSHeaders(request) });
@@ -165,7 +166,7 @@ export async function handleSubmitIssue({ request, proxyToken }) {
     return new Response('Missing title', { status: 400, headers: getCORSHeaders(request) });
   }
 
-  // labels 白名单，防止任意标签滥用
+  // Allow only known labels to prevent arbitrary label creation.
   const labels = ['档案馆'];
 
   const issueRes = await fetch('https://api.github.com/repos/OpenST-mc/Submissions/issues', {
@@ -315,7 +316,8 @@ export async function handleWikiSubmit({ request, url, config }) {
     ? `${customBody}\n\n---\n**审核资源**: ${reviewResource}`
     : `### Wiki 提交申请\n\n- **提交者**: @${user}\n- **资源包**: ${reviewResource}`;
 
-  // 核心修复：将 labels 选项移入 Body 负载，并转化为符合 API 规范的字符串数组
+  // Send Wiki labels in the JSON body as the API's expected string
+  // array.
   const issueRes = await fetch(`https://api.github.com/repos/OpenST-mc/Submissions/issues`, {
     method: 'POST',
     headers: {

@@ -1,4 +1,4 @@
-// OAuth 令牌交换、会话查询与登出。
+// Handle OAuth exchange, session lookup and sign-out.
 import { sha256Hex } from '../lib/crypto.js';
 import { resolveSession, writeSessionCache } from '../lib/github.js';
 import {
@@ -36,7 +36,7 @@ export async function handleExchangeToken({ request, url, config }) {
     });
   }
 
-  // 并发拉取用户信息与仓库权限，减少串行等待
+  // Fetch user data and repository permissions concurrently.
   const [userRes, repoRes] = await Promise.all([
     fetch('https://api.github.com/user', {
       headers: { Authorization: `token ${data.access_token}`, 'User-Agent': 'OpenST-Portal' },
@@ -57,7 +57,8 @@ export async function handleExchangeToken({ request, url, config }) {
     isAdmin: repoData.permissions?.push === true,
   };
 
-  // 预热会话缓存，回调后的 fetchSession 直接命中，不再重复请求 GitHub
+  // Prime the session cache so the callback's next lookup avoids
+  // GitHub.
   await writeSessionCache(await sha256Hex(data.access_token), payload);
 
   return new Response(JSON.stringify(payload), {
@@ -81,7 +82,7 @@ export async function handleSession({ request, config }) {
     });
   }
 
-  // 带 10 分钟缓存的会话解析，减少 GitHub API 调用
+  // Cache sessions for ten minutes to reduce GitHub API calls.
   const payload = await resolveSession(token, config.ghRepo);
   if (!payload) {
     return new Response(JSON.stringify({ user: null, isAdmin: false }), {
@@ -139,7 +140,7 @@ export async function handleCheckAdmin({ request, url, config }) {
     });
   }
 
-  // 带 10 分钟缓存的会话解析，减少 GitHub API 调用
+  // Cache sessions for ten minutes to reduce GitHub API calls.
   const payload = await resolveSession(token, config.ghRepo);
   if (!payload) {
     return new Response(JSON.stringify({ user: null, isAdmin: false }), {

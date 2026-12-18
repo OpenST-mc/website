@@ -8,17 +8,17 @@ import { describe, it, expect } from 'vite-plus/test';
 // --- Inline fixtures mirroring source; kept in sync by hand ---
 
 // Mirrors api/share.js: /^sub-\d+(-\d+)?$/
-const SUB_ID_RE = /^sub-\d+(-\d+)?$/;
-const isSafeSubId = (v: unknown) => typeof v === 'string' && SUB_ID_RE.test(v);
+const subIdRe = /^sub-\d+(-\d+)?$/;
+const isSafeSubId = (v: unknown) => typeof v === 'string' && subIdRe.test(v);
 
 // Mirrors api/download.js repoPath builder (each segment encoded).
 const buildRepoPath = (category: unknown, id: unknown, filename: unknown) =>
   [category, id, filename].map((part) => String(part).split('/').map(encodeURIComponent).join('/')).join('/');
 
-const PROXY_BASE = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/main';
-const RAW_BASE = 'https://raw.githubusercontent.com/OpenST-mc/archive/main';
+const proxyBase = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/main';
+const rawBase = 'https://raw.githubusercontent.com/OpenST-mc/archive/main';
 const buildDownloadTarget = (category: unknown, id: unknown, filename: unknown, raw = false) =>
-  `${raw ? RAW_BASE : PROXY_BASE}/${buildRepoPath(category, id, filename)}`;
+  `${raw ? rawBase : proxyBase}/${buildRepoPath(category, id, filename)}`;
 const buildDownloadApiUrl = (subId: string) => `/api/download?id=${encodeURIComponent(subId)}`;
 const buildShareFinalUrl = (subId: string) => `https://openstmc.com/archive?${subId}`;
 
@@ -30,7 +30,7 @@ describe('sub_id validation (api/share.js)', () => {
   it('accepts single- and double-segment ids', () => {
     expect(isSafeSubId('sub-1')).toBe(true);
     expect(isSafeSubId('sub-123')).toBe(true);
-    expect(isSafeSubId('sub-12-34')).toBe(true); // 历史双段
+    expect(isSafeSubId('sub-12-34')).toBe(true); // Accept historical two-part submission IDs.
   });
 
   it('rejects injection / malformed payloads', () => {
@@ -78,8 +78,8 @@ describe('/api/download shape', () => {
     const cat = '其他杂物';
     const target = buildDownloadTarget(cat, 'ddd', 'f.litematic');
     const rawTarget = buildDownloadTarget(cat, 'ddd', 'f.litematic', true);
-    expect(target.startsWith(`${PROXY_BASE}/`)).toBe(true);
-    expect(rawTarget.startsWith(`${RAW_BASE}/`)).toBe(true);
+    expect(target.startsWith(`${proxyBase}/`)).toBe(true);
+    expect(rawTarget.startsWith(`${rawBase}/`)).toBe(true);
     expect(target.endsWith(`${encodeURIComponent(cat)}/ddd/f.litematic`)).toBe(true);
     expect(rawTarget.endsWith(`${encodeURIComponent(cat)}/ddd/f.litematic`)).toBe(true);
   });

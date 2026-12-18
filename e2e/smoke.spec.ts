@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// M2 冒烟：SSG 首屏即含内容（无 JS 也应可读）。
+// Require readable SSG content before JavaScript executes.
 test('home page is server-rendered with head + content', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('OpenST | Portal');

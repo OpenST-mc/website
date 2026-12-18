@@ -14,8 +14,8 @@ function tag(type: string, value: unknown) {
   return { type, value };
 }
 
-// 2x1x2 区域：linearIdx = x + z*w，块 id 依次 [1, 2, 3, 0]，nbits=2。
-// 64 位字 = 1 | 2<<2 | 3<<4 = 57；packedData 每个 long 为 [high, low]。
+// Use a 2x1x2 region: linearIdx = x + z*w, IDs [1, 2, 3, 0], nbits=2.
+// Pack 1 | 2<<2 | 3<<4 = 57; each 64-bit long uses [high, low].
 function makeRegion(overrides: Partial<LitematicRegion> = {}): LitematicRegion {
   return {
     name: 'r1',

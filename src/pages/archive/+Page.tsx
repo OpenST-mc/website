@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useData } from 'vike-react/useData';
 import catalogUrl from '../../../archive/data/database.json?url&no-inline';
 import dictionaryUrl from '../../../assets/s2t/STCharacters.txt?url&no-inline';
-import { CATEGORIES } from '../../lib/config';
+import { categories } from '../../lib/config';
 import {
   calculateDynamicTags,
   createSearchIndex,
@@ -24,11 +24,11 @@ import { DetailModal } from '../../components/DetailModal';
 import { ImageZoom } from '../../components/ImageZoom';
 import { StatusPanel } from '../../components/StatusPanel';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
-import { PAGE_SIZE } from './constants';
+import { pageSize } from './constants';
 import '../../../css/ArchiveInput.css';
 import './archive.css';
 
-const FAVS_KEY = 'openst_favs';
+const favsKey = 'openst_favs';
 type PendingData<T> = T | null | 'error';
 type DetailTarget = { subId: string; fromLink: boolean };
 
@@ -38,7 +38,7 @@ function isFavorite(keys: Set<string>, item: ArchiveCardItem) {
 
 function loadFavorites(): string[] {
   try {
-    return parseFavoriteIds(JSON.parse(localStorage.getItem(FAVS_KEY) || '[]'));
+    return parseFavoriteIds(JSON.parse(localStorage.getItem(favsKey) || '[]'));
   } catch {
     return [];
   }
@@ -46,12 +46,15 @@ function loadFavorites(): string[] {
 
 function emptySelection(): SelectedTags {
   const sel: SelectedTags = {};
-  CATEGORIES.forEach((cat) => {
+  categories.forEach((cat) => {
     sel[cat] = [];
   });
   return sel;
 }
 
+/**
+ * Browse, search and filter the archive with managed detail dialogs.
+ */
 export default function Page() {
   const { firstPage, total, tagGroups } = useData<ArchiveData>();
   const { user, isAdmin } = useSession();
@@ -102,12 +105,12 @@ export default function Page() {
   }, [items, searchQuery, selectedTags, index, showOnlyFavs, favoriteIds]);
 
   const resultCount = items ? fullFilteredList.length : total;
-  const totalPages = Math.max(1, Math.ceil(resultCount / PAGE_SIZE));
-  const pagedList = items ? fullFilteredList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : firstPage;
+  const totalPages = Math.max(1, Math.ceil(resultCount / pageSize));
+  const pagedList = items ? fullFilteredList.slice((currentPage - 1) * pageSize, currentPage * pageSize) : firstPage;
   const dynamicTagGroups = useMemo(
     () =>
       items
-        ? calculateDynamicTags(items, CATEGORIES, selectedTags)
+        ? calculateDynamicTags(items, categories, selectedTags)
         : Object.fromEntries(Object.entries(tagGroups).map(([category, tags]) => [category, new Set(tags)])),
     [items, selectedTags, tagGroups],
   );
@@ -150,7 +153,7 @@ export default function Page() {
     setFavorites(loadFavorites());
   }, []);
 
-  // 深链 `?sub-*` 与浏览器前进/后退（仅接受规范 sub-id）。
+  // Handle stable sub-ID deep links and browser history navigation.
   useEffect(() => {
     const applyFromUrl = () => {
       const subId = parseSubIdFromSearch(window.location.search);
@@ -217,7 +220,8 @@ export default function Page() {
 
   const open3DPreview = (item: ArchiveItem) => {
     const fileUrl = getArchiveFileUrl(item.preview, item.filename);
-    // 预览页仅接受以 http 开头的哈希；直链走同源静态 /content/**（免跳转/免 CORS）。
+    // Use same-origin static content links; the preview hash requires
+    // HTTP.
     if (fileUrl) window.open(`/Extra-Function/litematic-preview#${window.location.origin}${fileUrl}`, '_blank');
   };
 
@@ -240,9 +244,9 @@ export default function Page() {
       } else keys.add(item.sub_id);
       const next = [...keys];
       try {
-        localStorage.setItem(FAVS_KEY, JSON.stringify(next));
+        localStorage.setItem(favsKey, JSON.stringify(next));
       } catch {
-        /* localStorage 不可用时忽略 */
+        // Ignore unavailable localStorage.
       }
       return next;
     });
@@ -268,7 +272,7 @@ export default function Page() {
 
       <div className="flex flex-1 overflow-hidden relative">
         <SideBar
-          categories={CATEGORIES}
+          categories={categories}
           groups={dynamicTagGroups}
           selected={selectedTags}
           search={searchQuery}
@@ -286,10 +290,21 @@ export default function Page() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 content-start">
             <a
               href="/upload"
-              className="flex flex-col h-full min-h-[320px] items-center justify-center p-6 rounded-[20px] bg-panel/30 border-2 border-dashed border-white/10 hover:border-brand/50 hover:bg-brand/5 transition-all group lg:col-span-2 xl:col-span-1"
+              className={
+                'flex flex-col h-full min-h-[320px] items-center justify-center p-6 ' +
+                'rounded-[20px] bg-panel/30 border-2 border-dashed border-white/10 ' +
+                'hover:border-brand/50 hover:bg-brand/5 transition-all group lg:col-span-2 ' +
+                'xl:col-span-1'
+              }
             >
               <div className="flex flex-col lg:flex-row xl:flex-col items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center text-3xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-300">
+                <div
+                  className={
+                    'w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center ' +
+                    'text-3xl group-hover:scale-110 group-hover:rotate-12 transition-all ' +
+                    'duration-300'
+                  }
+                >
                   <MaterialIcon name="rocketLaunch" />
                 </div>
                 <div className="text-center lg:text-left xl:text-center">
@@ -352,7 +367,11 @@ export default function Page() {
                       onClick={() => setPage(currentPage - 1)}
                       disabled={currentPage === 1}
                       aria-label="上一页"
-                      className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-brand hover:text-black disabled:opacity-0 transition-all duration-300"
+                      className={
+                        'w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border ' +
+                        'border-white/10 text-gray-400 hover:bg-brand hover:text-black ' +
+                        'disabled:opacity-0 transition-all duration-300'
+                      }
                     >
                       ‹
                     </button>
@@ -367,7 +386,11 @@ export default function Page() {
                           if (e.key === 'Enter') setPage((e.target as HTMLInputElement).value);
                         }}
                         onBlur={(e) => setPage(e.target.value)}
-                        className="w-8 bg-transparent text-center text-lg font-black text-brand outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className={
+                          'w-8 bg-transparent text-center text-lg font-black text-brand outline-none ' +
+                          '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none ' +
+                          '[&::-webkit-inner-spin-button]:appearance-none'
+                        }
                       />
                       <span className="text-white/10 font-light text-xl">/</span>
                       <span className="text-gray-500 text-sm font-bold tracking-tighter">{totalPages}</span>
@@ -378,7 +401,11 @@ export default function Page() {
                       onClick={() => setPage(currentPage + 1)}
                       disabled={currentPage === totalPages}
                       aria-label="下一页"
-                      className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-brand hover:text-black disabled:opacity-0 transition-all duration-300"
+                      className={
+                        'w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border ' +
+                        'border-white/10 text-gray-400 hover:bg-brand hover:text-black ' +
+                        'disabled:opacity-0 transition-all duration-300'
+                      }
                     >
                       ›
                     </button>

@@ -1,4 +1,4 @@
-// GitHub contents API 的 Base64 编解码。
+// Encode and decode Base64 for the GitHub contents API.
 export function encodeBase64Bytes(buffer) {
   const bytes = new Uint8Array(buffer);
   const chunkSize = 0x8000;

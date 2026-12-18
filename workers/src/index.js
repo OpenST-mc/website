@@ -17,24 +17,26 @@ export default {
     try {
       return await route(request, env, ctx);
     } catch {
-      // 生产环境不暴露底层报错细节，避免泄漏内部实现
+      // Hide internal error details in production responses.
       return Response.json({ error: 'Internal Server Error' }, { status: 500, headers: getCORSHeaders(request) });
     }
   },
 };
 
 async function route(request, env, ctx) {
-  // --- [安全防线 0]：代码级数据中心与恶意请求清洗 (防刷兜底) ---
+  // Reject abusive requests before routing them to application
+  // handlers.
   const cf = request.cf || {};
   const asn = cf.asn || cf.geoip?.asnum;
 
-  // 黑名单 ASN 从环境变量读取（逗号分隔），便于动态更新
+  // Read comma-separated blocked ASNs from runtime configuration.
   const blacklistAsns = (env.BLACKLIST_ASNS || '132203,133478')
     .split(',')
     .map((s) => Number(s.trim()))
     .filter((n) => !isNaN(n));
   if (blacklistAsns.includes(asn)) {
-    // 携带 CORS 头与 ASN 诊断信息，便于被误伤的访问者排查
+    // Include CORS and ASN diagnostics so blocked visitors can
+    // investigate.
     return new Response(JSON.stringify({ error: 'Blocked Infrastructure', asn: asn }), {
       status: 403,
       headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
@@ -47,10 +49,10 @@ async function route(request, env, ctx) {
     return handleCORS(request);
   }
 
-  // --- [安全防线 1]：从 env 安全注入密钥，杜绝明文泄露 ---
+  // Load secrets from the environment rather than source code.
   const config = getConfig(env);
 
-  // --- [0] 方案 B（ADR-005）：Vercel 已认证代理的服务签名 ---
+  // Verify service signatures from the authenticated site proxy.
   let proxy = null;
   if (url.pathname.startsWith('/api/admin/') || url.pathname === '/api/submit-issue') {
     proxy = await verifyWorkerProxy(request, env);
@@ -59,22 +61,24 @@ async function route(request, env, ctx) {
     }
   }
 
-  // --- [1] OAuth 令牌交换 (token 仅写入 HttpOnly Cookie，绝不回传前端) ---
+  // Exchange OAuth tokens into HttpOnly cookies; never expose tokens
+  // to clients.
   if (url.pathname === '/api/exchange-token') {
     return handleExchangeToken({ request, url, config });
   }
 
-  // --- [2] 会话查询 (读取 HttpOnly Cookie，返回用户与权限) ---
+  // Read user and permission data through the HttpOnly session
+  // cookie.
   if (url.pathname === '/api/session') {
     return handleSession({ request, config });
   }
 
-  // --- [2.1] 退出登录 (清除 HttpOnly Cookie) ---
+  // Clear the HttpOnly cookie when signing out.
   if (url.pathname === '/api/logout' && request.method === 'POST') {
     return handleLogout({ request });
   }
 
-  // --- [2.2] 会话查询别名 (兼容 WAF 白名单路径；?logout=1 时登出) ---
+  // Keep the WAF-compatible session alias and its logout=1 option.
   if (url.pathname === '/api/check-admin') {
     return handleCheckAdmin({ request, url, config });
   }
@@ -83,7 +87,8 @@ async function route(request, env, ctx) {
     return handleAdmin({ request, env, config, proxy });
   }
 
-  // --- [4] 投稿中继（需登录：Vercel /api/upload-token 签发的短时令牌）---
+  // Require short-lived Vercel upload authorization for submission
+  // relays.
   if (
     request.method === 'POST' &&
     (url.pathname === '/api/archive-upload' || url.pathname === '/api/archive-upload/')
@@ -91,22 +96,22 @@ async function route(request, env, ctx) {
     return handleArchiveUpload({ request, env, url, config });
   }
 
-  // --- [5] 下载代理：动态获取模式 ---
+  // Resolve download targets dynamically through the relay.
   if (url.pathname.startsWith('/dl/')) {
     return handleDownload({ request, url, config });
   }
 
-  // --- [5.1] 投稿 Issue 代理 (前端不再直接持有 token 访问 GitHub) ---
+  // Proxy Issue creation so browsers never need GitHub tokens.
   if (url.pathname === '/api/submit-issue' && request.method === 'POST') {
     return handleSubmitIssue({ request, proxyToken: proxy?.token });
   }
 
-  // --- 健康检查 ---
+  // Expose a lightweight health endpoint.
   if (url.pathname === '/health') {
     return handleHealth({ request, ctx });
   }
 
-  // --- [6] Wiki 专用提交 ---
+  // Handle Wiki submissions separately from archive submissions.
   if (url.pathname === '/api/wiki/submit-archive' && request.method === 'POST') {
     return handleWikiSubmit({ request, url, config });
   }

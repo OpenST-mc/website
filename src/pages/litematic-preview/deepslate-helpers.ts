@@ -1,5 +1,5 @@
-// deepslate 资源装载与 litematic → Structure 构建
-// （自 apps/extra/litematic-preview/src/deepslate-helpers.js 迁移）。
+// Load deepslate resources and build structures from litematic data,
+// preserving the legacy preview module's behavior.
 import { iterateRegionBlocks } from './litematic-utils';
 import type { DeepslateResources, Litematic, StructurePlacement } from './types';
 
@@ -16,12 +16,14 @@ function upperPowerOfTwo(x: number): number {
 
 let deepslateResources: DeepslateResources | null = null;
 
+/** Read the shared deepslate resource bundle after initialization. */
 export function getDeepslateResources(): DeepslateResources | null {
   return deepslateResources;
 }
 
 // Load Deepslate resources from texture atlas image
 // Taken from Deepslate examples
+/** Load the vendor resource bundle once for preview consumers. */
 export function loadDeepslateResources(textureImage: HTMLImageElement): DeepslateResources {
   console.log('loading resources...');
   const blockDefinitions: Record<string, unknown> = {};
@@ -96,6 +98,7 @@ export function loadDeepslateResources(textureImage: HTMLImageElement): Deepslat
   return resources;
 }
 
+/** Build deepslate structures while respecting region offsets. */
 export function structuresFromLitematic(litematic: Litematic, yMin = 0, yMax = -1): StructurePlacement[] {
   const regions = litematic.regions;
   const result: StructurePlacement[] = [];

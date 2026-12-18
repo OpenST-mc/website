@@ -8,6 +8,7 @@ interface NavBarProps {
   onOpenMenu: () => void;
 }
 
+/** Show archive navigation and session actions. */
 export function NavBar({ user, isAdmin, onLogin, onLogout, onOpenMenu }: NavBarProps) {
   return (
     <nav className="h-16 bg-black/20 border-b border-white/5 flex items-center justify-between px-6 shrink-0 shadow-sm">
@@ -59,7 +60,9 @@ export function NavBar({ user, isAdmin, onLogin, onLogout, onOpenMenu }: NavBarP
             <button
               type="button"
               onClick={onLogin}
-              className="text-xs font-bold bg-white text-black px-4 py-1.5 rounded-full hover:bg-brand transition-colors"
+              className={
+                'text-xs font-bold bg-white text-black px-4 py-1.5 rounded-full ' + 'hover:bg-brand transition-colors'
+              }
             >
               GitHub 登录
             </button>

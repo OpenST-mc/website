@@ -3,9 +3,14 @@ import { Auth, type AuthConfig } from '@auth/core';
 
 import { hasRepoPush } from './admin-policy';
 
-// Auth.js（@auth/core）服务端配置，运行于 Vercel Edge Function（api/auth/*）。
-// 方案 B：管理员判定写入会话；GitHub token 仅存于加密 JWT（HttpOnly），
-// 由 api/admin/* 代理在服务端解出后以服务签名转发 Worker，绝不回传前端。
+// Configure Auth.js for the explicit Vercel Edge authentication
+// routes.
+// Store administrator status in the session and GitHub tokens only in
+// encrypted HttpOnly JWTs; server proxies alone decode and forward
+// them.
+/**
+ * Keep GitHub tokens server-side while exposing safe session data.
+ */
 export const authConfig: AuthConfig = {
   providers: [
     GitHub({
@@ -39,8 +44,9 @@ export const authConfig: AuthConfig = {
   },
 };
 
-// api/auth/** 显式路由共用入口。Vercel 对裸 api/ 的 [...catchall]
-// 仅匹配单段路径，须逐路由建文件。
+// Share one handler across explicit auth routes; bare API catch-alls
+// match a single segment on Vercel, so each route needs its own file.
+/** Serve the explicit Auth.js routes through one configuration. */
 export function authHandler(request: Request): Promise<Response> {
   return Auth(request, authConfig);
 }

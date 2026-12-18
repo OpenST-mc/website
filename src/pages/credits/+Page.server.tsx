@@ -19,6 +19,7 @@ function renderCredits(): string {
 
 const creditsHtml = renderCredits();
 
+/** Render the static credits and team information. */
 export default function Page() {
   return (
     <div className="credits-page">

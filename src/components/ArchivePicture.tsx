@@ -1,17 +1,18 @@
 import type { ComponentPropsWithRef } from 'react';
-import { ARCHIVE_IMAGES } from '../lib/archive-images';
+import { archiveImages } from '../lib/archive-images';
 import { getSafePath } from '../lib/logic';
 
 interface ArchivePictureProps extends ComponentPropsWithRef<'img'> {
-  kind: keyof typeof ARCHIVE_IMAGES;
+  kind: keyof typeof archiveImages;
   responsive?: string;
 }
 
+/** Select archive image variants for the current display size. */
 export function ArchivePicture({ kind, responsive, ...image }: ArchivePictureProps) {
   if (!responsive) return <img {...image} />;
 
   const base = getSafePath(responsive);
-  const { small, large, media } = ARCHIVE_IMAGES[kind];
+  const { small, large, media } = archiveImages[kind];
   return (
     <picture className="contents">
       <source type="image/avif" media={media} srcSet={`${base}/${small}.avif`} />

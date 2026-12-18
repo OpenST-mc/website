@@ -1,14 +1,19 @@
-// 方案 B（ADR-005）：Vercel 已认证代理 → CF Worker 的服务签名。
-// 签名绑定用途、方法和路径，Worker 侧用共享密钥校验。
-// 纯 WebCrypto 实现，Vercel Edge 与 CF Worker 通用。
+// ADR-005: sign authenticated Vercel proxy requests for the Worker.
+// Bind signatures to purpose, method and path; verify with a shared
+// key.
+// Use WebCrypto for compatibility with Vercel Edge and Cloudflare
+// Workers.
 
-import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from './worker-keys';
+import { archiveUploadKey, deriveWorkerKey } from './worker-keys';
 
 const encoder = new TextEncoder();
 
-export const PROXY_TS_HEADER = 'x-openst-proxy-ts';
-export const PROXY_TOKEN_HEADER = 'x-openst-proxy-gh-token';
-export const PROXY_V2_HEADER = 'x-openst-proxy-v2';
+/** Timestamp header shared by the site proxy and Worker verifier. */
+export const proxyTsHeader = 'x-openst-proxy-ts';
+/** Server-only GitHub token header for authenticated proxy calls. */
+export const proxyTokenHeader = 'x-openst-proxy-gh-token';
+/** Domain-bound signature header for version two proxy requests. */
+export const proxyV2Header = 'x-openst-proxy-v2';
 
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
@@ -16,12 +21,16 @@ function toHex(buffer: ArrayBuffer): string {
     .join('');
 }
 
+/** Hash request bytes into the hexadecimal proxy payload format. */
 export async function sha256Hex(data: ArrayBuffer | Uint8Array): Promise<string> {
   const bytes = data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data);
   const digest = await crypto.subtle.digest('SHA-256', bytes as unknown as BufferSource);
   return toHex(digest);
 }
 
+/**
+ * Sign text with WebCrypto HMAC-SHA256 and return hexadecimal bytes.
+ */
 export async function hmacHex(secret: string, message: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
     'sign',
@@ -30,10 +39,14 @@ export async function hmacHex(secret: string, message: string): Promise<string> 
   return toHex(signature);
 }
 
+/** Bind a timestamp, body hash and GitHub token into one payload. */
 export function canonicalPayload(timestamp: string, bodyHashHex: string, ghToken: string): string {
   return `${timestamp}\n${bodyHashHex}\n${ghToken}`;
 }
 
+/**
+ * Compare equal-length signatures without content-dependent exits.
+ */
 export function timingSafeEqualHex(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -41,35 +54,40 @@ export function timingSafeEqualHex(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// --- 投稿上传令牌：Vercel /api/upload-token 签发
-// → Worker /api/archive-upload 校验 ---
-// 浏览器 → Worker 直传（≤50MB，不经 Vercel 体积限制），令牌把「已登录」带给 Worker。
-export const UPLOAD_TOKEN_TTL_SEC = 600;
+// Vercel issues short-lived upload tokens at /api/upload-token;
+// the Worker verifies them at /api/archive-upload.
+// Carry authentication to direct Worker uploads without Vercel body
+// limits.
+/** Lifetime of direct-upload authorization in seconds. */
+export const uploadTokenTtlSec = 600;
 
-/** 上传令牌签名载荷。域分隔前缀防止与代理签名跨用。 */
+/** Domain-separate upload signatures from proxy signatures. */
 export function uploadTokenPayload(exp: string, login: string): string {
   return `upload\n${exp}\n${login}`;
 }
 
-/** 签发上传令牌：`<exp>.<hmac>`；exp 为 Unix 秒。 */
+/** Issue an <exp>.<hmac> token with expiration in Unix seconds. */
 export async function signUploadToken(
   secret: string,
   login: string,
   nowMs: number = Date.now(),
 ): Promise<{ token: string; exp: number }> {
-  const exp = Math.floor(nowMs / 1000) + UPLOAD_TOKEN_TTL_SEC;
-  const key = await deriveWorkerKey(secret, ARCHIVE_UPLOAD_KEY);
+  const exp = Math.floor(nowMs / 1000) + uploadTokenTtlSec;
+  const key = await deriveWorkerKey(secret, archiveUploadKey);
   const signature = await hmacHex(key, uploadTokenPayload(String(exp), login));
   return { token: `${exp}.${signature}`, exp };
 }
 
-/** 校验上传令牌并检查有效期（供 Worker 复用，逻辑与 signUploadToken 对称）。 */
+/**
+ * Verify the signature and expiry using the same payload as
+ * signUploadToken.
+ */
 export async function verifyUploadToken(
   secret: string,
   token: string,
   login: string,
   nowMs: number = Date.now(),
-  maxTtlSec: number = UPLOAD_TOKEN_TTL_SEC,
+  maxTtlSec: number = uploadTokenTtlSec,
 ): Promise<boolean> {
   const dot = token.indexOf('.');
   if (dot <= 0) return false;
@@ -79,11 +97,12 @@ export async function verifyUploadToken(
   if (!Number.isInteger(exp)) return false;
   const now = Math.floor(nowMs / 1000);
   if (exp < now || exp > now + maxTtlSec) return false;
-  const key = await deriveWorkerKey(secret, ARCHIVE_UPLOAD_KEY);
+  const key = await deriveWorkerKey(secret, archiveUploadKey);
   const expected = await hmacHex(key, uploadTokenPayload(expStr, login));
   return timingSafeEqualHex(expected, signature);
 }
 
+/** Reject cross-origin writes and unsupported request media types. */
 export function validateWrite(request: Request, mediaType: string): Response | null {
   if (request.headers.get('origin') !== new URL(request.url).origin)
     return new Response('Forbidden origin', { status: 403 });
@@ -91,6 +110,7 @@ export function validateWrite(request: Request, mediaType: string): Response | n
   return type === mediaType ? null : new Response('Unsupported Media Type', { status: 415 });
 }
 
+/** Sign the request purpose, method, path, body and session token. */
 export async function proxyHeaders(request: Request, secret: string, body: ArrayBuffer, token: string) {
   const ts = String(Math.floor(Date.now() / 1000));
   const path = new URL(request.url).pathname;
@@ -98,8 +118,8 @@ export async function proxyHeaders(request: Request, secret: string, body: Array
   const payload = canonicalPayload(ts, await sha256Hex(body), token);
   const sig = await hmacHex(secret, `v2\n${purpose}\n${request.method}\n${path}\n${payload}`);
   return {
-    [PROXY_TS_HEADER]: ts,
-    [PROXY_TOKEN_HEADER]: token,
-    [PROXY_V2_HEADER]: sig,
+    [proxyTsHeader]: ts,
+    [proxyTokenHeader]: token,
+    [proxyV2Header]: sig,
   };
 }

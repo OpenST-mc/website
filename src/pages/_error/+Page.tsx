@@ -1,7 +1,9 @@
 import { usePageContext } from 'vike-react/usePageContext';
 import '../../../css/AdminInput.css';
 
-// Vike 错误页：404「定位失败」；对合法 `sub-*` 路径查库劫持并跳回档案馆深链。
+// Resolve valid sub-ID paths to archive deep links; show 404
+// otherwise.
+/** Recover stable archive links and show a useful not-found page. */
 export default function Page() {
   const { is404 } = usePageContext();
   return (
@@ -26,7 +28,12 @@ export default function Page() {
           <div className="space-y-4">
             <h1 className="text-9xl font-black text-white/5 tracking-tighter relative">
               404
-              <span className="absolute inset-0 flex items-center justify-center text-3xl tracking-widest text-[#40B5AD] brand-shadow">
+              <span
+                className={
+                  'absolute inset-0 flex items-center justify-center text-3xl tracking-widest ' +
+                  'text-[#40B5AD] brand-shadow'
+                }
+              >
                 LOST IN VOID
               </span>
             </h1>
@@ -43,7 +50,11 @@ export default function Page() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <a
               href="https://openstmc.com/"
-              className="px-10 py-4 rounded-2xl bg-[#40B5AD] text-black font-extrabold hover:scale-105 active:scale-95 transition-all shadow-xl shadow-[#40B5AD]/20"
+              className={
+                'px-10 py-4 rounded-2xl bg-[#40B5AD] text-black font-extrabold ' +
+                'hover:scale-105 active:scale-95 transition-all shadow-xl ' +
+                'shadow-[#40B5AD]/20'
+              }
             >
               {is404 ? '返回主页面' : '重试'}
             </a>

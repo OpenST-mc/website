@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // Worker 名称与现有 Cloudflare Worker 一致。
-  // keep_vars 保留 Dashboard 里已有的变量，避免部署时被清空。
+  // Keep the deployed Worker's existing Cloudflare name.
+  // Preserve dashboard-managed variables during deployment.
   "name": "openst-api",
   "main": "workers/src/index.js",
   "compatibility_date": "2026-02-06",

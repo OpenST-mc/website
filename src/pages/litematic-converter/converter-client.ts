@@ -25,7 +25,8 @@ form.addEventListener('submit', async (event) => {
     if (
       requiresLegacyWarning(targetVersion) &&
       !confirm(
-        'Warning: Converting to versions 1.19 or lower may result in corrupted files or unconverted NBT tags. Do you wish to continue?',
+        'Warning: Converting to versions 1.19 or lower may result in corrupted ' +
+          'files or unconverted NBT tags. Do you wish to continue?',
       )
     ) {
       notify('info', '已取消转换');

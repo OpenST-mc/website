@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { TAG_CONFIG } from '../../lib/config';
+import { tagConfig } from '../../lib/config';
 import { previewFileName } from '../../lib/packer';
 import { submitIssue } from '../../lib/api';
 import { httpFetch, readJsonSafe } from '../../lib/http';
 import { parseWorkerUpload, parseUploadToken, sanitizeGithubUrl } from '../../lib/schema';
 import { notify } from '../../lib/notify';
 import {
-  PREVIEW_ACCEPT,
-  SUBMISSION_ARCHIVE_EXTENSIONS,
+  previewAccept,
+  submissionArchiveExtensions,
   validatePreviewFile,
   validateUploadFile,
   validateUploadSize,
@@ -19,12 +19,15 @@ import { MaterialIcon } from '../../components/MaterialIcon';
 import '../../../css/ArchiveInput.css';
 import './upload.css';
 
-const WORKER_URL = 'https://api.openstmc.com';
+const workerUrl = 'https://api.openstmc.com';
 const previewClassName =
-  'w-full bg-white/[0.02] border border-white/5 p-4 rounded-xl text-gray-400 h-64 overflow-y-auto markdown-body text-sm';
+  'w-full bg-white/[0.02] border border-white/5 p-4 rounded-xl text-gray-400 ' +
+  'h-64 overflow-y-auto markdown-body text-sm';
 
-// 输入框默认文案：emoji 规则的唯一例外。
-const DEFAULT_DESC = `### 🚀 机器概览（示例）\n- **核心功能**: \n- **适用版本**: Java 1.20.x\n\n### 📖 使用说明\n1. 在非原版特性端使用时，请先测试机器能否正常工作后再进行实装\n2. 说明2\n\n> 提示：本机器支持横向堆叠。`;
+// Input default descriptions are the sole emoji exception.
+const DEFAULT_DESC =
+  '### 🚀 机器概览（示例）\n- **核心功能**: \n- **适用版本**: Java 1.20.x\n\n### 📖 使用说明\n1. ' +
+  '在非原版特性端使用时，请先测试机器能否正常工作后再进行实装\n2. 说明2\n\n> 提示：本机器支持横向堆叠。';
 
 interface ProcessedCategory {
   mainCat: string;
@@ -32,6 +35,7 @@ interface ProcessedCategory {
   flattened: string[];
 }
 
+/** Validate and submit authenticated archive contributions. */
 export default function Page() {
   const { user, status } = useSession();
   const [step, setStep] = useState(1);
@@ -51,7 +55,7 @@ export default function Page() {
     let active = true;
     Promise.all([import('marked'), import('dompurify')])
       .then(([{ marked }, { default: DOMPurify }]) => {
-        if (active) setRenderMarkdown(() => (text: string) => DOMPurify.sanitize(String(marked.parse(text))));
+        if (active) setRenderMarkdown(() => (text: string) => DOMPurify.sanitize(marked.parse(text, { async: false })));
       })
       .catch(() => {
         if (active) notify('error', '无法加载 Markdown 预览，请刷新页面后重试');
@@ -71,7 +75,7 @@ export default function Page() {
   }, [desc, renderMarkdown]);
 
   const processedConfig = useMemo<ProcessedCategory[]>(() => {
-    return Object.entries(TAG_CONFIG).map(([mainCat, subConfig]) => {
+    return Object.entries(tagConfig).map(([mainCat, subConfig]) => {
       if (Array.isArray(subConfig)) return { mainCat, nested: [], flattened: subConfig };
       const nested: ProcessedCategory['nested'] = [];
       const flattened: string[] = [];
@@ -102,7 +106,7 @@ export default function Page() {
   const handleArchiveFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     if (file) {
-      const invalid = validateUploadFile(file, { extensions: SUBMISSION_ARCHIVE_EXTENSIONS, label: '存档文件' });
+      const invalid = validateUploadFile(file, { extensions: submissionArchiveExtensions, label: '存档文件' });
       if (invalid) {
         notify('error', invalid);
         e.target.value = '';
@@ -117,7 +121,7 @@ export default function Page() {
     setTags((prev) => {
       if (prev.includes(tag)) {
         const next = prev.filter((t) => t !== tag);
-        for (const mainConfig of Object.values(TAG_CONFIG)) {
+        for (const mainConfig of Object.values(tagConfig)) {
           if (mainConfig && !Array.isArray(mainConfig) && Array.isArray(mainConfig[tag])) {
             return next.filter((t) => !mainConfig[tag]?.includes(t));
           }
@@ -164,7 +168,8 @@ export default function Page() {
       fd.append('zip', zipBlob, `submission_${safeFolderName}.zip`);
       fd.append('preview', previewFile);
 
-      // 只序列化一次，按实际发送的 multipart 字节数校验，包括边界和表单字段。
+      // Serialize multipart data once; validate its actual size
+      // including boundaries and fields.
       const multipart = new Response(fd);
       const body = await multipart.blob();
       const sizeError = validateUploadSize(body.size, '投稿总大小');
@@ -174,7 +179,8 @@ export default function Page() {
         return;
       }
 
-      // 先经同源 /api/upload-token 校验登录态并获取短时上传令牌（Worker 强制校验）
+      // Authenticate through the same-origin token endpoint before
+      // uploading to the Worker.
       const tokenRes = await httpFetch('/api/upload-token', {
         method: 'POST',
         credentials: 'include',
@@ -188,7 +194,7 @@ export default function Page() {
       const headers = multipart.headers;
       headers.set('x-openst-upload-token', uploadToken.token);
       headers.set('x-openst-upload-user', uploadToken.login);
-      const workerRes = await httpFetch(`${WORKER_URL}/api/archive-upload`, {
+      const workerRes = await httpFetch(`${workerUrl}/api/archive-upload`, {
         method: 'POST',
         body,
         headers,
@@ -197,7 +203,7 @@ export default function Page() {
       if (!workerRes.ok) throw new Error(`Worker 文件中继失败（HTTP ${workerRes.status}）`);
       const relay = parseWorkerUpload(await readJsonSafe(workerRes));
       if (!relay) throw new Error('文件中继响应异常');
-      const domesticDownloadUrl = relay.downloadUrl ?? (relay.filePath ? `${WORKER_URL}/dl/${relay.filePath}` : '');
+      const domesticDownloadUrl = relay.downloadUrl ?? (relay.filePath ? `${workerUrl}/dl/${relay.filePath}` : '');
       if (!domesticDownloadUrl && !relay.success) throw new Error('文件中继响应异常');
       const reviewInstructions = domesticDownloadUrl
         ? `**存档审核直连下载 (国内加速)**: [点击下载投稿全量包](${domesticDownloadUrl})`
@@ -237,7 +243,12 @@ _Generated by OpenST Portal 4.0_`;
   return (
     <div className="bg-[#121212] text-white antialiased font-sans">
       <div className="min-h-screen bg-[#121212] py-12 px-4 flex justify-center items-start font-sans text-gray-200">
-        <div className="bg-[#1a1a1a] w-full max-w-4xl rounded-[2rem] border border-white/10 shadow-2xl flex flex-col overflow-hidden">
+        <div
+          className={
+            'bg-[#1a1a1a] w-full max-w-4xl rounded-[2rem] border border-white/10 ' +
+            'shadow-2xl flex flex-col overflow-hidden'
+          }
+        >
           <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
             <div>
               <h2 className="text-2xl font-bold text-white tracking-tight">机器存档投递</h2>
@@ -255,7 +266,10 @@ _Generated by OpenST Portal 4.0_`;
               ) : null}
               <a
                 href="/archive"
-                className="text-gray-500 hover:text-white transition-all text-sm border border-white/10 px-4 py-2 rounded-full"
+                className={
+                  'text-gray-500 hover:text-white transition-all text-sm border ' +
+                  'border-white/10 px-4 py-2 rounded-full'
+                }
               >
                 返回首页
               </a>
@@ -267,7 +281,12 @@ _Generated by OpenST Portal 4.0_`;
 
             {!loggedIn && status !== 'loading' && step === 1 ? (
               <div className="py-20 text-center space-y-8">
-                <div className="w-20 h-20 bg-[#40B5AD]/10 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-[#40B5AD]/20 rotate-3">
+                <div
+                  className={
+                    'w-20 h-20 bg-[#40B5AD]/10 rounded-3xl flex items-center justify-center ' +
+                    'mx-auto mb-4 border border-[#40B5AD]/20 rotate-3'
+                  }
+                >
                   <MaterialIcon name="key" />
                 </div>
                 <div className="max-w-xs mx-auto space-y-3">
@@ -279,7 +298,11 @@ _Generated by OpenST Portal 4.0_`;
                 <button
                   type="button"
                   onClick={() => void signIn('github', '/upload')}
-                  className="inline-flex items-center gap-3 bg-white text-black px-10 py-4 rounded-2xl font-bold hover:scale-105 active:scale-95 transition-all shadow-xl shadow-white/5"
+                  className={
+                    'inline-flex items-center gap-3 bg-white text-black px-10 py-4 rounded-2xl ' +
+                    'font-bold hover:scale-105 active:scale-95 transition-all shadow-xl ' +
+                    'shadow-white/5'
+                  }
                 >
                   使用 GitHub 账号登录
                 </button>
@@ -292,22 +315,42 @@ _Generated by OpenST Portal 4.0_`;
             {loggedIn && step === 1 ? (
               <div className="space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <label className="group border-2 border-dashed border-white/10 p-8 rounded-3xl flex flex-col items-center cursor-pointer hover:border-[#40B5AD]/40 hover:bg-[#40B5AD]/5 transition-all text-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]">
+                  <label
+                    className={
+                      'group border-2 border-dashed border-white/10 p-8 rounded-3xl flex flex-col ' +
+                      'items-center cursor-pointer hover:border-[#40B5AD]/40 hover:bg-[#40B5AD]/5 ' +
+                      'transition-all text-center peer-focus-visible:outline ' +
+                      'peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]'
+                    }
+                  >
                     <MaterialIcon name="image" className="transition-transform group-hover:scale-110" />
                     <div className="mt-3">
                       <p
-                        className={`text-sm font-bold truncate max-w-[200px] ${previewFile ? 'text-[#40B5AD]' : 'text-gray-400'}`}
+                        className={
+                          'text-sm font-bold truncate max-w-[200px] ' +
+                          (previewFile ? 'text-[#40B5AD]' : 'text-gray-400')
+                        }
                       >
                         {previewFile ? previewFile.name : '选择预览图'}
                       </p>
                     </div>
-                    <input type="file" onChange={handlePreviewFile} className="sr-only peer" accept={PREVIEW_ACCEPT} />
+                    <input type="file" onChange={handlePreviewFile} className="sr-only peer" accept={previewAccept} />
                   </label>
-                  <label className="group border-2 border-dashed border-white/10 p-8 rounded-3xl flex flex-col items-center cursor-pointer hover:border-[#40B5AD]/40 hover:bg-[#40B5AD]/5 transition-all text-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]">
+                  <label
+                    className={
+                      'group border-2 border-dashed border-white/10 p-8 rounded-3xl flex flex-col ' +
+                      'items-center cursor-pointer hover:border-[#40B5AD]/40 hover:bg-[#40B5AD]/5 ' +
+                      'transition-all text-center peer-focus-visible:outline ' +
+                      'peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]'
+                    }
+                  >
                     <MaterialIcon name="inventory" className="transition-transform group-hover:scale-110" />
                     <div className="mt-3">
                       <p
-                        className={`text-sm font-bold truncate max-w-[200px] ${litematicFile ? 'text-[#40B5AD]' : 'text-gray-400'}`}
+                        className={
+                          'text-sm font-bold truncate max-w-[200px] ' +
+                          (litematicFile ? 'text-[#40B5AD]' : 'text-gray-400')
+                        }
                       >
                         {litematicFile ? litematicFile.name : '选择存档文件'}
                       </p>
@@ -322,20 +365,29 @@ _Generated by OpenST Portal 4.0_`;
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="作品名称"
-                      className="bg-black/40 border border-white/10 p-4 rounded-xl text-white focus:border-[#40B5AD] outline-none transition-all"
+                      className={
+                        'bg-black/40 border border-white/10 p-4 rounded-xl text-white ' +
+                        'focus:border-[#40B5AD] outline-none transition-all'
+                      }
                     />
                     <input
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
                       placeholder="你的名称"
-                      className="bg-black/40 border border-white/10 p-4 rounded-xl text-white focus:border-[#40B5AD] outline-none transition-all"
+                      className={
+                        'bg-black/40 border border-white/10 p-4 rounded-xl text-white ' +
+                        'focus:border-[#40B5AD] outline-none transition-all'
+                      }
                     />
                   </div>
                   <input
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder="联系方式"
-                    className="w-full bg-black/40 border border-white/10 p-4 rounded-xl text-white focus:border-[#40B5AD] outline-none transition-all"
+                    className={
+                      'w-full bg-black/40 border border-white/10 p-4 rounded-xl text-white ' +
+                      'focus:border-[#40B5AD] outline-none transition-all'
+                    }
                   />
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -344,7 +396,10 @@ _Generated by OpenST Portal 4.0_`;
                       <textarea
                         value={desc}
                         onChange={(e) => setDesc(e.target.value)}
-                        className="w-full bg-black/40 border border-white/10 p-4 rounded-xl text-white h-64 focus:border-[#40B5AD] outline-none resize-none font-mono text-sm"
+                        className={
+                          'w-full bg-black/40 border border-white/10 p-4 rounded-xl text-white h-64 ' +
+                          'focus:border-[#40B5AD] outline-none resize-none font-mono text-sm'
+                        }
                       />
                     </div>
                     <div className="flex flex-col space-y-2">
@@ -433,7 +488,11 @@ _Generated by OpenST Portal 4.0_`;
                     type="button"
                     onClick={() => void handleUpload()}
                     disabled={!isReady}
-                    className="w-full bg-[#40B5AD] text-black py-5 rounded-2xl font-bold text-lg shadow-xl shadow-[#40B5AD]/20 hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-20 disabled:grayscale"
+                    className={
+                      'w-full bg-[#40B5AD] text-black py-5 rounded-2xl font-bold text-lg ' +
+                      'shadow-xl shadow-[#40B5AD]/20 hover:brightness-110 active:scale-[0.98] ' +
+                      'transition-all disabled:opacity-20 disabled:grayscale'
+                    }
                   >
                     确认并提交投稿
                   </button>
@@ -467,7 +526,10 @@ _Generated by OpenST Portal 4.0_`;
                     href={githubIssueUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-block bg-[#40B5AD] text-black px-8 py-4 rounded-2xl font-bold shadow-lg hover:scale-105 transition-all"
+                    className={
+                      'inline-block bg-[#40B5AD] text-black px-8 py-4 rounded-2xl font-bold ' +
+                      'shadow-lg hover:scale-105 transition-all'
+                    }
                   >
                     查看审核 Issue
                   </a>

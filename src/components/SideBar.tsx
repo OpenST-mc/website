@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TAG_CONFIG } from '../lib/config';
+import { tagConfig } from '../lib/config';
 import { useDialog } from '../hooks/useDialog';
 import type { SelectedTags } from '../lib/logic';
 
@@ -18,6 +18,7 @@ interface SideBarProps {
   onClose: () => void;
 }
 
+/** Expose search, favorites and hierarchical tag filters. */
 export function SideBar({
   categories,
   groups,
@@ -54,9 +55,13 @@ export function SideBar({
       <aside
         ref={drawerRef}
         {...(isOpen ? { role: 'dialog', 'aria-modal': true, 'aria-label': '筛选菜单', tabIndex: -1 } : {})}
-        className={`${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        } fixed inset-y-0 left-0 z-50 w-72 bg-[#191919] p-5 flex flex-col border-r border-white/5 transition-transform duration-300 md:relative md:translate-x-0 h-full shrink-0 shadow-2xl md:shadow-none`}
+        className={
+          '' +
+          (isOpen ? 'translate-x-0' : '-translate-x-full') +
+          ' fixed inset-y-0 left-0 z-50 w-72 bg-[#191919] p-5 flex flex-col border-r ' +
+          'border-white/5 transition-transform duration-300 md:relative ' +
+          'md:translate-x-0 h-full shrink-0 shadow-2xl md:shadow-none'
+        }
       >
         <div className="flex flex-col gap-3 mb-6 shrink-0">
           <div className="relative">
@@ -65,7 +70,10 @@ export function SideBar({
               onChange={(e) => onSearchChange(e.target.value)}
               type="text"
               placeholder="搜索存档/作者/简介/标签..."
-              className="w-full bg-black/40 rounded-lg px-4 py-2.5 text-base border border-white/5 focus:border-brand outline-none transition text-white pr-10"
+              className={
+                'w-full bg-black/40 rounded-lg px-4 py-2.5 text-base border border-white/5 ' +
+                'focus:border-brand outline-none transition text-white pr-10'
+              }
             />
             {search ? (
               <button
@@ -90,7 +98,10 @@ export function SideBar({
                 }`}
               >
                 <svg
-                  className={`w-3.5 h-3.5 ${showOnlyFavs ? 'fill-current text-brand' : 'text-white/20 group-hover:text-white/40'}`}
+                  className={
+                    'w-3.5 h-3.5 ' +
+                    (showOnlyFavs ? 'fill-current text-brand' : 'text-white/20 group-hover:text-white/40')
+                  }
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -114,7 +125,10 @@ export function SideBar({
                 onReset();
                 setExpandedGroups({});
               }}
-              className="w-full py-2 rounded-lg bg-brand/10 border border-brand/20 text-brand text-[13px] font-bold hover:bg-brand hover:text-white transition-all"
+              className={
+                'w-full py-2 rounded-lg bg-brand/10 border border-brand/20 text-brand ' +
+                'text-[13px] font-bold hover:bg-brand hover:text-white transition-all'
+              }
             >
               清除所有筛选
             </button>
@@ -123,7 +137,7 @@ export function SideBar({
 
         <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-8">
           {categories.map((cat) => {
-            const catConfig = TAG_CONFIG[cat];
+            const catConfig = tagConfig[cat];
             const flat = Array.isArray(catConfig);
             return (
               <div key={cat} className="flex flex-col gap-2">
@@ -142,7 +156,9 @@ export function SideBar({
                           }`}
                         >
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${selected[cat]?.includes(tag) ? 'bg-brand' : 'bg-white/10'}`}
+                            className={
+                              'w-1.5 h-1.5 rounded-full ' + (selected[cat]?.includes(tag) ? 'bg-brand' : 'bg-white/10')
+                            }
                           />
                           {tag}
                         </button>
@@ -155,23 +171,31 @@ export function SideBar({
                               <button
                                 type="button"
                                 onClick={() => handleSubCatClick(cat, subCat, hasSubTags)}
-                                className={`w-full text-left py-2 px-3 flex justify-between items-center group transition rounded-md hover:bg-white/5 ${
-                                  selected[cat]?.includes(subCat)
+                                className={
+                                  'w-full text-left py-2 px-3 flex justify-between items-center group ' +
+                                  'transition rounded-md hover:bg-white/5 ' +
+                                  (selected[cat]?.includes(subCat)
                                     ? 'bg-brand/10 border-l-2 border-brand text-brand'
-                                    : 'text-white/80'
-                                }`}
+                                    : 'text-white/80')
+                                }
                               >
                                 <div className="flex items-center gap-3">
                                   {!hasSubTags ? (
                                     <span
-                                      className={`w-1.5 h-1.5 rounded-full ${selected[cat]?.includes(subCat) ? 'bg-brand' : 'bg-white/10'}`}
+                                      className={
+                                        'w-1.5 h-1.5 rounded-full ' +
+                                        (selected[cat]?.includes(subCat) ? 'bg-brand' : 'bg-white/10')
+                                      }
                                     />
                                   ) : null}
                                   <span className="font-medium">{subCat}</span>
                                 </div>
                                 {hasSubTags ? (
                                   <span
-                                    className={`text-[10px] opacity-40 transition-transform duration-300 ${expandedGroups[subCat] ? 'rotate-180' : ''}`}
+                                    className={
+                                      'text-[10px] opacity-40 transition-transform duration-300 ' +
+                                      (expandedGroups[subCat] ? 'rotate-180' : '')
+                                    }
                                   >
                                     ▼
                                   </span>

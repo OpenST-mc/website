@@ -1,13 +1,18 @@
-// 上传前置校验：类型（扩展名）与大小，错误信息面向用户可读。
+// Validate upload extensions and sizes with user-readable errors.
 
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+/** Maximum accepted submission size, including multipart overhead. */
+export const maxUploadBytes = 50 * 1024 * 1024;
 
-/** archive CI 的图片源格式白名单（scripts/build.js 的 IMG_EXTS）。 */
-export const PREVIEW_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
-export const PREVIEW_ACCEPT = PREVIEW_EXTENSIONS.join(',');
-export const ARCHIVE_EXTENSIONS = ['.litematic', '.zip', '.rar'];
-export const SUBMISSION_ARCHIVE_EXTENSIONS = ['.litematic', '.zip'];
+/** Source image extensions accepted by archive CI. */
+export const previewExtensions = ['.png', '.jpg', '.jpeg', '.webp'];
+/** File picker filter for publishable preview images. */
+export const previewAccept = previewExtensions.join(',');
+/** Archive formats recognized by shared validation. */
+export const archiveExtensions = ['.litematic', '.zip', '.rar'];
+/** Archive formats accepted for public submissions. */
+export const submissionArchiveExtensions = ['.litematic', '.zip'];
 
+/** Allowed extensions and size constraints for an uploaded file. */
 export interface FileValidationOptions {
   extensions: string[];
   label: string;
@@ -19,11 +24,17 @@ function formatMB(bytes: number): string {
   return `${Number.isInteger(mb) ? mb : mb.toFixed(1)}MB`;
 }
 
-export function validateUploadSize(bytes: number, label: string, maxBytes = MAX_UPLOAD_BYTES): string | null {
+/**
+ * Return a readable error when the supplied byte limit is exceeded.
+ */
+export function validateUploadSize(bytes: number, label: string, maxBytes = maxUploadBytes): string | null {
   return bytes > maxBytes ? `${label}超过 ${formatMB(maxBytes)} 限制（当前 ${formatMB(bytes)}）` : null;
 }
 
-/** 校验失败返回可读错误信息，通过返回 null。 */
+/**
+ * Return a readable validation error, or null when the file is
+ * allowed.
+ */
 export function validateUploadFile(file: File, options: FileValidationOptions): string | null {
   const sizeError = validateUploadSize(file.size, options.label, options.maxBytes);
   if (sizeError) return sizeError;
@@ -34,6 +45,7 @@ export function validateUploadFile(file: File, options: FileValidationOptions): 
   return null;
 }
 
-export function validatePreviewFile(file: File, maxBytes = MAX_UPLOAD_BYTES): string | null {
-  return validateUploadFile(file, { extensions: PREVIEW_EXTENSIONS, label: '预览图', maxBytes });
+/** Validate publishable preview formats within a byte limit. */
+export function validatePreviewFile(file: File, maxBytes = maxUploadBytes): string | null {
+  return validateUploadFile(file, { extensions: previewExtensions, label: '预览图', maxBytes });
 }

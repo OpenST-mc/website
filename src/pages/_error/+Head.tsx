@@ -1,5 +1,6 @@
-// 错误页 <head>：页面内联特效样式（Tailwind 由 +Page 引入 AdminInput.css）；错误页不入索引。
-const PAGE_CSS = `
+// Keep error-page effects local and exclude error pages from
+// indexing.
+const pageCss = `
   body {
     background-color: #0a0a0a;
     background-image:
@@ -26,11 +27,12 @@ const PAGE_CSS = `
   .brand-shadow { text-shadow: 0 0 20px rgba(64, 181, 173, 0.5); }
 `;
 
+/** Keep error-page effects local and prevent search indexing. */
 export default function ErrorHead() {
   return (
     <>
       <meta name="robots" content="noindex" />
-      <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: pageCss }} />
     </>
   );
 }

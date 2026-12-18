@@ -2,8 +2,9 @@ import '../../../css/ArchiveInput.css';
 import './converter.css';
 
 // Litematica Converter（/Extra-Function/litematic-converter）：
-// 命令式转换核心在 src/lib/litematic/*；本组件只承接表单 UI 与文件下载。
-const TARGET_VERSIONS = [
+// Keep conversion logic in src/lib/litematic; this page owns the form
+// and file downloads.
+const targetVersions = [
   ['3953', 'Minecraft 1.21 (3953)'],
   ['3463', 'Minecraft 1.20 (3463)'],
   ['3105', 'Minecraft 1.19 (3105)'],
@@ -16,6 +17,7 @@ const TARGET_VERSIONS = [
   ['1343', '1.12'],
 ] as const;
 
+/** Expose version conversion and downloads for litematic files. */
 export default function Page() {
   return (
     <div className="min-h-screen flex items-center justify-center p-8 relative overflow-hidden converter-page">
@@ -42,7 +44,12 @@ export default function Page() {
                 id="file"
                 accept=".litematic"
                 required
-                className="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#40B5AD]/10 file:text-[#40B5AD] hover:file:bg-[#40B5AD]/20 transition-all cursor-pointer custom-input p-4 rounded-2xl"
+                className={
+                  'w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 ' +
+                  'file:rounded-full file:border-0 file:text-xs file:font-semibold ' +
+                  'file:bg-[#40B5AD]/10 file:text-[#40B5AD] hover:file:bg-[#40B5AD]/20 ' +
+                  'transition-all cursor-pointer custom-input p-4 rounded-2xl'
+                }
               />
             </div>
 
@@ -55,16 +62,26 @@ export default function Page() {
                 <select
                   id="targetVersion"
                   defaultValue="3953"
-                  className="w-full bg-white/5 border border-white/10 text-[#f5f5f7] p-4 pr-12 rounded-2xl appearance-none cursor-pointer focus:outline-none focus:border-[#40B5AD]/50 transition-all hover:bg-white/[0.08] text-sm font-medium"
+                  className={
+                    'w-full bg-white/5 border border-white/10 text-[#f5f5f7] p-4 pr-12 ' +
+                    'rounded-2xl appearance-none cursor-pointer focus:outline-none ' +
+                    'focus:border-[#40B5AD]/50 transition-all hover:bg-white/[0.08] text-sm ' +
+                    'font-medium'
+                  }
                 >
-                  {TARGET_VERSIONS.map(([value, label]) => (
+                  {targetVersions.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
                   ))}
                 </select>
 
-                <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none opacity-40 group-hover:opacity-100 transition-opacity">
+                <div
+                  className={
+                    'absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none opacity-40 ' +
+                    'group-hover:opacity-100 transition-opacity'
+                  }
+                >
                   <svg
                     width="10"
                     height="10"
@@ -87,7 +104,11 @@ export default function Page() {
 
             <button
               type="submit"
-              className="w-full py-4 bg-[#40B5AD] hover:bg-[#47D1C8] text-black font-bold rounded-2xl transition-all active:scale-[0.98] shadow-lg shadow-[#40B5AD]/20"
+              className={
+                'w-full py-4 bg-[#40B5AD] hover:bg-[#47D1C8] text-black font-bold ' +
+                'rounded-2xl transition-all active:scale-[0.98] shadow-lg ' +
+                'shadow-[#40B5AD]/20'
+              }
             >
               开始转换
             </button>

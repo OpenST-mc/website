@@ -30,7 +30,9 @@ For ts/tsx
 1. Use lowerCamelCase; preserve the original formatting for external data fields (e.g., `sub_id`, NBT, OAuth).
 2. Use `//` for standard comments; use JSDoc (`/** */`) for exported APIs.
 3. Emojis are prohibited, with the sole exception of default text for input fields (`DEFAULT_DESC`).
-4. Formatting is standardized via `Oxfmt` (configured in `vite.config.ts`): 120-character line limit, 70-character limit for comments (excluding unbreakable strings/URLs), and a maximum of 800 lines per file. Compliance is enforced via `format:check`, `lint`, and `check:emoji`.
+4. Formatting is standardized via `Oxfmt` (configured in `vite.config.ts`): 120-character line limit, 70-character limit for comments (excluding unbreakable strings/URLs), and a maximum of 800 lines per file including comments and blank lines. Compliance is enforced via `format:check`, `lint` (including `check:style`), and `check:emoji`.
+5. React components, classes and types use PascalCase. Keep external protocol fields and imported or ambient vendor names unchanged. `DEFAULT_DESC` retains its name for the input-default emoji exception.
+6. JSX comments and compiler annotations retain their required block syntax. Exported declarations require nonempty JSDoc; overloads may share one documented signature, and re-exports use their original declaration's documentation.
 
 For every request:
 
@@ -46,7 +48,7 @@ All languages:
 - Comments must explain intent, not restate code.
 - Use the language's conventional comment syntax.
 - Keep files at or below 800 lines; split by module when larger.
-- Comments may be Chinese for domain intent; keep identifiers English.
+- Write comments and identifiers in English; preserve localized user-facing text and external data.
 - Do not use emojis unless explicitly permitted.
 
 ## Quality Gates

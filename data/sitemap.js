@@ -13,7 +13,7 @@ const CONFIG = {
   ROBOTS_PATH: path.join(root, 'robots.txt'),
 };
 
-// 格式化时间为 ISO 8601 (例如: 2026-03-30T12:00:00Z)
+// Use ISO 8601 timestamps in sitemap metadata.
 
 function formatFullDate(dateStr) {
   try {
@@ -28,12 +28,12 @@ async function generate() {
   console.log('正在生成 Sitemap & Robots...');
 
   try {
-    // 1. 读取数据
+    // Load the generated archive database for dynamic URLs.
     const rawData = await fs.readFile(CONFIG.DATABASE_PATH, 'utf-8');
     const database = JSON.parse(rawData);
     const now = formatFullDate();
 
-    // 2. 生成动态 URL 条目
+    // Include an entry for each submission's stable deep link.
     const urls = database
       .map((item) => {
         const id = item.sub_id || item.id;
@@ -48,8 +48,8 @@ async function generate() {
       })
       .join('\n');
 
-    // 3. 构建严格校验格式的 XML
-    // 注意：移除了注释，确保 <?xml 是文件第一个字符
+    // Emit a complete XML document for strict sitemap parsers.
+    // Keep the XML declaration at the very start of the file.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset
       xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -71,10 +71,10 @@ async function generate() {
 ${urls}
 </urlset>`;
 
-    // 4. 写入文件
+    // Write the completed sitemap after every entry is assembled.
     await fs.writeFile(CONFIG.SITEMAP_PATH, xml.trim());
 
-    // 5. 生成 robots.txt (使用统一的域名变量)
+    // Use the same canonical domain for robots.txt and the sitemap.
     const robotsContent = `User-agent: *
 Allow: /
 

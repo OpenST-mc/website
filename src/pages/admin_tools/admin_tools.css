@@ -1,5 +1,7 @@
-/* Admin Packer 自定义样式（对齐旧 apps/admin/admin_tools.html）。
-   选择器限定在 .admin-tools-page 根节点内（滚动条规则经 :has 限定），避免客户端路由后泄漏。 */
+/*
+ * Scope legacy packer styles to .admin-tools-page, including
+ * scrollbars via :has, so client navigation cannot leak styles.
+ */
 
 html:has(.admin-tools-page)::-webkit-scrollbar,
 .admin-tools-page::-webkit-scrollbar {

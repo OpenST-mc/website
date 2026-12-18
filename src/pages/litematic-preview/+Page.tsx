@@ -1,6 +1,7 @@
 import '../../../css/ArchiveInput.css';
 import './preview.css';
 
+/** Render controls and the canvas host for the 3D preview. */
 export default function Page() {
   return (
     <div className="preview-page">
@@ -10,7 +11,7 @@ export default function Page() {
         <canvas />
       </div>
 
-      {/* 移动端触控提示 */}
+      {/* Show touch controls on mobile devices. */}
       <div id="touch-hints" className="fixed inset-0 hidden">
         <div className="hint-left">
           <div className="hint-text">
@@ -37,7 +38,11 @@ export default function Page() {
 
       <div id="loading-overlay" className="fixed inset-0 z-[999] bg-black/80 flex justify-center items-center hidden">
         <div className="flex flex-col items-center">
-          <div className="spinner border-4 border-t-[#40B5AD] border-white/20 rounded-full w-12 h-12 animate-spin mb-4"></div>
+          <div
+            className={
+              'spinner border-4 border-t-[#40B5AD] border-white/20 rounded-full w-12 h-12 ' + 'animate-spin mb-4'
+            }
+          ></div>
           <p className="text-[#40B5AD] font-mono text-xs tracking-widest">DECODING_NBT...</p>
         </div>
       </div>
@@ -74,7 +79,10 @@ export default function Page() {
                   id="remote-url-input"
                   type="text"
                   placeholder="Paste remote link here..."
-                  className="w-full bg-white/5 border-b border-white/10 p-4 focus:outline-none focus:border-[#40B5AD] transition-all font-mono text-sm"
+                  className={
+                    'w-full bg-white/5 border-b border-white/10 p-4 focus:outline-none ' +
+                    'focus:border-[#40B5AD] transition-all font-mono text-sm'
+                  }
                 />
                 <button id="submit-remote-btn" className="absolute right-2 top-2 p-2 text-[#40B5AD]">
                   <i aria-label="加载链接">→</i>
@@ -93,12 +101,16 @@ export default function Page() {
           <h3 className="text-xl font-bold text-[#40B5AD] mb-8 font-mono">设置</h3>
           <button
             id="cancel-preview-btn"
-            className="w-full py-3 mb-10 bg-red-900/40 border border-red-500/50 text-red-200 text-xs font-bold uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all hidden"
+            className={
+              'w-full py-3 mb-10 bg-red-900/40 border border-red-500/50 text-red-200 ' +
+              'text-xs font-bold uppercase tracking-widest hover:bg-red-500 ' +
+              'hover:text-white transition-all hidden'
+            }
           >
             取消预览
           </button>
           <div id="settings-sliders" className="mb-8 space-y-3"></div>
-          {/* 镜像模式 */}
+          {/* Control mirrored rendering. */}
           <label className="flex items-center gap-3 mb-8 cursor-pointer">
             <input type="checkbox" id="mirror-toggle" className="sr-only setting" data-setting="mirrorMode" />
             <div className="w-10 h-5 rounded-full bg-white/10 border border-white/20 transition-colors relative">
