@@ -19,7 +19,8 @@ describe('Vite configuration metadata', () => {
 
       const config = await resolveConfigFromFile(path.join(fixture, 'vite.config.ts'));
 
-      expect(config).toHaveProperty('fmt.printWidth', 120);
+      expect(config).toHaveProperty('fmt.sortImports', true);
+      expect(config).toHaveProperty('fmt.sortTailwindcss', true);
       expect(config).toHaveProperty('lint.rules.vite-plus/prefer-vite-plus-imports', 'error');
     } finally {
       rmSync(fixture, { recursive: true, force: true });
