@@ -12,7 +12,9 @@ function BypassOverlay() {
             <div className="absolute inset-0 border-4 border-t-[#40B5AD] rounded-full animate-spin" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-2xl font-black tracking-[0.3em] text-[#40B5AD] brand-shadow uppercase">Bypassing...</h2>
+            <h2 className="text-2xl font-extrabold tracking-[0.3em] text-[#40B5AD] brand-shadow uppercase">
+              Bypassing...
+            </h2>
             <p className="text-white/30 font-mono text-xs tracking-widest uppercase" data-bypass-status />
           </div>
         </div>
@@ -35,7 +37,7 @@ export default function Page() {
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className="signal" />
-              <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white glitch-text cursor-default">
+              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tighter text-white glitch-text cursor-default">
                 OPEN<span className="text-[#40B5AD]">ST</span>
               </h1>
             </div>
@@ -58,7 +60,7 @@ export default function Page() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 md:gap-12">
           <div className="lg:col-span-7 space-y-10 md:space-y-12">
             <div className="space-y-4 md:space-y-6">
-              <h2 className="text-4xl md:text-6xl font-black text-white leading-none uppercase">
+              <h2 className="text-4xl md:text-6xl font-extrabold text-white leading-none uppercase">
                 THE
                 <br />
                 ARCHIVE
@@ -78,14 +80,14 @@ export default function Page() {
                   <span className="text-[9px] md:text-[10px] text-red-500 font-bold tracking-[0.5em] uppercase">
                     PRIMARY_ENTRY
                   </span>
-                  <h3 className="text-2xl md:text-3xl font-black text-white mt-2 md:mt-4 uppercase">进入档案馆</h3>
+                  <h3 className="text-2xl md:text-3xl font-extrabold text-white mt-2 md:mt-4 uppercase">进入档案馆</h3>
                 </div>
                 <div className="z-10 flex items-center gap-4 text-[10px] md:text-xs tracking-widest text-gray-500 group-hover:text-white transition-colors">
                   <span className="truncate uppercase">Initializing_Session</span>
                   <div className="h-px flex-1 bg-white/10 hidden sm:block" />
                   <span className="shrink-0 uppercase">0x801_Deployed</span>
                 </div>
-                <div className="absolute right-0 bottom-0 text-white/[0.02] font-black text-7xl md:text-9xl -mb-6 -mr-6 md:-mb-10 md:-mr-10 select-none uppercase">
+                <div className="absolute right-0 bottom-0 text-white/[0.02] font-extrabold text-7xl md:text-9xl -mb-6 -mr-6 md:-mb-10 md:-mr-10 select-none uppercase">
                   DATA
                 </div>
               </div>

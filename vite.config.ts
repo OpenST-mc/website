@@ -26,6 +26,12 @@ const PUBLIC_ALIASES: Record<string, string> = {
   '/Extra-Function/': 'apps/extra/',
 };
 
+// 兼容历史公开 URL `/fonts/*`：字体来自 Fontsource，仓库不保存字体二进制。
+const PUBLIC_FONT_COMPAT: Record<string, string> = {
+  '/fonts/JetBrainsMono-Bold.woff2':
+    'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
+};
+
 const PAGE_ALIASES: Record<string, string> = {
   '/index': '/',
   '/profile/april/december/credits.html': '/profile/april/december',
@@ -91,6 +97,13 @@ function devPublicRewrites(): Plugin {
         if (pathname.startsWith('/_vercel/')) {
           res.statusCode = 204;
           res.end();
+          return;
+        }
+
+        const compatFont = PUBLIC_FONT_COMPAT[pathname];
+        if (compatFont) {
+          res.setHeader('Content-Type', 'font/woff2');
+          res.end(fs.readFileSync(path.join(rootDir, compatFont)));
           return;
         }
 
