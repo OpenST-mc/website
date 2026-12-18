@@ -5,7 +5,6 @@ import tailwindcss from '@tailwindcss/vite';
 import vike from 'vike/plugin';
 import path from 'node:path';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   viewerCacheControl,
   viewerEngineFiles,
@@ -15,7 +14,8 @@ import {
   viewerVersionPattern,
 } from './scripts/viewer-assets.ts';
 
-const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = import.meta.dirname;
+const outDir = path.join(rootDir, 'dist/client');
 
 // 公开 URL 根 -> 物理目录（与 vercel.json rewrites 一一对应，
 // check-paths 守卫；页面路由由 Vike 接管）
@@ -25,6 +25,7 @@ const PUBLIC_ALIASES: Record<string, string> = {
   '/Traditional-Simplefild/': 'assets/s2t/',
   '/Extra-Function/': 'apps/extra/',
 };
+const publicAliases = Object.entries(PUBLIC_ALIASES);
 
 // 兼容历史公开 URL `/fonts/*`：字体来自 Fontsource，仓库不保存字体二进制。
 const PUBLIC_FONT_COMPAT: Record<string, string> = {
@@ -67,90 +68,52 @@ function viewerResources(root: string, dev = false): Connect.NextHandleFunction 
   };
 }
 
-const rewritePageAlias: Connect.NextHandleFunction = (req, _res, next) => {
-  const raw = req.url ?? '';
-  const pathname = raw.split('?')[0] ?? '';
-  const destination = PAGE_ALIASES[pathname];
-  if (destination) {
-    req.url = destination + raw.slice(pathname.length);
-    // Vike's dev SSR middleware prefers Connect's original URL.
-    req.originalUrl = req.url;
-  }
-  next();
-};
-
-// dev 兼容层：把公开别名路径下的静态资源重写到物理目录，行为对齐生产 vercel.json rewrites。
-// 无扩展名的请求是 Vike 页面路由（如 /Extra-Function/litematic-preview），不在此处理。
-function devPublicRewrites(): Plugin {
-  return {
-    name: 'dev-public-rewrites',
-    apply: 'serve',
-    enforce: 'pre',
-    configureServer(server) {
-      server.middlewares.use(viewerResources(rootDir, true));
-      server.middlewares.use(rewritePageAlias);
-      server.middlewares.use((req, res, next) => {
-        const raw = req.url ?? '';
-        const pathname = raw.split('?')[0] ?? '';
-        const query = raw.slice(pathname.length);
-        // Vercel 注入的分析端点（dev 无平台侧）：直接空响应，避免 Vike 误当路由。
-        if (pathname.startsWith('/_vercel/')) {
-          res.statusCode = 204;
-          res.end();
-          return;
-        }
-
-        const compatFont = PUBLIC_FONT_COMPAT[pathname];
-        if (compatFont) {
-          res.setHeader('Content-Type', 'font/woff2');
-          res.end(fs.readFileSync(path.join(rootDir, compatFont)));
-          return;
-        }
-
-        for (const [pub, phys] of Object.entries(PUBLIC_ALIASES)) {
-          const base = pub.replace(/\/$/, '');
-          if (pathname !== base && !pathname.startsWith(base + '/')) continue;
-          if (!path.extname(pathname)) break;
-          const rest = pathname.slice(base.length).replace(/^\//, '');
-          req.url = '/' + phys + rest + query;
-          break;
-        }
-        next();
-      });
-    },
-  };
+function existsAsStatic(pathname: string): boolean {
+  const file = path.join(outDir, pathname);
+  return fs.existsSync(file) || fs.existsSync(file + '.html');
 }
 
-// 预览（vite preview）下镜像 vercel.json 的公开路径 rewrite：把 /Extra-Function、
-// /images 等公开路径映射到输出内的物理目录，便于对构建产物做 E2E（生产由 Vercel 应用同一映射）。
-// 与 Vercel 一致：静态文件优先，命中输出文件时不 rewrite（如 Vike 预渲染页面）。
-function publicRewritesPreview(): Plugin {
-  const outDir = path.join(rootDir, 'dist', 'client');
-  const existsAsStatic = (pathname: string): boolean => {
-    const abs = path.join(outDir, pathname.replace(/^\//, ''));
-    return fs.existsSync(abs) || fs.existsSync(abs + '.html') || fs.existsSync(path.join(abs, 'index.html'));
-  };
-
-  const handle: Connect.NextHandleFunction = (req, _res, next) => {
+function publicRewrites(dev: boolean): Connect.NextHandleFunction {
+  return (req, res, next) => {
     const raw = req.url ?? '';
-    const pathname = raw.split('?')[0] ?? '';
-    const query = raw.slice(pathname.length);
-    for (const [pub, phys] of Object.entries(PUBLIC_ALIASES)) {
-      const base = pub.replace(/\/$/, '');
-      if (pathname !== base && !pathname.startsWith(base + '/')) continue;
-      if (existsAsStatic(pathname)) break;
-      const rest = pathname.slice(base.length).replace(/^\//, '');
-      req.url = '/' + phys + rest + query;
+    const pathname = raw.split('?', 1)[0] ?? '';
+    if (dev && pathname.startsWith('/_vercel/')) {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    const destination = PAGE_ALIASES[pathname];
+    if (destination) {
+      req.url = destination + raw.slice(pathname.length);
+      // Vike's dev SSR middleware prefers Connect's original URL.
+      req.originalUrl = req.url;
+      return next();
+    }
+
+    for (const [prefix, directory] of publicAliases) {
+      const bare = pathname === prefix.slice(0, -1);
+      if (!bare && !pathname.startsWith(prefix)) continue;
+      // Dev leaves extensionless routes to Vike. Preview prefers prerendered files.
+      if (dev ? !path.extname(pathname) : existsAsStatic(pathname)) break;
+      req.url = '/' + directory + raw.slice(bare ? pathname.length : prefix.length);
       break;
     }
     next();
   };
+}
+
+function publicRoutes(): Plugin {
   return {
-    name: 'public-rewrites-preview',
-    configurePreviewServer(server) {
-      server.middlewares.use(viewerResources(outDir));
-      server.middlewares.use(rewritePageAlias);
-      server.middlewares.use(handle);
+    name: 'public-routes',
+    enforce: 'pre',
+    configureServer({ middlewares }) {
+      middlewares.use(viewerResources(rootDir, true));
+      middlewares.use(publicRewrites(true));
+    },
+    configurePreviewServer({ middlewares }) {
+      middlewares.use(viewerResources(outDir));
+      middlewares.use(publicRewrites(false));
     },
   };
 }
@@ -468,21 +431,11 @@ export default defineConfig({
       '**/database.json',
     ],
   },
-  plugins: lazyPlugins(() => [
-    {
-      name: 'viewer-engine-version',
-      config: () => ({ define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerEngineVersion(rootDir)) } }),
-    },
-    devPublicRewrites(),
-    publicRewritesPreview(),
-    preactClient(),
-    react(),
-    tailwindcss(),
-    vike(),
-  ]),
+  plugins: lazyPlugins(() => [publicRoutes(), preactClient(), react(), tailwindcss(), vike()]),
+  define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
-    alias: Object.entries(PUBLIC_ALIASES).map(([pub, phys]) => ({
-      find: new RegExp('^' + pub.replace(/\//g, '\\/')),
+    alias: publicAliases.map(([pub, phys]) => ({
+      find: new RegExp('^' + pub),
       replacement: path.resolve(rootDir, phys) + '/',
     })),
   },
