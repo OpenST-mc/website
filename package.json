@@ -24,7 +24,7 @@
     "test": "vp test run",
     "test:e2e": "playwright test",
     "check:paths": "node scripts/check-paths.js",
-    "build": "node data/build.ts && pnpm run build:sitemap && pnpm run build:vendor && vp build && pnpm run build:static && pnpm run check:build"
+    "build": "node data/build.ts && pnpm run build:sitemap && pnpm run build:vendor && vp build && node scripts/prerender.ts && pnpm run build:static && pnpm run check:build"
   },
   "dependencies": {
     "@auth/core": "0.41.3",
