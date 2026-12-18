@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { PREVIEW_EXTENSIONS, archivePreviewUrl, toInfoPatch } from '../src/lib/archive-info.ts';
 
 describe('toInfoPatch', () => {
@@ -50,4 +50,9 @@ describe('archivePreviewUrl', () => {
   it('returns an empty string when no preview is available', () => {
     expect(archivePreviewUrl('')).toBe('');
   });
+});
+
+it('sends only fields changed since the editor loaded its revision', () => {
+  const original = { name: 'Old', author: 'Alice', tags: [], description: 'Notes' };
+  expect(toInfoPatch({ ...original, name: 'New' }, original)).toEqual({ name: 'New' });
 });

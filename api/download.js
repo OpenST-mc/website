@@ -6,9 +6,9 @@
 import { Redis } from '@upstash/redis';
 import crypto from 'node:crypto';
 
-const DB_URL = 'https://openstmc.com/archive/data/database.json';
-const RAW_BASE = 'https://raw.githubusercontent.com/OpenST-mc/archive/main';
-const PROXY_BASE = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/main';
+import { archiveRevision, lookupItem, stableId } from '../data/function-index.js';
+const RAW_BASE = 'https://raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
+const PROXY_BASE = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
 
 let redisClient = null;
 
@@ -29,11 +29,18 @@ function badRequest(res, message) {
   res.end(JSON.stringify({ error: message }));
 }
 
+// 稿件 ID 禁用字符：斜杠、反斜杠与控制字符。
+function hasUnsafeIdChar(id) {
+  for (let i = 0; i < id.length; i += 1) {
+    const code = id.charCodeAt(i);
+    if (code === 0x2f || code === 0x5c || code <= 0x1f) return true;
+  }
+  return false;
+}
+
 // 稿件 ID 校验：仅允许安全字符，防止路径/键注入
 function sanitizeId(id) {
-  return typeof id === 'string' && id.length > 0 && id.length <= 200 && !/[\\/]/.test(id) && !/[\u0000-\u001f]/.test(id)
-    ? id
-    : null;
+  return typeof id === 'string' && id.length > 0 && id.length <= 200 && !hasUnsafeIdChar(id) ? id : null;
 }
 
 export default async function handler(req, res) {
@@ -41,16 +48,7 @@ export default async function handler(req, res) {
   const id = sanitizeId(rawId);
   if (!id) return badRequest(res, 'Invalid id');
 
-  let database;
-  try {
-    database = await fetch(DB_URL).then((r) => r.json());
-  } catch (e) {
-    res.statusCode = 502;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    return res.end(JSON.stringify({ error: 'Database unavailable' }));
-  }
-
-  const item = database.find((i) => i.sub_id === id || i.id === id);
+  const item = lookupItem(id);
   if (!item || !item.filename) {
     res.statusCode = 404;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -58,7 +56,7 @@ export default async function handler(req, res) {
   }
 
   // 新库结构: content/<分类>/<id>/<文件>；下载直链指向 OpenST-mc/archive 仓库
-  const repoPath = [item.category, item.id, item.filename]
+  const repoPath = [item.folderPath, item.filename]
     .map((part) => String(part).split('/').map(encodeURIComponent).join('/'))
     .join('/');
   const target = `${PROXY_BASE}/${repoPath}`;
@@ -66,20 +64,25 @@ export default async function handler(req, res) {
 
   // 计数（Redis 未配置时静默跳过，不影响下载）
   const redis = getRedis();
-  if (redis) {
+  if (redis && req.method === 'GET') {
     try {
-      const counterKey = `dl:${String(item.sub_id || item.id).replace(/[^a-zA-Z0-9\-_.]/g, '_')}`;
+      const counterKey = `dl:${stableId(id)}`;
       const forwarded = req.headers['x-forwarded-for'] || '';
       const ip = String(forwarded).split(',')[0].trim() || 'unknown';
       const ipHash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 24);
 
       // 同一 IP 24 小时内对同一稿件只计一次
       const dedupKey = `dl:ip:${counterKey}:${ipHash}`;
-      const fresh = await redis.set(dedupKey, '1', { nx: true, ex: 86400 });
-      if (fresh) {
-        await redis.incr(counterKey);
-        await redis.incr('dl:total');
-      }
+      await redis.eval(
+        `if redis.call('SET', KEYS[1], '1', 'NX', 'EX', 86400) then
+           local count = redis.call('INCR', KEYS[2])
+           redis.call('INCR', KEYS[3])
+           return count
+         end
+         return 0`,
+        [dedupKey, counterKey, 'dl:total'],
+        [],
+      );
     } catch (e) {
       console.error('Redis 计数失败:', e.message);
     }

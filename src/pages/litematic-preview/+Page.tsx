@@ -1,80 +1,26 @@
-import { useEffect } from 'react';
-import { loadDeepslateResources } from './deepslate-helpers';
-import { initPreviewUi } from './ui-init';
-import { initSettings } from './settings';
-import { loadScript } from './script-loader';
-import { createEngine } from './viewer';
-import { hideLoading } from './loading';
-import { notify } from '../../lib/notify';
 import '../../../css/ArchiveInput.css';
 import './preview.css';
 
-// Litematic Preview（/Extra-Function/litematic-preview）：
-// 本组件只渲染静态 JSX 外壳；WebGL/解析核心在命令式 TS 模块中，于挂载后按序初始化。
-const RESOURCE_BASE = '/Extra-Function/litematic-preview/resource';
-
 export default function Page() {
-  useEffect(() => {
-    let cancelled = false;
-    let cleanup: (() => void) | null = null;
-
-    void (async () => {
-      try {
-        await loadScript('/vendor/deepslate.umd.js');
-        await loadScript('/vendor/gl-matrix-min.js');
-        await loadScript(`${RESOURCE_BASE}/assets.js`);
-        await loadScript(`${RESOURCE_BASE}/opaque.js`);
-        if (cancelled) return;
-
-        const atlas = document.getElementById('atlas') as HTMLImageElement | null;
-        if (!atlas) throw new Error('Missing atlas image');
-        if (!atlas.complete) {
-          await new Promise<void>((resolve) => {
-            atlas.addEventListener('load', () => resolve(), { once: true });
-          });
-        }
-        if (cancelled) return;
-
-        const resources = loadDeepslateResources(atlas);
-
-        const viewer = document.getElementById('viewer');
-        if (viewer) viewer.replaceChildren();
-        createEngine('viewer', resources);
-
-        initSettings();
-        cleanup = initPreviewUi();
-      } catch (error) {
-        console.error('预览初始化失败:', error);
-        if (!cancelled) {
-          hideLoading();
-          notify('error', '预览资源加载失败，请刷新页面重试');
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
-  }, []);
-
   return (
     <div className="preview-page">
       <div className="top-bar"></div>
 
-      <div id="viewer"></div>
+      <div id="viewer">
+        <canvas />
+      </div>
 
       {/* 移动端触控提示 */}
       <div id="touch-hints" className="fixed inset-0 hidden">
         <div className="hint-left">
           <div className="hint-text">
-            <span className="hint-icon material-icons">touch_app</span>
+            <span className="hint-icon">↔</span>
             单指移动
           </div>
         </div>
         <div className="hint-right">
           <div className="hint-text">
-            <span className="hint-icon material-icons">rotate_right</span>
+            <span className="hint-icon">↻</span>
             单指旋转
           </div>
         </div>
@@ -82,10 +28,10 @@ export default function Page() {
 
       <div id="vertical-controls" className="hidden">
         <button id="btn-up">
-          <i className="material-icons">keyboard_arrow_up</i>
+          <i>↑</i>
         </button>
         <button id="btn-down">
-          <i className="material-icons">keyboard_arrow_down</i>
+          <i>↓</i>
         </button>
       </div>
 
@@ -101,7 +47,7 @@ export default function Page() {
         id="settings-button"
         className="fixed top-6 right-8 z-[110] text-white/70 hover:text-[#40B5AD] transition-all"
       >
-        <i className="fa fa-cog"></i>
+        <span aria-label="设置">⚙</span>
       </a>
 
       <div
@@ -116,7 +62,7 @@ export default function Page() {
             <input id="file-upload" type="file" hidden />
             <label htmlFor="file-upload" id="drop-zone">
               <div className="flex flex-col items-center pointer-events-none">
-                <i className="material-icons text-5xl text-[#40B5AD] mb-4">cloud_upload</i>
+                <i className="text-5xl text-[#40B5AD] mb-4">↑</i>
                 <h3 className="text-xl font-bold mb-1">选择投影</h3>
                 <p className="text-sm text-white/60">选择/拖拽.litematic文件</p>
               </div>
@@ -131,7 +77,7 @@ export default function Page() {
                   className="w-full bg-white/5 border-b border-white/10 p-4 focus:outline-none focus:border-[#40B5AD] transition-all font-mono text-sm"
                 />
                 <button id="submit-remote-btn" className="absolute right-2 top-2 p-2 text-[#40B5AD]">
-                  <i className="material-icons">send</i>
+                  <i aria-label="加载链接">→</i>
                 </button>
               </div>
             </div>
@@ -164,8 +110,6 @@ export default function Page() {
           <div id="settings-container" className="space-y-6"></div>
         </div>
       </div>
-
-      <img id="atlas" src={`${RESOURCE_BASE}/atlas.png`} crossOrigin="anonymous" hidden alt="" />
     </div>
   );
 }

@@ -19,7 +19,7 @@ function formatFullDate(dateStr) {
   try {
     const d = dateStr ? new Date(dateStr) : new Date();
     return d.toISOString();
-  } catch (e) {
+  } catch {
     return new Date().toISOString();
   }
 }
@@ -94,4 +94,4 @@ Sitemap: ${CONFIG.BASE_URL}sitemap.xml
   }
 }
 
-generate();
+void generate();
