@@ -1,6 +1,6 @@
 // litematic-preview 自有最小类型：与 deepslate/WebGL 核心的「类型化边界」。
 // 不引入 React 状态；命令式模块共享这些结构。
-import type { Identifier } from 'deepslate';
+import type { Identifier } from "deepslate";
 
 export interface NbtTag {
   type: string;

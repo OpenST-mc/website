@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vite-plus/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useDialog } from '../src/hooks/useDialog.ts';
-import { afterEach } from 'vite-plus/test';
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vite-plus/test";
+import { afterEach } from "vite-plus/test";
+
+import { useDialog } from "../src/hooks/useDialog.ts";
 
 afterEach(cleanup);
 
@@ -15,41 +16,41 @@ function Dialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-describe('useDialog', () => {
-  it('focuses the first focusable element on open', () => {
+describe("useDialog", () => {
+  it("focuses the first focusable element on open", () => {
     render(<Dialog onClose={() => {}} />);
-    expect(document.activeElement?.textContent).toBe('第一个');
+    expect(document.activeElement?.textContent).toBe("第一个");
   });
 
-  it('closes on Escape', () => {
+  it("closes on Escape", () => {
     const onClose = vi.fn();
     render(<Dialog onClose={onClose} />);
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('traps Tab focus inside the container', () => {
+  it("traps Tab focus inside the container", () => {
     render(<Dialog onClose={() => {}} />);
-    const first = screen.getByText('第一个');
-    const last = screen.getByText('最后一个');
+    const first = screen.getByText("第一个");
+    const last = screen.getByText("最后一个");
 
     last.focus();
-    fireEvent.keyDown(document, { key: 'Tab' });
+    fireEvent.keyDown(document, { key: "Tab" });
     expect(document.activeElement).toBe(first);
 
     first.focus();
-    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(last);
   });
 
-  it('restores focus to the previously focused element on unmount', () => {
-    const trigger = document.createElement('button');
-    trigger.textContent = 'trigger';
+  it("restores focus to the previously focused element on unmount", () => {
+    const trigger = document.createElement("button");
+    trigger.textContent = "trigger";
     document.body.appendChild(trigger);
     trigger.focus();
 
     const { unmount } = render(<Dialog onClose={() => {}} />);
-    expect(document.activeElement?.textContent).toBe('第一个');
+    expect(document.activeElement?.textContent).toBe("第一个");
 
     unmount();
     expect(document.activeElement).toBe(trigger);

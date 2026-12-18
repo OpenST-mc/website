@@ -1,16 +1,19 @@
 // 统一 HTTP 封装：超时（AbortController）、错误归一（HttpError）、
 // 幂等 GET 有限重试 + 退避；写操作绝不自动重试。浏览器/CJS/SSG 语法均安全。
 
-export type HttpErrorCode = 'timeout' | 'aborted' | 'network' | 'invalid-json';
+export type HttpErrorCode = "timeout" | "aborted" | "network" | "invalid-json";
 
 export class HttpError extends Error {
   readonly code: HttpErrorCode;
   readonly status: number;
   readonly url: string;
 
-  constructor(message: string, options: { code: HttpErrorCode; url: string; status?: number; cause?: unknown }) {
+  constructor(
+    message: string,
+    options: { code: HttpErrorCode; url: string; status?: number; cause?: unknown },
+  ) {
     super(message, { cause: options.cause });
-    this.name = 'HttpError';
+    this.name = "HttpError";
     this.code = options.code;
     this.status = options.status ?? 0;
     this.url = options.url;
@@ -40,28 +43,29 @@ async function attempt(url: string, timeoutMs: number, init: RequestInit): Promi
   const onExternalAbort = (): void => controller.abort();
   if (external) {
     if (external.aborted) controller.abort();
-    else external.addEventListener('abort', onExternalAbort, { once: true });
+    else external.addEventListener("abort", onExternalAbort, { once: true });
   }
 
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {
-    if (timedOut) throw new HttpError(`请求超时（${timeoutMs}ms）`, { code: 'timeout', url, cause: error });
-    if (external?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
-      throw new HttpError('请求已取消', { code: 'aborted', url, cause: error });
+    if (timedOut)
+      throw new HttpError(`请求超时（${timeoutMs}ms）`, { code: "timeout", url, cause: error });
+    if (external?.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+      throw new HttpError("请求已取消", { code: "aborted", url, cause: error });
     }
-    throw new HttpError('网络请求失败', { code: 'network', url, cause: error });
+    throw new HttpError("网络请求失败", { code: "network", url, cause: error });
   } finally {
     clearTimeout(timer);
-    external?.removeEventListener('abort', onExternalAbort);
+    external?.removeEventListener("abort", onExternalAbort);
   }
 }
 
 /** fetch + 超时 + 归一错误；GET/HEAD 可配置有限重试，写方法只执行一次。 */
 export async function httpFetch(url: string, options: HttpOptions = {}): Promise<Response> {
   const { timeoutMs = 10000, retries = 0, retryDelayMs = 300, ...init } = options;
-  const method = (init.method ?? 'GET').toUpperCase();
-  const idempotent = method === 'GET' || method === 'HEAD';
+  const method = (init.method ?? "GET").toUpperCase();
+  const idempotent = method === "GET" || method === "HEAD";
   const maxAttempts = idempotent ? Math.max(1, retries + 1) : 1;
 
   let lastError: unknown;
@@ -73,7 +77,7 @@ export async function httpFetch(url: string, options: HttpOptions = {}): Promise
       return response;
     } catch (error) {
       lastError = error;
-      const retryable = error instanceof HttpError && error.code === 'network';
+      const retryable = error instanceof HttpError && error.code === "network";
       if (!retryable || attemptIndex === maxAttempts - 1) throw error;
     }
   }
@@ -90,8 +94,8 @@ export async function fetchJson<T = unknown>(
   try {
     return { data: JSON.parse(text) as T, response };
   } catch (error) {
-    throw new HttpError('响应不是合法 JSON', {
-      code: 'invalid-json',
+    throw new HttpError("响应不是合法 JSON", {
+      code: "invalid-json",
       url,
       status: response.status,
       cause: error,

@@ -1,17 +1,17 @@
+import { notify } from "../../lib/notify";
+import { showLoading } from "./loading";
 // 预览页 UI 初始化与事件绑定（自 apps/extra/litematic-preview/src/ui-init.js 迁移）。
-import { getEngine, loadAndProcessFile } from './main';
-import { closeSettings, openSettings } from './settings';
-import { showLoading } from './loading';
-import { notify } from '../../lib/notify';
+import { getEngine, loadAndProcessFile } from "./main";
+import { closeSettings, openSettings } from "./settings";
 
 // #https://...
 function handleHashRoute(): void {
   const hash = window.location.hash.substring(1); // 去掉开头的 #
-  if (hash && hash.startsWith('http')) {
+  if (hash && hash.startsWith("http")) {
     console.log(`发现哈希路由: ${hash}`);
 
     // 同步显示到输入框（视觉反馈）
-    const urlInput = document.getElementById('remote-url-input') as HTMLInputElement | null;
+    const urlInput = document.getElementById("remote-url-input") as HTMLInputElement | null;
     if (urlInput) urlInput.value = hash;
 
     readFileURL(hash);
@@ -24,8 +24,8 @@ function handleFileSelection(file: Blob | Promise<Blob> | null): void {
   showLoading();
 
   // 隐藏主面板的动画
-  const main = document.getElementById('main-content');
-  main?.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+  const main = document.getElementById("main-content");
+  main?.classList.add("opacity-0", "pointer-events-none", "scale-95");
 
   void loadAndProcessFile(file);
 }
@@ -47,17 +47,17 @@ function dragOverHandler(ev: DragEvent): void {
 }
 
 function submitRemoteFile(): void {
-  const urlInput = document.getElementById('remote-url-input') as HTMLInputElement | null;
-  const url = urlInput?.value.trim() ?? '';
+  const urlInput = document.getElementById("remote-url-input") as HTMLInputElement | null;
+  const url = urlInput?.value.trim() ?? "";
   if (url) {
     readFileURL(url);
   } else {
-    notify('error', '请先输入有效的 URL 链接');
+    notify("error", "请先输入有效的 URL 链接");
   }
 }
 
 function readFileURL(url: string): void {
-  const model = fetch(url, { mode: 'cors' }).then(async (response) => {
+  const model = fetch(url, { mode: "cors" }).then(async (response) => {
     if (!response.ok) throw new Error(`远程加载失败: ${response.status}`);
     return response.blob();
   });
@@ -65,30 +65,40 @@ function readFileURL(url: string): void {
 }
 
 function applyMirrorLayout(mirror: boolean): void {
-  const leftHint = document.querySelector<HTMLElement>('#touch-hints .hint-left');
-  const rightHint = document.querySelector<HTMLElement>('#touch-hints .hint-right');
-  const vCtrl = document.getElementById('vertical-controls');
+  const leftHint = document.querySelector<HTMLElement>("#touch-hints .hint-left");
+  const rightHint = document.querySelector<HTMLElement>("#touch-hints .hint-right");
+  const vCtrl = document.getElementById("vertical-controls");
 
   const setHint = (hint: HTMLElement | null, icon: string, text: string, background: string) => {
     if (!hint) return;
-    const textEl = hint.querySelector<HTMLElement>('.hint-text');
+    const textEl = hint.querySelector<HTMLElement>(".hint-text");
     if (textEl) textEl.textContent = `${icon} ${text}`;
     hint.style.background = background;
   };
 
   if (mirror) {
-    setHint(leftHint, '↻', '单指旋转', 'linear-gradient(135deg, rgba(255, 50, 50, 0.10) 0%, transparent 100%)');
-    setHint(rightHint, '↔', '单指移动', 'linear-gradient(225deg, rgba(0, 200, 0, 0.15) 0%, transparent 100%)');
+    setHint(
+      leftHint,
+      "↻",
+      "单指旋转",
+      "linear-gradient(135deg, rgba(255, 50, 50, 0.10) 0%, transparent 100%)",
+    );
+    setHint(
+      rightHint,
+      "↔",
+      "单指移动",
+      "linear-gradient(225deg, rgba(0, 200, 0, 0.15) 0%, transparent 100%)",
+    );
     if (vCtrl) {
-      vCtrl.style.right = 'auto';
-      vCtrl.style.left = '20px';
+      vCtrl.style.right = "auto";
+      vCtrl.style.left = "20px";
     }
   } else {
-    setHint(leftHint, '↔', '单指移动', '');
-    setHint(rightHint, '↻', '单指旋转', '');
+    setHint(leftHint, "↔", "单指移动", "");
+    setHint(rightHint, "↻", "单指旋转", "");
     if (vCtrl) {
-      vCtrl.style.left = 'auto';
-      vCtrl.style.right = '20px';
+      vCtrl.style.left = "auto";
+      vCtrl.style.right = "20px";
     }
   }
 }
@@ -98,7 +108,7 @@ export function initPreviewUi(): () => void {
   const cleanups: Array<() => void> = [];
 
   // 恢复镜像模式
-  const mirrorCb = document.getElementById('mirror-toggle') as HTMLInputElement | null;
+  const mirrorCb = document.getElementById("mirror-toggle") as HTMLInputElement | null;
   if (mirrorCb && mirrorCb.checked) {
     const engine = getEngine();
     if (engine) engine.mirrorMode = true;
@@ -106,59 +116,59 @@ export function initPreviewUi(): () => void {
   }
 
   // 绑定按钮事件（替代内联 onclick）
-  const settingsButton = document.getElementById('settings-button');
+  const settingsButton = document.getElementById("settings-button");
   if (settingsButton) {
     const onClick = (e: Event) => {
       e.preventDefault();
       openSettings();
     };
-    settingsButton.addEventListener('click', onClick);
-    cleanups.push(() => settingsButton.removeEventListener('click', onClick));
+    settingsButton.addEventListener("click", onClick);
+    cleanups.push(() => settingsButton.removeEventListener("click", onClick));
   }
 
-  const settingsClose = document.getElementById('settings-close');
+  const settingsClose = document.getElementById("settings-close");
   if (settingsClose) {
     const onClick = (e: Event) => {
       e.preventDefault();
       closeSettings();
     };
-    settingsClose.addEventListener('click', onClick);
-    cleanups.push(() => settingsClose.removeEventListener('click', onClick));
+    settingsClose.addEventListener("click", onClick);
+    cleanups.push(() => settingsClose.removeEventListener("click", onClick));
   }
 
-  const submitBtn = document.getElementById('submit-remote-btn');
+  const submitBtn = document.getElementById("submit-remote-btn");
   if (submitBtn) {
-    submitBtn.addEventListener('click', submitRemoteFile);
-    cleanups.push(() => submitBtn.removeEventListener('click', submitRemoteFile));
+    submitBtn.addEventListener("click", submitRemoteFile);
+    cleanups.push(() => submitBtn.removeEventListener("click", submitRemoteFile));
   }
 
-  const fileInput = document.getElementById('file-upload') as HTMLInputElement | null;
+  const fileInput = document.getElementById("file-upload") as HTMLInputElement | null;
   if (fileInput) {
     const onChange = () => readFileInput(fileInput);
-    fileInput.addEventListener('change', onChange);
-    cleanups.push(() => fileInput.removeEventListener('change', onChange));
+    fileInput.addEventListener("change", onChange);
+    cleanups.push(() => fileInput.removeEventListener("change", onChange));
   }
 
-  const dropZone = document.getElementById('drop-zone');
+  const dropZone = document.getElementById("drop-zone");
   if (dropZone) {
     const onDrop = (e: Event) => dropHandler(e as DragEvent);
     const onDragOver = (e: Event) => dragOverHandler(e as DragEvent);
-    dropZone.addEventListener('drop', onDrop);
-    dropZone.addEventListener('dragover', onDragOver);
+    dropZone.addEventListener("drop", onDrop);
+    dropZone.addEventListener("dragover", onDragOver);
     cleanups.push(() => {
-      dropZone.removeEventListener('drop', onDrop);
-      dropZone.removeEventListener('dragover', onDragOver);
+      dropZone.removeEventListener("drop", onDrop);
+      dropZone.removeEventListener("dragover", onDragOver);
     });
   }
 
-  const cancelBtn = document.getElementById('cancel-preview-btn');
+  const cancelBtn = document.getElementById("cancel-preview-btn");
   if (cancelBtn) {
     const onClick = () => {
-      history.replaceState(null, '', ' ');
+      history.replaceState(null, "", " ");
       location.reload();
     };
-    cancelBtn.addEventListener('click', onClick);
-    cleanups.push(() => cancelBtn.removeEventListener('click', onClick));
+    cancelBtn.addEventListener("click", onClick);
+    cleanups.push(() => cancelBtn.removeEventListener("click", onClick));
   }
 
   if (mirrorCb) {
@@ -168,21 +178,21 @@ export function initPreviewUi(): () => void {
       if (engine) engine.mirrorMode = m;
       applyMirrorLayout(m);
     };
-    mirrorCb.addEventListener('change', onChange);
-    cleanups.push(() => mirrorCb.removeEventListener('change', onChange));
+    mirrorCb.addEventListener("change", onChange);
+    cleanups.push(() => mirrorCb.removeEventListener("change", onChange));
   }
 
   // 监听地址栏手动修改
-  window.addEventListener('hashchange', handleHashRoute);
-  cleanups.push(() => window.removeEventListener('hashchange', handleHashRoute));
+  window.addEventListener("hashchange", handleHashRoute);
+  cleanups.push(() => window.removeEventListener("hashchange", handleHashRoute));
 
   // 检查 ?viewerUse=URL 参数
   const params = new URLSearchParams(window.location.search);
-  const viewerUse = params.get('viewerUse');
+  const viewerUse = params.get("viewerUse");
   if (viewerUse) {
-    const mainContent = document.getElementById('main-content');
+    const mainContent = document.getElementById("main-content");
     if (mainContent) {
-      mainContent.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+      mainContent.classList.add("opacity-0", "pointer-events-none", "scale-95");
     }
     readFileURL(viewerUse);
     return () => {

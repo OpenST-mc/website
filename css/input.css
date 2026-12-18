@@ -1,8 +1,8 @@
-@import '@fontsource/jetbrains-mono/latin-500.css';
-@import '@fontsource/jetbrains-mono/latin-600.css';
-@import '@fontsource/jetbrains-mono/latin-700.css';
-@import '@fontsource/jetbrains-mono/latin-800.css';
-@import 'tailwindcss' source(none);
+@import "@fontsource/jetbrains-mono/latin-500.css";
+@import "@fontsource/jetbrains-mono/latin-600.css";
+@import "@fontsource/jetbrains-mono/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-800.css";
+@import "tailwindcss" source(none);
 
 /* 显式扫描范围：使用本产物的页面（首页/health）与 React 源码 */
 @source "../src";
@@ -10,7 +10,8 @@
 @theme {
   /* 恢复 Tailwind 4.2 的默认系统字体栈（4.3 起默认改为 -apple-system…，与旧版观感不一致） */
   --font-sans:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji";
   --color-st-cyan: #40b5ad;
   --color-rs-red: #ff4d00;
   --color-logic-bg: #0a0a0b;
@@ -69,7 +70,7 @@
     background-color: var(--color-logic-bg);
     color: #a1a1aa;
     /* 解决中文字体变宋体的问题 */
-    font-family: 'JetBrains Mono', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: "JetBrains Mono", "PingFang SC", "Microsoft YaHei", sans-serif;
     min-height: 100vh;
     width: 100%;
     margin: 0;

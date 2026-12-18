@@ -2,19 +2,19 @@
 // 浏览器可用、无 Node 依赖：解析用 DataView，写出为手写 writer（字节级对等旧实现）。
 
 export type NbtTagType =
-  | 'end'
-  | 'byte'
-  | 'short'
-  | 'int'
-  | 'long'
-  | 'float'
-  | 'double'
-  | 'byteArray'
-  | 'string'
-  | 'list'
-  | 'compound'
-  | 'intArray'
-  | 'longArray';
+  | "end"
+  | "byte"
+  | "short"
+  | "int"
+  | "long"
+  | "float"
+  | "double"
+  | "byteArray"
+  | "string"
+  | "list"
+  | "compound"
+  | "intArray"
+  | "longArray";
 
 export interface NbtTag {
   type: NbtTagType;
@@ -33,19 +33,19 @@ export interface NbtRoot {
 }
 
 const TAG_NAMES: readonly NbtTagType[] = [
-  'end',
-  'byte',
-  'short',
-  'int',
-  'long',
-  'float',
-  'double',
-  'byteArray',
-  'string',
-  'list',
-  'compound',
-  'intArray',
-  'longArray',
+  "end",
+  "byte",
+  "short",
+  "int",
+  "long",
+  "float",
+  "double",
+  "byteArray",
+  "string",
+  "list",
+  "compound",
+  "intArray",
+  "longArray",
 ];
 
 const TAG_IDS: Record<NbtTagType, number> = {
@@ -79,36 +79,36 @@ function readString(view: DataView, state: ReadState): string {
 function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
   switch (tagId) {
     case 0:
-      return { type: 'end', value: null };
+      return { type: "end", value: null };
     case 1: {
       const v = view.getInt8(state.offset);
       state.offset += 1;
-      return { type: 'byte', value: v };
+      return { type: "byte", value: v };
     }
     case 2: {
       const v = view.getInt16(state.offset);
       state.offset += 2;
-      return { type: 'short', value: v };
+      return { type: "short", value: v };
     }
     case 3: {
       const v = view.getInt32(state.offset);
       state.offset += 4;
-      return { type: 'int', value: v };
+      return { type: "int", value: v };
     }
     case 4: {
       const v = view.getBigInt64(state.offset);
       state.offset += 8;
-      return { type: 'long', value: v };
+      return { type: "long", value: v };
     }
     case 5: {
       const v = view.getFloat32(state.offset);
       state.offset += 4;
-      return { type: 'float', value: v };
+      return { type: "float", value: v };
     }
     case 6: {
       const v = view.getFloat64(state.offset);
       state.offset += 8;
-      return { type: 'double', value: v };
+      return { type: "double", value: v };
     }
     case 7: {
       const len = view.getInt32(state.offset);
@@ -118,10 +118,10 @@ function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
         arr.push(view.getInt8(state.offset));
         state.offset += 1;
       }
-      return { type: 'byteArray', value: arr };
+      return { type: "byteArray", value: arr };
     }
     case 8:
-      return { type: 'string', value: readString(view, state) };
+      return { type: "string", value: readString(view, state) };
     case 9: {
       const elemId = view.getUint8(state.offset);
       state.offset += 1;
@@ -131,8 +131,8 @@ function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
       for (let i = 0; i < len; i++) {
         items.push(readPayload(view, state, elemId).value);
       }
-      const list: NbtList = { type: TAG_NAMES[elemId] ?? 'end', value: items };
-      return { type: 'list', value: list };
+      const list: NbtList = { type: TAG_NAMES[elemId] ?? "end", value: items };
+      return { type: "list", value: list };
     }
     case 10: {
       const obj: Record<string, NbtTag> = {};
@@ -143,7 +143,7 @@ function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
         const name = readString(view, state);
         obj[name] = readPayload(view, state, childId);
       }
-      return { type: 'compound', value: obj };
+      return { type: "compound", value: obj };
     }
     case 11: {
       const len = view.getInt32(state.offset);
@@ -153,7 +153,7 @@ function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
         arr.push(view.getInt32(state.offset));
         state.offset += 4;
       }
-      return { type: 'intArray', value: arr };
+      return { type: "intArray", value: arr };
     }
     case 12: {
       const len = view.getInt32(state.offset);
@@ -163,10 +163,10 @@ function readPayload(view: DataView, state: ReadState, tagId: number): NbtTag {
         arr.push(view.getBigInt64(state.offset));
         state.offset += 8;
       }
-      return { type: 'longArray', value: arr };
+      return { type: "longArray", value: arr };
     }
     default:
-      throw new Error('Unknown NBT tag id: ' + tagId);
+      throw new Error("Unknown NBT tag id: " + tagId);
   }
 }
 
@@ -175,7 +175,7 @@ export function parseNbtRoot(u8: Uint8Array): NbtRoot {
   const state: ReadState = { offset: 0 };
   const rootId = view.getUint8(state.offset);
   state.offset += 1;
-  if (rootId !== 10) throw new Error('NBT root must be a compound tag');
+  if (rootId !== 10) throw new Error("NBT root must be a compound tag");
   const name = readString(view, state);
   const tag = readPayload(view, state, rootId);
   return { name, type: tag.type, value: tag.value as Record<string, NbtTag> };
@@ -205,7 +205,7 @@ class NbtWriter {
   }
 
   i64(v: number | bigint): void {
-    const b = typeof v === 'bigint' ? v : BigInt(Math.trunc(v));
+    const b = typeof v === "bigint" ? v : BigInt(Math.trunc(v));
     for (let s = 56; s >= 0; s -= 8) this.bytes.push(Number((b >> BigInt(s)) & BigInt(0xff)));
   }
 
@@ -229,7 +229,7 @@ class NbtWriter {
 
   writePayload(tag: NbtTag): void {
     const id = TAG_IDS[tag.type];
-    if (id === undefined) throw new Error('Unknown NBT type: ' + tag.type);
+    if (id === undefined) throw new Error("Unknown NBT type: " + tag.type);
     switch (id) {
       case 1:
         this.i8(tag.value as number);
@@ -303,7 +303,7 @@ class NbtWriter {
 export function writeNbtRoot(root: NbtRoot): Uint8Array {
   const w = new NbtWriter();
   w.u8(10);
-  w.str(root.name || '');
-  w.writePayload({ type: 'compound', value: root.value });
+  w.str(root.name || "");
+  w.writePayload({ type: "compound", value: root.value });
   return w.toUint8Array();
 }

@@ -1,7 +1,7 @@
-import GitHub from '@auth/core/providers/github';
-import { Auth, type AuthConfig } from '@auth/core';
+import { Auth, type AuthConfig } from "@auth/core";
+import GitHub from "@auth/core/providers/github";
 
-import { hasRepoPush } from './admin-policy';
+import { hasRepoPush } from "./admin-policy";
 
 // Auth.js（@auth/core）服务端配置，运行于 Vercel Edge Function（api/auth/*）。
 // 方案 B：管理员判定写入会话；GitHub token 仅存于加密 JWT（HttpOnly），
@@ -9,15 +9,15 @@ import { hasRepoPush } from './admin-policy';
 export const authConfig: AuthConfig = {
   providers: [
     GitHub({
-      clientId: process.env.AUTH_GITHUB_ID ?? '',
-      clientSecret: process.env.AUTH_GITHUB_SECRET ?? '',
-      authorization: { params: { scope: 'read:user user:email public_repo' } },
+      clientId: process.env.AUTH_GITHUB_ID ?? "",
+      clientSecret: process.env.AUTH_GITHUB_SECRET ?? "",
+      authorization: { params: { scope: "read:user user:email public_repo" } },
     }),
   ],
   secret: process.env.AUTH_SECRET,
-  basePath: '/api/auth',
+  basePath: "/api/auth",
   trustHost: true,
-  session: { strategy: 'jwt' },
+  session: { strategy: "jwt" },
   callbacks: {
     async jwt({ token, account, profile }) {
       if (account?.access_token) {

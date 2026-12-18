@@ -1,22 +1,33 @@
 // @vitest-environment node
-import { MeshConfig, MeshResult, ResourcePack, Schematic } from 'nucleation';
-import { expect, it } from 'vite-plus/test';
-import { decodeLayer } from '../src/pages/litematic-preview/decode-layer';
+import { MeshConfig, MeshResult, ResourcePack, Schematic } from "nucleation";
+import { expect, it } from "vite-plus/test";
 
-it('transfers the textured stone and water primitives of a Nucleation layer in world coordinates', () => {
-  const layer = Schematic.create('layer');
-  layer.setBlock(1, 2, 3, 'minecraft:stone');
-  layer.setBlock(4, 2, 3, 'minecraft:water');
-  const glb = MeshResult.createOrEmpty(layer, ResourcePack.builtinProcedural(), MeshConfig.create()).toGlbBytes();
+import { decodeLayer } from "../src/pages/litematic-preview/decode-layer";
+
+it("transfers the textured stone and water primitives of a Nucleation layer in world coordinates", () => {
+  const layer = Schematic.create("layer");
+  layer.setBlock(1, 2, 3, "minecraft:stone");
+  layer.setBlock(4, 2, 3, "minecraft:water");
+  const glb = MeshResult.createOrEmpty(
+    layer,
+    ResourcePack.builtinProcedural(),
+    MeshConfig.create(),
+  ).toGlbBytes();
   const bytes = new Uint8Array(glb.len());
   glb.copyInto(0, bytes as unknown as number[]);
   const decoded = structuredClone(decodeLayer(bytes.buffer), { transfer: [bytes.buffer] });
   const { atlas, primitives, scale, translation } = decoded;
   expect([...atlas.slice(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
-  expect(primitives.map((p) => p.material.alphaMode)).toEqual(['OPAQUE', 'BLEND']);
+  expect(primitives.map((p) => p.material.alphaMode)).toEqual(["OPAQUE", "BLEND"]);
   const [stone, water] = primitives;
   for (const primitive of primitives) {
-    for (const view of [primitive.position, primitive.normal, primitive.color, primitive.uv, primitive.indices]) {
+    for (const view of [
+      primitive.position,
+      primitive.normal,
+      primitive.color,
+      primitive.uv,
+      primitive.indices,
+    ]) {
       expect(view.buffer).toBe(atlas.buffer);
     }
   }

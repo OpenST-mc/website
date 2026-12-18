@@ -1,9 +1,10 @@
-import * as THREE from 'three';
-import { vec3 } from 'gl-matrix';
-import type { LayerData } from './decode-layer';
+import { vec3 } from "gl-matrix";
+import * as THREE from "three";
+
+import type { LayerData } from "./decode-layer";
 
 interface TouchState {
-  mode: 'none' | 'joystick' | 'rotate' | 'pan';
+  mode: "none" | "joystick" | "rotate" | "pan";
   lastPos: [number, number] | null;
   joystickStart: [number, number] | null;
   lastPinchDist: number;
@@ -27,7 +28,7 @@ export class LitematicEngine {
   private readonly pressedKeys = new Set<string>();
   private isRequested = false;
   private touchState: TouchState = {
-    mode: 'none',
+    mode: "none",
     lastPos: null,
     joystickStart: null,
     lastPinchDist: 0,
@@ -39,7 +40,7 @@ export class LitematicEngine {
 
   constructor(containerId: string) {
     this.container = document.getElementById(containerId);
-    this.canvas = this.container!.querySelector('canvas')!;
+    this.canvas = this.container!.querySelector("canvas")!;
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true });
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xbcbcbc, 2));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -58,7 +59,7 @@ export class LitematicEngine {
     if (!this.container) return;
 
     this.resize();
-    window.addEventListener('resize', () => this.resize(), { signal: this.events.signal });
+    window.addEventListener("resize", () => this.resize(), { signal: this.events.signal });
 
     this.setupInputs();
     this.setupVerticalButtons();
@@ -68,21 +69,21 @@ export class LitematicEngine {
 
   private setupInputs(): void {
     document.addEventListener(
-      'keydown',
+      "keydown",
       (e) => {
         const tag = e.target && (e.target as HTMLElement).tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         const handled = [
-          'KeyW',
-          'KeyS',
-          'KeyA',
-          'KeyD',
-          'Space',
-          'ShiftLeft',
-          'ArrowUp',
-          'ArrowDown',
-          'ArrowLeft',
-          'ArrowRight',
+          "KeyW",
+          "KeyS",
+          "KeyA",
+          "KeyD",
+          "Space",
+          "ShiftLeft",
+          "ArrowUp",
+          "ArrowDown",
+          "ArrowLeft",
+          "ArrowRight",
         ];
         if (handled.includes(e.code)) {
           e.preventDefault();
@@ -93,7 +94,7 @@ export class LitematicEngine {
     );
 
     document.addEventListener(
-      'keyup',
+      "keyup",
       (e) => {
         this.pressedKeys.delete(e.code);
       },
@@ -101,16 +102,16 @@ export class LitematicEngine {
     );
 
     window.addEventListener(
-      'blur',
+      "blur",
       () => {
         this.pressedKeys.clear();
-        console.log('窗口失去焦点');
+        console.log("窗口失去焦点");
       },
       { signal: this.events.signal },
     );
 
     window.addEventListener(
-      'contextmenu',
+      "contextmenu",
       () => {
         this.pressedKeys.clear();
       },
@@ -126,7 +127,7 @@ export class LitematicEngine {
     let lastPos: [number, number] = [0, 0];
 
     this.canvas.addEventListener(
-      'mousedown',
+      "mousedown",
       (e) => {
         isDragging = true;
         lastPos = [e.clientX, e.clientY];
@@ -135,7 +136,7 @@ export class LitematicEngine {
     );
 
     window.addEventListener(
-      'mousemove',
+      "mousemove",
       (e) => {
         if (!isDragging) return;
         const dx = e.clientX - lastPos[0];
@@ -154,7 +155,7 @@ export class LitematicEngine {
       { signal: this.events.signal },
     );
 
-    window.addEventListener('mouseup', () => (isDragging = false), { signal: this.events.signal });
+    window.addEventListener("mouseup", () => (isDragging = false), { signal: this.events.signal });
   }
 
   private setupTouchInteractions(): void {
@@ -162,7 +163,7 @@ export class LitematicEngine {
       this.mirrorMode ? x >= window.innerWidth * 0.6 : x < window.innerWidth * 0.4;
 
     this.canvas.addEventListener(
-      'touchstart',
+      "touchstart",
       (e) => {
         if (this.layers.size === 0) return;
         if (e.cancelable) e.preventDefault();
@@ -170,32 +171,35 @@ export class LitematicEngine {
         if (e.touches.length === 1) {
           const touch = e.touches[0]!;
           if (isJoystickZone(touch.clientX)) {
-            this.touchState.mode = 'joystick';
+            this.touchState.mode = "joystick";
             this.touchState.joystickStart = [touch.clientX, touch.clientY];
           } else {
-            this.touchState.mode = 'rotate';
+            this.touchState.mode = "rotate";
             this.touchState.lastPos = [touch.clientX, touch.clientY];
           }
         } else if (e.touches.length >= 2) {
-          this.touchState.mode = 'pan';
+          this.touchState.mode = "pan";
           const first = e.touches[0]!;
           const second = e.touches[1]!;
           const cx = (first.clientX + second.clientX) / 2;
           const cy = (first.clientY + second.clientY) / 2;
           this.touchState.lastPos = [cx, cy];
-          this.touchState.lastPinchDist = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+          this.touchState.lastPinchDist = Math.hypot(
+            first.clientX - second.clientX,
+            first.clientY - second.clientY,
+          );
         }
       },
       { passive: false, signal: this.events.signal },
     );
 
     this.canvas.addEventListener(
-      'touchmove',
+      "touchmove",
       (e) => {
         if (this.layers.size === 0) return;
         if (e.cancelable) e.preventDefault();
 
-        if (this.touchState.mode === 'joystick' && e.touches.length >= 1) {
+        if (this.touchState.mode === "joystick" && e.touches.length >= 1) {
           for (let i = e.touches.length - 1; i >= 0; i--) {
             const touch = e.touches[i]!;
             if (isJoystickZone(touch.clientX)) {
@@ -210,7 +214,7 @@ export class LitematicEngine {
               break;
             }
           }
-        } else if (this.touchState.mode === 'rotate' && e.touches.length === 1) {
+        } else if (this.touchState.mode === "rotate" && e.touches.length === 1) {
           const touch = e.touches[0]!;
           const lastPos = this.touchState.lastPos ?? [touch.clientX, touch.clientY];
           const dx = touch.clientX - lastPos[0];
@@ -219,7 +223,7 @@ export class LitematicEngine {
           this.camera.pitch += dy * 0.008;
           this.touchState.lastPos = [touch.clientX, touch.clientY];
           this.requestRender();
-        } else if (this.touchState.mode === 'pan' && e.touches.length >= 2) {
+        } else if (this.touchState.mode === "pan" && e.touches.length >= 2) {
           const first = e.touches[0]!;
           const second = e.touches[1]!;
           const cx = (first.clientX + second.clientX) / 2;
@@ -245,48 +249,48 @@ export class LitematicEngine {
     );
 
     this.canvas.addEventListener(
-      'touchend',
+      "touchend",
       () => {
-        if (this.touchState.mode === 'joystick') {
+        if (this.touchState.mode === "joystick") {
           vec3.set(this.joystickVector, 0, 0, 0);
         }
-        this.touchState.mode = 'none';
+        this.touchState.mode = "none";
       },
       { signal: this.events.signal },
     );
   }
 
   private setupVerticalButtons(): void {
-    const btnUp = document.getElementById('btn-up');
-    const btnDown = document.getElementById('btn-down');
+    const btnUp = document.getElementById("btn-up");
+    const btnDown = document.getElementById("btn-down");
     if (!btnUp || !btnDown) return;
     btnUp.addEventListener(
-      'touchstart',
+      "touchstart",
       (e) => {
         e.preventDefault();
-        this.pressedKeys.add('Space');
+        this.pressedKeys.add("Space");
       },
       { signal: this.events.signal },
     );
     btnUp.addEventListener(
-      'touchend',
+      "touchend",
       () => {
-        this.pressedKeys.delete('Space');
+        this.pressedKeys.delete("Space");
       },
       { signal: this.events.signal },
     );
     btnDown.addEventListener(
-      'touchstart',
+      "touchstart",
       (e) => {
         e.preventDefault();
-        this.pressedKeys.add('ShiftLeft');
+        this.pressedKeys.add("ShiftLeft");
       },
       { signal: this.events.signal },
     );
     btnDown.addEventListener(
-      'touchend',
+      "touchend",
       () => {
-        this.pressedKeys.delete('ShiftLeft');
+        this.pressedKeys.delete("ShiftLeft");
       },
       { signal: this.events.signal },
     );
@@ -300,7 +304,7 @@ export class LitematicEngine {
   }
 
   private setupIntersectionObserver(): void {
-    if (typeof IntersectionObserver === 'undefined') return;
+    if (typeof IntersectionObserver === "undefined") return;
     this.observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -336,7 +340,7 @@ export class LitematicEngine {
   }
 
   async addLayer(y: number, data: LayerData): Promise<void> {
-    const url = URL.createObjectURL(new Blob([data.atlas], { type: 'image/png' }));
+    const url = URL.createObjectURL(new Blob([data.atlas], { type: "image/png" }));
     const map = await this.loader.loadAsync(url).finally(() => URL.revokeObjectURL(url));
     if (this.events.signal.aborted) {
       map.dispose();
@@ -353,21 +357,24 @@ export class LitematicEngine {
     layer.scale.fromArray(data.scale);
     for (const { position, normal, uv, color, indices, material, min, max } of data.primitives) {
       const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-      geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3, true));
-      geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      geometry.setAttribute('color', new THREE.BufferAttribute(color, 4, true));
+      geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+      geometry.setAttribute("normal", new THREE.BufferAttribute(normal, 3, true));
+      geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      geometry.setAttribute("color", new THREE.BufferAttribute(color, 4, true));
       geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-      const bounds = new THREE.Box3(new THREE.Vector3().fromArray(min), new THREE.Vector3().fromArray(max));
+      const bounds = new THREE.Box3(
+        new THREE.Vector3().fromArray(min),
+        new THREE.Vector3().fromArray(max),
+      );
       geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
 
-      const transparent = material.alphaMode === 'BLEND';
+      const transparent = material.alphaMode === "BLEND";
       const options = {
         map,
         vertexColors: true,
         transparent,
         depthWrite: !transparent,
-        alphaTest: material.alphaMode === 'MASK' ? (material.alphaCutoff ?? 0.5) : 0,
+        alphaTest: material.alphaMode === "MASK" ? (material.alphaCutoff ?? 0.5) : 0,
       };
       // Equal depth sorts by mesh id. Keep the two passes adjacent
       // without invalidating the material twice on every frame.
@@ -390,11 +397,14 @@ export class LitematicEngine {
 
   frame(min: number[], max: number[]): void {
     const center = new THREE.Vector3().fromArray(min).lerp(new THREE.Vector3().fromArray(max), 0.5);
-    const size = new THREE.Vector3().fromArray(max).sub(new THREE.Vector3().fromArray(min)).addScalar(1);
+    const size = new THREE.Vector3()
+      .fromArray(max)
+      .sub(new THREE.Vector3().fromArray(min))
+      .addScalar(1);
     const extent = Math.max(size.x, size.y, size.z);
     this.speedScale = Math.min(Math.max(Math.sqrt(extent) / 5, 0.2), 5);
     const back = new THREE.Vector3(0, 0, extent / Math.min(this.lens.aspect, 1)).applyEuler(
-      new THREE.Euler(-this.camera.pitch, -this.camera.yaw, 0, 'YXZ'),
+      new THREE.Euler(-this.camera.pitch, -this.camera.yaw, 0, "YXZ"),
     );
     center.add(back);
     vec3.set(this.camera.pos, -center.x, -center.y, -center.z);
@@ -404,24 +414,24 @@ export class LitematicEngine {
     this.requestRender();
 
     // 移动端显示触控提示 + 上下按钮，首次触摸后消失
-    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
     if (!isTouch) return;
 
-    const vControls = document.getElementById('vertical-controls');
-    const hints = document.getElementById('touch-hints');
-    if (vControls) vControls.classList.remove('hidden');
+    const vControls = document.getElementById("vertical-controls");
+    const hints = document.getElementById("touch-hints");
+    if (vControls) vControls.classList.remove("hidden");
     if (!hints) return;
 
-    hints.classList.remove('hidden');
+    hints.classList.remove("hidden");
     document.addEventListener(
-      'touchstart',
+      "touchstart",
       () => {
-        hints.style.opacity = '0';
+        hints.style.opacity = "0";
         setTimeout(() => {
-          hints.classList.add('hidden');
-          hints.style.opacity = '';
+          hints.classList.add("hidden");
+          hints.style.opacity = "";
         }, 500);
-        if (vControls) vControls.classList.add('fade-guide');
+        if (vControls) vControls.classList.add("fade-guide");
       },
       { once: true, signal: this.events.signal },
     );
@@ -430,7 +440,7 @@ export class LitematicEngine {
   private render = (): void => {
     if (this.isPaused || this.layers.size === 0) return;
     this.camera.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.camera.pitch));
-    this.lens.rotation.set(-this.camera.pitch, -this.camera.yaw, 0, 'YXZ');
+    this.lens.rotation.set(-this.camera.pitch, -this.camera.yaw, 0, "YXZ");
     this.lens.position.fromArray(this.camera.pos).negate();
     this.renderer.render(this.scene, this.lens);
   };
@@ -499,7 +509,7 @@ export class LitematicEngine {
       if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments)) return;
       resources.add(object.geometry);
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        if ('map' in material && material.map instanceof THREE.Texture) resources.add(material.map);
+        if ("map" in material && material.map instanceof THREE.Texture) resources.add(material.map);
         resources.add(material);
       }
     });

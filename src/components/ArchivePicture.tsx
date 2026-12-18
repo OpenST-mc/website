@@ -1,8 +1,9 @@
-import type { ComponentPropsWithRef } from 'react';
-import { ARCHIVE_IMAGES } from '../lib/archive-images';
-import { getSafePath } from '../lib/logic';
+import type { ComponentPropsWithRef } from "react";
 
-interface ArchivePictureProps extends ComponentPropsWithRef<'img'> {
+import { ARCHIVE_IMAGES } from "../lib/archive-images";
+import { getSafePath } from "../lib/logic";
+
+interface ArchivePictureProps extends ComponentPropsWithRef<"img"> {
   kind: keyof typeof ARCHIVE_IMAGES;
   responsive?: string;
 }

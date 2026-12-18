@@ -1,8 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useData } from 'vike-react/useData';
-import catalogUrl from '../../../archive/data/database.json?url&no-inline';
-import dictionaryUrl from '../../../assets/s2t/STCharacters.txt?url&no-inline';
-import { CATEGORIES } from '../../lib/config';
+import { useEffect, useMemo, useState } from "react";
+import { useData } from "vike-react/useData";
+
+import catalogUrl from "../../../archive/data/database.json?url&no-inline";
+import dictionaryUrl from "../../../assets/s2t/STCharacters.txt?url&no-inline";
+import { ArchiveCard } from "../../components/ArchiveCard";
+import { DetailModal } from "../../components/DetailModal";
+import { ErrorBoundary } from "../../components/ErrorBoundary";
+import { ImageZoom } from "../../components/ImageZoom";
+import { MaterialIcon } from "../../components/MaterialIcon";
+import { NavBar } from "../../components/NavBar";
+import { SideBar } from "../../components/SideBar";
+import { StatusPanel } from "../../components/StatusPanel";
+import { useSession } from "../../hooks/useSession";
+import { signIn, signOut } from "../../lib/auth";
+import { CATEGORIES } from "../../lib/config";
+import { fetchJson, httpFetch } from "../../lib/http";
 import {
   calculateDynamicTags,
   createSearchIndex,
@@ -10,26 +22,22 @@ import {
   getSafePath,
   getArchiveFileUrl,
   type SelectedTags,
-} from '../../lib/logic';
-import type { ArchiveCardItem, ArchiveData, ArchiveDict, ArchiveItem } from '../../lib/types';
-import { parseDatabase, parseFavoriteIds, parseS2T, parseSubIdFromSearch, toJsonLd } from '../../lib/schema';
-import { fetchJson, httpFetch } from '../../lib/http';
-import { useSession } from '../../hooks/useSession';
-import { MaterialIcon } from '../../components/MaterialIcon';
-import { signIn, signOut } from '../../lib/auth';
-import { NavBar } from '../../components/NavBar';
-import { SideBar } from '../../components/SideBar';
-import { ArchiveCard } from '../../components/ArchiveCard';
-import { DetailModal } from '../../components/DetailModal';
-import { ImageZoom } from '../../components/ImageZoom';
-import { StatusPanel } from '../../components/StatusPanel';
-import { ErrorBoundary } from '../../components/ErrorBoundary';
-import { PAGE_SIZE } from './constants';
-import '../../../css/ArchiveInput.css';
-import './archive.css';
+} from "../../lib/logic";
+import {
+  parseDatabase,
+  parseFavoriteIds,
+  parseS2T,
+  parseSubIdFromSearch,
+  toJsonLd,
+} from "../../lib/schema";
+import type { ArchiveCardItem, ArchiveData, ArchiveDict, ArchiveItem } from "../../lib/types";
+import { PAGE_SIZE } from "./constants";
 
-const FAVS_KEY = 'openst_favs';
-type PendingData<T> = T | null | 'error';
+import "../../../css/ArchiveInput.css";
+import "./archive.css";
+
+const FAVS_KEY = "openst_favs";
+type PendingData<T> = T | null | "error";
 type DetailTarget = { subId: string; fromLink: boolean };
 
 function isFavorite(keys: Set<string>, item: ArchiveCardItem) {
@@ -38,7 +46,7 @@ function isFavorite(keys: Set<string>, item: ArchiveCardItem) {
 
 function loadFavorites(): string[] {
   try {
-    return parseFavoriteIds(JSON.parse(localStorage.getItem(FAVS_KEY) || '[]'));
+    return parseFavoriteIds(JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"));
   } catch {
     return [];
   }
@@ -59,7 +67,7 @@ export default function Page() {
   const [catalog, setCatalog] = useState<PendingData<ArchiveItem[]>>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [dictionary, setDictionary] = useState<PendingData<ArchiveDict>>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<SelectedTags>(emptySelection);
   const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null);
   const [useProxy, setUseProxy] = useState(true);
@@ -69,7 +77,7 @@ export default function Page() {
   const [showOnlyFavs, setShowOnlyFavs] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const items = catalog === 'error' ? null : catalog;
+  const items = catalog === "error" ? null : catalog;
   const favoriteKeys = useMemo(() => {
     const keys = new Map<string, string>();
     // A name unique on the first page may repeat on later pages.
@@ -84,16 +92,20 @@ export default function Page() {
     [favorites, favoriteKeys],
   );
   const index = useMemo(
-    () => (items && dictionary && dictionary !== 'error' ? createSearchIndex(items, dictionary) : undefined),
+    () =>
+      items && dictionary && dictionary !== "error"
+        ? createSearchIndex(items, dictionary)
+        : undefined,
     [items, dictionary],
   );
 
   const query = searchQuery.trim().toLowerCase();
-  const needsDictionary = Boolean(query && !query.startsWith('#') && !query.includes('sub-'));
+  const needsDictionary = Boolean(query && !query.startsWith("#") && !query.includes("sub-"));
   const needsCatalog =
-    Boolean(query || showOnlyFavs || Object.values(selectedTags).some((tags) => tags?.length)) || currentPage > 1;
+    Boolean(query || showOnlyFavs || Object.values(selectedTags).some((tags) => tags?.length)) ||
+    currentPage > 1;
   const isLoading = (needsCatalog && catalog === null) || (needsDictionary && dictionary === null);
-  const hasLoadError = catalog === 'error' || (needsDictionary && dictionary === 'error');
+  const hasLoadError = catalog === "error" || (needsDictionary && dictionary === "error");
 
   const fullFilteredList = useMemo(() => {
     let list = getFilteredList(items, searchQuery, selectedTags, index);
@@ -103,15 +115,21 @@ export default function Page() {
 
   const resultCount = items ? fullFilteredList.length : total;
   const totalPages = Math.max(1, Math.ceil(resultCount / PAGE_SIZE));
-  const pagedList = items ? fullFilteredList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : firstPage;
+  const pagedList = items
+    ? fullFilteredList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+    : firstPage;
   const dynamicTagGroups = useMemo(
     () =>
       items
         ? calculateDynamicTags(items, CATEGORIES, selectedTags)
-        : Object.fromEntries(Object.entries(tagGroups).map(([category, tags]) => [category, new Set(tags)])),
+        : Object.fromEntries(
+            Object.entries(tagGroups).map(([category, tags]) => [category, new Set(tags)]),
+          ),
     [items, selectedTags, tagGroups],
   );
-  const detailItem = detailTarget ? items?.find((item) => item.sub_id === detailTarget.subId) : undefined;
+  const detailItem = detailTarget
+    ? items?.find((item) => item.sub_id === detailTarget.subId)
+    : undefined;
 
   useEffect(() => setCurrentPage(1), [selectedTags, searchQuery, showOnlyFavs]);
 
@@ -122,19 +140,19 @@ export default function Page() {
     // Deep links only wait for the catalog.
     void fetchJson(catalogUrl, options)
       .then(({ data, response }) => {
-        if (!controller.signal.aborted) setCatalog(response.ok ? parseDatabase(data) : 'error');
+        if (!controller.signal.aborted) setCatalog(response.ok ? parseDatabase(data) : "error");
       })
       .catch(() => {
-        if (!controller.signal.aborted) setCatalog('error');
+        if (!controller.signal.aborted) setCatalog("error");
       });
 
     void httpFetch(dictionaryUrl, options)
       .then(async (response) => {
-        const result = response.ok ? parseS2T(await response.text()) : 'error';
+        const result = response.ok ? parseS2T(await response.text()) : "error";
         if (!controller.signal.aborted) setDictionary(result);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setDictionary('error');
+        if (!controller.signal.aborted) setDictionary("error");
       });
 
     return () => controller.abort();
@@ -157,57 +175,64 @@ export default function Page() {
       setDetailTarget(subId ? { subId, fromLink: true } : null);
     };
     applyFromUrl();
-    window.addEventListener('popstate', applyFromUrl);
-    return () => window.removeEventListener('popstate', applyFromUrl);
+    window.addEventListener("popstate", applyFromUrl);
+    return () => window.removeEventListener("popstate", applyFromUrl);
   }, []);
 
   useEffect(() => {
-    const suffix = detailTarget?.fromLink ? 'OpenST 档案馆' : 'OpenST Archive';
-    document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : 'OpenST Archive';
+    const suffix = detailTarget?.fromLink ? "OpenST 档案馆" : "OpenST Archive";
+    document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : "OpenST Archive";
   }, [detailItem, detailTarget]);
 
   useEffect(() => {
     console.log(
-      '%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。',
-      'color: #333; font-size: 16px; font-weight: bold;',
-      'color: red; font-size: 14px;',
+      "%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。",
+      "color: #333; font-size: 16px; font-weight: bold;",
+      "color: red; font-size: 14px;",
     );
   }, []);
 
   const toggleTag = (cat: string, tag: string) => {
     setSelectedTags((prev) => {
       const list = prev[cat] ?? [];
-      return { ...prev, [cat]: list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag] };
+      return {
+        ...prev,
+        [cat]: list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag],
+      };
     });
   };
 
   const resetFilters = () => {
-    setSearchQuery('');
+    setSearchQuery("");
     setSelectedTags(emptySelection());
     setShowOnlyFavs(false);
     setCurrentPage(1);
     setSidebarOpen(false);
-    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   };
 
   const setPage = (p: number | string) => {
     const pageIdx = parseInt(String(p), 10);
     if (!Number.isNaN(pageIdx) && pageIdx >= 1 && pageIdx <= totalPages) {
       setCurrentPage(pageIdx);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const openDetail = (item: ArchiveCardItem) => {
     setDetailTarget({ subId: item.sub_id, fromLink: false });
     if (item.sub_id) {
-      window.history.pushState({ subId: item.sub_id }, '', `${window.location.pathname}?${item.sub_id}`);
+      window.history.pushState(
+        { subId: item.sub_id },
+        "",
+        `${window.location.pathname}?${item.sub_id}`,
+      );
     }
   };
 
   const closeDetail = () => {
     setDetailTarget(null);
-    window.history.pushState({}, '', window.location.pathname);
+    window.history.pushState({}, "", window.location.pathname);
   };
 
   const openEdit = (item: ArchiveCardItem) => {
@@ -218,17 +243,21 @@ export default function Page() {
   const open3DPreview = (item: ArchiveItem) => {
     const fileUrl = getArchiveFileUrl(item.preview, item.filename);
     // 预览页仅接受以 http 开头的哈希；直链走同源静态 /content/**（免跳转/免 CORS）。
-    if (fileUrl) window.open(`/Extra-Function/litematic-preview#${window.location.origin}${fileUrl}`, '_blank');
+    if (fileUrl)
+      window.open(
+        `/Extra-Function/litematic-preview#${window.location.origin}${fileUrl}`,
+        "_blank",
+      );
   };
 
   const handleImageZoom = (url: string, name: string) => {
     setZoomImage({ url, name });
-    document.body.style.overflow = 'hidden';
+    document.body.style.overflow = "hidden";
   };
 
   const closeZoom = () => {
     setZoomImage(null);
-    document.body.style.overflow = '';
+    document.body.style.overflow = "";
   };
 
   const toggleFavorite = (item: ArchiveCardItem) => {
@@ -249,8 +278,8 @@ export default function Page() {
   };
 
   return (
-    <div className="bg-dark text-white overflow-hidden font-sans flex flex-col h-screen h-[100dvh] archive-page">
-      <div style={{ display: 'none' }} aria-hidden="true">
+    <div className="bg-dark archive-page flex h-[100dvh] h-screen flex-col overflow-hidden font-sans text-white">
+      <div style={{ display: "none" }} aria-hidden="true">
         <h1>OpenST 档案馆 - Minecraft 存储科技投影下载</h1>
         <p>汇集 1.16/1.21+ 版本最前沿的存储技术，包括全物品仓库、编码单片、自动打包机等。</p>
         <nav>
@@ -261,12 +290,12 @@ export default function Page() {
       <NavBar
         user={user}
         isAdmin={isAdmin}
-        onLogin={() => void signIn('github', '/archive')}
-        onLogout={() => void signOut('/archive')}
+        onLogin={() => void signIn("github", "/archive")}
+        onLogout={() => void signOut("/archive")}
         onOpenMenu={() => setSidebarOpen(true)}
       />
 
-      <div className="flex flex-1 overflow-hidden relative">
+      <div className="relative flex flex-1 overflow-hidden">
         <SideBar
           categories={CATEGORIES}
           groups={dynamicTagGroups}
@@ -282,19 +311,19 @@ export default function Page() {
           onClose={() => setSidebarOpen(false)}
         />
 
-        <main className="flex-1 p-6 pb-[20vh] overflow-y-auto bg-dark" id="main-content">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 content-start">
+        <main className="bg-dark flex-1 overflow-y-auto p-6 pb-[20vh]" id="main-content">
+          <div className="grid grid-cols-1 content-start gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <a
               href="/upload"
-              className="flex flex-col h-full min-h-[320px] items-center justify-center p-6 rounded-[20px] bg-panel/30 border-2 border-dashed border-white/10 hover:border-brand/50 hover:bg-brand/5 transition-all group lg:col-span-2 xl:col-span-1"
+              className="bg-panel/30 hover:border-brand/50 hover:bg-brand/5 group flex h-full min-h-[320px] flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-white/10 p-6 transition-all lg:col-span-2 xl:col-span-1"
             >
-              <div className="flex flex-col lg:flex-row xl:flex-col items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center text-3xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-300">
+              <div className="flex flex-col items-center gap-4 lg:flex-row xl:flex-col">
+                <div className="bg-brand/10 flex h-16 w-16 items-center justify-center rounded-2xl text-3xl transition-all duration-300 group-hover:scale-110 group-hover:rotate-12">
                   <MaterialIcon name="rocketLaunch" />
                 </div>
                 <div className="text-center lg:text-left xl:text-center">
-                  <h3 className="text-lg font-bold text-white tracking-tight">贡献你的机器</h3>
-                  <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+                  <h3 className="text-lg font-bold tracking-tight text-white">贡献你的机器</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-gray-500">
                     欢迎分享你的作品
                     <br />
                     点击前往投递系统
@@ -303,22 +332,24 @@ export default function Page() {
               </div>
             </a>
 
-            {(!isLoading && (!hasLoadError || !needsCatalog) ? pagedList : []).map((item, index) => (
-              <ArchiveCard
-                key={item.sub_id}
-                item={{
-                  ...item,
-                  preview: getSafePath(item.preview),
-                  thumb: getSafePath(item.thumb),
-                }}
-                priority={index === 0}
-                isAdmin={isAdmin}
-                isFav={isFavorite(favoriteIds, item)}
-                onOpen={() => openDetail(item)}
-                onEdit={() => openEdit(item)}
-                onToggleFav={() => toggleFavorite(item)}
-              />
-            ))}
+            {(!isLoading && (!hasLoadError || !needsCatalog) ? pagedList : []).map(
+              (item, index) => (
+                <ArchiveCard
+                  key={item.sub_id}
+                  item={{
+                    ...item,
+                    preview: getSafePath(item.preview),
+                    thumb: getSafePath(item.thumb),
+                  }}
+                  priority={index === 0}
+                  isAdmin={isAdmin}
+                  isFav={isFavorite(favoriteIds, item)}
+                  onOpen={() => openDetail(item)}
+                  onEdit={() => openEdit(item)}
+                  onToggleFav={() => toggleFavorite(item)}
+                />
+              ),
+            )}
           </div>
 
           {hasLoadError ? (
@@ -335,10 +366,16 @@ export default function Page() {
               <div className="flex items-center gap-4">
                 <div className="h-px w-12 bg-gradient-to-r from-transparent to-white/10" />
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-[10px] text-gray-500 font-bold uppercase tracking-[0.3em]">Discovery</span>
+                  <span className="text-[10px] font-bold tracking-[0.3em] text-gray-500 uppercase">
+                    Discovery
+                  </span>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-black text-white leading-none tracking-tighter">{resultCount}</span>
-                    <span className="text-[10px] text-brand font-bold uppercase tracking-wider">Archives Found</span>
+                    <span className="text-2xl leading-none font-black tracking-tighter text-white">
+                      {resultCount}
+                    </span>
+                    <span className="text-brand text-[10px] font-bold tracking-wider uppercase">
+                      Archives Found
+                    </span>
                   </div>
                 </div>
                 <div className="h-px w-12 bg-gradient-to-l from-transparent to-white/10" />
@@ -352,25 +389,27 @@ export default function Page() {
                       onClick={() => setPage(currentPage - 1)}
                       disabled={currentPage === 1}
                       aria-label="上一页"
-                      className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-brand hover:text-black disabled:opacity-0 transition-all duration-300"
+                      className="hover:bg-brand flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-400 transition-all duration-300 hover:text-black disabled:opacity-0"
                     >
                       ‹
                     </button>
 
-                    <div className="flex items-center gap-3 px-4 py-2 bg-black/40 border border-white/5 rounded-2xl">
+                    <div className="flex items-center gap-3 rounded-2xl border border-white/5 bg-black/40 px-4 py-2">
                       <input
                         key={currentPage}
                         type="number"
                         defaultValue={currentPage}
                         aria-label="跳转页码"
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') setPage((e.target as HTMLInputElement).value);
+                          if (e.key === "Enter") setPage((e.target as HTMLInputElement).value);
                         }}
                         onBlur={(e) => setPage(e.target.value)}
-                        className="w-8 bg-transparent text-center text-lg font-black text-brand outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="text-brand w-8 [appearance:textfield] bg-transparent text-center text-lg font-black outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       />
-                      <span className="text-white/10 font-light text-xl">/</span>
-                      <span className="text-gray-500 text-sm font-bold tracking-tighter">{totalPages}</span>
+                      <span className="text-xl font-light text-white/10">/</span>
+                      <span className="text-sm font-bold tracking-tighter text-gray-500">
+                        {totalPages}
+                      </span>
                     </div>
 
                     <button
@@ -378,12 +417,12 @@ export default function Page() {
                       onClick={() => setPage(currentPage + 1)}
                       disabled={currentPage === totalPages}
                       aria-label="下一页"
-                      className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-brand hover:text-black disabled:opacity-0 transition-all duration-300"
+                      className="hover:bg-brand flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-400 transition-all duration-300 hover:text-black disabled:opacity-0"
                     >
                       ›
                     </button>
                   </div>
-                  <span className="text-[9px] text-gray-700 font-bold uppercase tracking-[0.4em] ml-1">
+                  <span className="ml-1 text-[9px] font-bold tracking-[0.4em] text-gray-700 uppercase">
                     Navigate System
                   </span>
                 </div>
@@ -397,7 +436,11 @@ export default function Page() {
               onRetry={retryLoad}
             />
           ) : (
-            <StatusPanel variant="empty" title="没有找到符合条件的机器..." description="尝试清除筛选或更换搜索关键词" />
+            <StatusPanel
+              variant="empty"
+              title="没有找到符合条件的机器..."
+              description="尝试清除筛选或更换搜索关键词"
+            />
           )}
         </main>
       </div>
@@ -433,14 +476,14 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: toJsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'OpenST Archive',
-            url: 'https://openstmc.com',
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "OpenST Archive",
+            url: "https://openstmc.com",
             potentialAction: {
-              '@type': 'SearchAction',
-              target: 'https://openstmc.com/archive?search={search_term_string}',
-              'query-input': 'required name=search_term_string',
+              "@type": "SearchAction",
+              target: "https://openstmc.com/archive?search={search_term_string}",
+              "query-input": "required name=search_term_string",
             },
           }),
         }}

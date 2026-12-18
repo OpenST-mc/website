@@ -28,7 +28,7 @@ export interface ArchiveDict {
 /** /archive 页构建期注入数据。 */
 export type ArchiveCardItem = Pick<
   ArchiveItem,
-  'id' | 'name' | 'author' | 'tags' | 'preview' | 'thumb' | 'responsive' | 'sub_id'
+  "id" | "name" | "author" | "tags" | "preview" | "thumb" | "responsive" | "sub_id"
 >;
 
 export interface ArchiveData {

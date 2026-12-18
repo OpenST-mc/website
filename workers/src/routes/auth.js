@@ -1,6 +1,6 @@
 // OAuth 令牌交换、会话查询与登出。
-import { sha256Hex } from '../lib/crypto.js';
-import { resolveSession, writeSessionCache } from '../lib/github.js';
+import { sha256Hex } from "../lib/crypto.js";
+import { resolveSession, writeSessionCache } from "../lib/github.js";
 import {
   buildAuthCookie,
   checkCSRF,
@@ -8,41 +8,41 @@ import {
   getAuthToken,
   getCORSHeaders,
   isRateLimited,
-} from '../lib/http.js';
+} from "../lib/http.js";
 
 export async function handleExchangeToken({ request, url, config }) {
   const csrf = checkCSRF(request);
   if (csrf) return csrf;
-  if (isRateLimited(request, 'exchange-token')) {
-    return new Response('Too Many Requests', { status: 429, headers: getCORSHeaders(request) });
+  if (isRateLimited(request, "exchange-token")) {
+    return new Response("Too Many Requests", { status: 429, headers: getCORSHeaders(request) });
   }
 
-  const code = url.searchParams.get('code');
+  const code = url.searchParams.get("code");
   if (!code) {
-    return new Response('Missing code', { status: 400, headers: getCORSHeaders(request) });
+    return new Response("Missing code", { status: 400, headers: getCORSHeaders(request) });
   }
 
-  const res = await fetch('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+  const res = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret, code }),
   });
   const data = await res.json();
 
   if (!data.access_token) {
-    return new Response(JSON.stringify({ error: 'Token exchange failed' }), {
+    return new Response(JSON.stringify({ error: "Token exchange failed" }), {
       status: 401,
-      headers: { ...getCORSHeaders(request), 'Content-Type': 'application/json' },
+      headers: { ...getCORSHeaders(request), "Content-Type": "application/json" },
     });
   }
 
   // 并发拉取用户信息与仓库权限，减少串行等待
   const [userRes, repoRes] = await Promise.all([
-    fetch('https://api.github.com/user', {
-      headers: { Authorization: `token ${data.access_token}`, 'User-Agent': 'OpenST-Portal' },
+    fetch("https://api.github.com/user", {
+      headers: { Authorization: `token ${data.access_token}`, "User-Agent": "OpenST-Portal" },
     }),
     fetch(`https://api.github.com/repos/${config.ghRepo}`, {
-      headers: { Authorization: `token ${data.access_token}`, 'User-Agent': 'OpenST-Portal' },
+      headers: { Authorization: `token ${data.access_token}`, "User-Agent": "OpenST-Portal" },
     }),
   ]);
 
@@ -63,8 +63,8 @@ export async function handleExchangeToken({ request, url, config }) {
   return new Response(JSON.stringify(payload), {
     headers: {
       ...getCORSHeaders(request),
-      'Content-Type': 'application/json',
-      'Set-Cookie': buildAuthCookie(data.access_token),
+      "Content-Type": "application/json",
+      "Set-Cookie": buildAuthCookie(data.access_token),
     },
   });
 }
@@ -75,8 +75,8 @@ export async function handleSession({ request, config }) {
     return new Response(JSON.stringify({ user: null, isAdmin: false }), {
       headers: {
         ...getCORSHeaders(request),
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
       },
     });
   }
@@ -87,9 +87,9 @@ export async function handleSession({ request, config }) {
     return new Response(JSON.stringify({ user: null, isAdmin: false }), {
       headers: {
         ...getCORSHeaders(request),
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
-        'Set-Cookie': clearAuthCookie(),
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "Set-Cookie": clearAuthCookie(),
       },
     });
   }
@@ -97,8 +97,8 @@ export async function handleSession({ request, config }) {
   return new Response(JSON.stringify(payload), {
     headers: {
       ...getCORSHeaders(request),
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
     },
   });
 }
@@ -110,20 +110,20 @@ export function handleLogout({ request }) {
   return new Response(JSON.stringify({ success: true }), {
     headers: {
       ...getCORSHeaders(request),
-      'Content-Type': 'application/json',
-      'Set-Cookie': clearAuthCookie(),
+      "Content-Type": "application/json",
+      "Set-Cookie": clearAuthCookie(),
     },
   });
 }
 
 export async function handleCheckAdmin({ request, url, config }) {
-  if (url.searchParams.get('logout') === '1') {
+  if (url.searchParams.get("logout") === "1") {
     return new Response(JSON.stringify({ user: null, isAdmin: false }), {
       headers: {
         ...getCORSHeaders(request),
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
-        'Set-Cookie': clearAuthCookie(),
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "Set-Cookie": clearAuthCookie(),
       },
     });
   }
@@ -133,8 +133,8 @@ export async function handleCheckAdmin({ request, url, config }) {
     return new Response(JSON.stringify({ user: null, isAdmin: false }), {
       headers: {
         ...getCORSHeaders(request),
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
       },
     });
   }
@@ -145,9 +145,9 @@ export async function handleCheckAdmin({ request, url, config }) {
     return new Response(JSON.stringify({ user: null, isAdmin: false }), {
       headers: {
         ...getCORSHeaders(request),
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
-        'Set-Cookie': clearAuthCookie(),
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "Set-Cookie": clearAuthCookie(),
       },
     });
   }
@@ -155,8 +155,8 @@ export async function handleCheckAdmin({ request, url, config }) {
   return new Response(JSON.stringify(payload), {
     headers: {
       ...getCORSHeaders(request),
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
     },
   });
 }

@@ -1,25 +1,26 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from "./viewer-assets.ts";
 
 // SSG 输出为 dist/client（HTML + 哈希资源）。原「仓库根静态服务」下的公开目录
 // 需拷贝进输出，保持公开 URL 不变（extra 资源与其余静态资产）。
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const out = path.join(root, 'dist', 'client');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const out = path.join(root, "dist", "client");
 
-const DIRS = ['archive', 'assets', 'content', 'vendor', 'webfonts'];
+const DIRS = ["archive", "assets", "content", "vendor", "webfonts"];
 // 兼容旧路径 /fonts/JetBrainsMono-Bold.woff2，字体来自 Fontsource。
 const COMPAT_FONTS = [
   {
-    from: 'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
-    to: 'assets/fonts/JetBrainsMono-Bold.woff2',
+    from: "node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2",
+    to: "assets/fonts/JetBrainsMono-Bold.woff2",
   },
 ];
 // 注意：根 index.html / 404.html 由 Vike SSG 生成，绝不覆盖。
-const FILES = ['robots.txt', 'sitemap.xml'];
+const FILES = ["robots.txt", "sitemap.xml"];
 
-const skipDotGit = (src: string) => !path.basename(src).startsWith('.git');
+const skipDotGit = (src: string) => !path.basename(src).startsWith(".git");
 
 let dirCount = 0;
 for (const rel of DIRS) {
@@ -54,7 +55,7 @@ for (const { from, to } of COMPAT_FONTS) {
   fileCount++;
 }
 
-const required = [path.join(out, 'index.html'), path.join(out, '404.html')];
+const required = [path.join(out, "index.html"), path.join(out, "404.html")];
 for (const f of required) {
   if (!fs.existsSync(f)) {
     console.error(`[build-static] 缺少必需产物: ${path.relative(root, f)}`);

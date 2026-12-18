@@ -1,6 +1,6 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export interface SourceFile {
   path: string;
@@ -39,22 +39,22 @@ export function findEmojiViolations(files: SourceFile[]): EmojiViolation[] {
   return violations;
 }
 
-const roots = ['src', 'api', 'scripts', 'data', 'test', 'e2e', 'workers', 'packages', 'css'];
-const extensions = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.css']);
+const roots = ["src", "api", "scripts", "data", "test", "e2e", "workers", "packages", "css"];
+const extensions = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".css"]);
 const ignoredDirs = new Set([
-  'node_modules',
-  'vendor',
-  'dist',
-  'content',
-  'archive',
-  'temp-opencode',
-  '.git',
-  '.agents',
-  '.docs',
-  'test-results',
-  'playwright-report',
-  'blob-report',
-  '.idea',
+  "node_modules",
+  "vendor",
+  "dist",
+  "content",
+  "archive",
+  "temp-opencode",
+  ".git",
+  ".agents",
+  ".docs",
+  "test-results",
+  "playwright-report",
+  "blob-report",
+  ".idea",
 ]);
 const ignoredFiles = [/[\\/]resource[\\/]/, /\.min\.js$/];
 
@@ -77,7 +77,7 @@ function main(): void {
   const files = roots.flatMap((root) => collectFiles(root));
   const sources: SourceFile[] = files.map((file) => ({
     path: path.relative(process.cwd(), file),
-    content: fs.readFileSync(file, 'utf8'),
+    content: fs.readFileSync(file, "utf8"),
   }));
   const violations = findEmojiViolations(sources);
   if (violations.length === 0) {

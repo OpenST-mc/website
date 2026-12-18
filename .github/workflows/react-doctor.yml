@@ -33,6 +33,6 @@ jobs:
       - name: React Doctor
         uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e # v2.4.0
         with:
-          node-version: '24.22.1'
-          version: '0.9.17'
-          commit-status: 'false'
+          node-version: "24.22.1"
+          version: "0.9.17"
+          commit-status: "false"

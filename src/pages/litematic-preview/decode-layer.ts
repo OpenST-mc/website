@@ -9,7 +9,11 @@ interface LayerDocument {
       material: number;
     }[];
   }[];
-  materials: { alphaMode: 'OPAQUE' | 'MASK' | 'BLEND'; alphaCutoff?: number; doubleSided: boolean }[];
+  materials: {
+    alphaMode: "OPAQUE" | "MASK" | "BLEND";
+    alphaCutoff?: number;
+    doubleSided: boolean;
+  }[];
   images: [{ bufferView: number }];
   bufferViews: { byteOffset: number; byteLength: number }[];
   accessors: {
@@ -27,7 +31,9 @@ export type LayerData = ReturnType<typeof decodeLayer>;
 export function decodeLayer(buffer: ArrayBuffer) {
   // 12-byte GLB header, then JSON and BIN chunks with 8-byte headers.
   const jsonLength = new DataView(buffer).getUint32(12, true);
-  const doc: LayerDocument = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonLength)));
+  const doc: LayerDocument = JSON.parse(
+    new TextDecoder().decode(new Uint8Array(buffer, 20, jsonLength)),
+  );
   const bin = 28 + jsonLength;
   const image = doc.bufferViews[doc.images[0].bufferView]!;
   const atlas = new Uint8Array(buffer, bin + image.byteOffset, image.byteLength);

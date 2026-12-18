@@ -2,31 +2,35 @@
 // 签名绑定用途、方法和路径，Worker 侧用共享密钥校验。
 // 纯 WebCrypto 实现，Vercel Edge 与 CF Worker 通用。
 
-import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from './worker-keys';
+import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from "./worker-keys";
 
 const encoder = new TextEncoder();
 
-export const PROXY_TS_HEADER = 'x-openst-proxy-ts';
-export const PROXY_TOKEN_HEADER = 'x-openst-proxy-gh-token';
-export const PROXY_V2_HEADER = 'x-openst-proxy-v2';
+export const PROXY_TS_HEADER = "x-openst-proxy-ts";
+export const PROXY_TOKEN_HEADER = "x-openst-proxy-gh-token";
+export const PROXY_V2_HEADER = "x-openst-proxy-v2";
 
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export async function sha256Hex(data: ArrayBuffer | Uint8Array): Promise<string> {
   const bytes = data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data);
-  const digest = await crypto.subtle.digest('SHA-256', bytes as unknown as BufferSource);
+  const digest = await crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource);
   return toHex(digest);
 }
 
 export async function hmacHex(secret: string, message: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
-    'sign',
-  ]);
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(message));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
   return toHex(signature);
 }
 
@@ -71,7 +75,7 @@ export async function verifyUploadToken(
   nowMs: number = Date.now(),
   maxTtlSec: number = UPLOAD_TOKEN_TTL_SEC,
 ): Promise<boolean> {
-  const dot = token.indexOf('.');
+  const dot = token.indexOf(".");
   if (dot <= 0) return false;
   const expStr = token.slice(0, dot);
   const signature = token.slice(dot + 1);
@@ -85,16 +89,21 @@ export async function verifyUploadToken(
 }
 
 export function validateWrite(request: Request, mediaType: string): Response | null {
-  if (request.headers.get('origin') !== new URL(request.url).origin)
-    return new Response('Forbidden origin', { status: 403 });
-  const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
-  return type === mediaType ? null : new Response('Unsupported Media Type', { status: 415 });
+  if (request.headers.get("origin") !== new URL(request.url).origin)
+    return new Response("Forbidden origin", { status: 403 });
+  const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+  return type === mediaType ? null : new Response("Unsupported Media Type", { status: 415 });
 }
 
-export async function proxyHeaders(request: Request, secret: string, body: ArrayBuffer, token: string) {
+export async function proxyHeaders(
+  request: Request,
+  secret: string,
+  body: ArrayBuffer,
+  token: string,
+) {
   const ts = String(Math.floor(Date.now() / 1000));
   const path = new URL(request.url).pathname;
-  const purpose = path.startsWith('/api/admin/') ? 'admin' : 'submit';
+  const purpose = path.startsWith("/api/admin/") ? "admin" : "submit";
   const payload = canonicalPayload(ts, await sha256Hex(body), token);
   const sig = await hmacHex(secret, `v2\n${purpose}\n${request.method}\n${path}\n${payload}`);
   return {

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       archive_sha:
-        description: '稿件库已验证的完整提交 SHA'
+        description: "稿件库已验证的完整提交 SHA"
         type: string
         required: true
   workflow_call:

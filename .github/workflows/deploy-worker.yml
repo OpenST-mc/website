@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: '打包并在 main 验证 Cloudflare 凭据，不部署'
+        description: "打包并在 main 验证 Cloudflare 凭据，不部署"
         type: boolean
         default: true
 

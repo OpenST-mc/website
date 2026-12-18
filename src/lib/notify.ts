@@ -1,7 +1,7 @@
 // 全局轻量通知：替代裸 alert 的统一用户反馈。
 // 仅客户端使用（模块导入无浏览器全局依赖），通过 useSyncExternalStore 订阅。
 
-export type NoticeKind = 'info' | 'success' | 'error';
+export type NoticeKind = "info" | "success" | "error";
 
 export interface Notice {
   id: number;

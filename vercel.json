@@ -14,7 +14,9 @@
     },
     {
       "source": "/Extra-Function/litematic-preview/resource/:version(v-[a-f0-9]{16})/models.zip",
-      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "has": [
+        { "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }
+      ],
       "headers": [
         { "key": "Content-Encoding", "value": "br" },
         { "key": "Content-Type", "value": "application/zip" }
@@ -22,7 +24,9 @@
     },
     {
       "source": "/Extra-Function/litematic-preview/resource/:version(v-[a-f0-9]{16})/nucleation.wasm",
-      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "has": [
+        { "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }
+      ],
       "headers": [
         { "key": "Content-Encoding", "value": "br" },
         { "key": "Content-Type", "value": "application/wasm" }
@@ -111,7 +115,9 @@
   "rewrites": [
     {
       "source": "/Extra-Function/litematic-preview/resource/:version(v-[a-f0-9]{16})/:file(models\\.zip|nucleation\\.wasm)",
-      "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],
+      "has": [
+        { "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }
+      ],
       "destination": "/apps/extra/litematic-preview/resource/:version/:file.br"
     },
     { "source": "/favicon.ico", "destination": "/images/favicon-2.png" },

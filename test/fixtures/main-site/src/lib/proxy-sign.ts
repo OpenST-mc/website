@@ -4,28 +4,32 @@
 
 const encoder = new TextEncoder();
 
-export const PROXY_TS_HEADER = 'x-openst-proxy-ts';
-export const PROXY_TOKEN_HEADER = 'x-openst-proxy-gh-token';
-export const PROXY_SIG_HEADER = 'x-openst-proxy-sig';
+export const PROXY_TS_HEADER = "x-openst-proxy-ts";
+export const PROXY_TOKEN_HEADER = "x-openst-proxy-gh-token";
+export const PROXY_SIG_HEADER = "x-openst-proxy-sig";
 export const PROXY_MAX_SKEW_SEC = 300;
 
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export async function sha256Hex(data: ArrayBuffer | Uint8Array): Promise<string> {
   const bytes = data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data);
-  const digest = await crypto.subtle.digest('SHA-256', bytes as unknown as BufferSource);
+  const digest = await crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource);
   return toHex(digest);
 }
 
 export async function hmacHex(secret: string, message: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
-    'sign',
-  ]);
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(message));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
   return toHex(signature);
 }
 
@@ -80,7 +84,7 @@ export async function verifyUploadToken(
   nowMs: number = Date.now(),
   maxTtlSec: number = UPLOAD_TOKEN_TTL_SEC,
 ): Promise<boolean> {
-  const dot = token.indexOf('.');
+  const dot = token.indexOf(".");
   if (dot <= 0) return false;
   const expStr = token.slice(0, dot);
   const signature = token.slice(dot + 1);

@@ -1,8 +1,8 @@
 // Pure archive filtering/narrowing logic, framework-agnostic.
 // 1:1 port of apps/portal/scripts/logic.js (behaviour preserved).
 
-import { TAG_CONFIG, type TagCategoryConfig } from './config.ts';
-import type { ArchiveDict } from './types.ts';
+import { TAG_CONFIG, type TagCategoryConfig } from "./config.ts";
+import type { ArchiveDict } from "./types.ts";
 
 /** 过滤逻辑所需的最小字段；完整领域类型见 types.ts 的 ArchiveItem。 */
 export interface FilterableItem {
@@ -21,7 +21,7 @@ type NormalizeFn = (value: string) => string;
 
 function getSearchFields(item: FilterableItem, normalize: NormalizeFn) {
   return {
-    text: [item.name ?? '', item.author ?? '', item.description ?? ''].map(normalize),
+    text: [item.name ?? "", item.author ?? "", item.description ?? ""].map(normalize),
     tags: (item.tags ?? []).map((tag) => tag.toLowerCase()),
     subId: item.sub_id?.toLowerCase(),
   };
@@ -40,8 +40,11 @@ export function createSearchIndex(items: FilterableItem[], dict: ArchiveDict): S
   }
 
   const normalize = (value: string) =>
-    Array.from(value.toLowerCase().trim(), (char) => variants.get(char) ?? char).join('');
-  return { normalize, fields: new Map(items.map((item) => [item, getSearchFields(item, normalize)])) };
+    Array.from(value.toLowerCase().trim(), (char) => variants.get(char) ?? char).join("");
+  return {
+    normalize,
+    fields: new Map(items.map((item) => [item, getSearchFields(item, normalize)])),
+  };
 }
 
 // 处理标签展开
@@ -90,7 +93,7 @@ export function getFilteredList<T extends FilterableItem>(
 ): T[] {
   if (!data) return [];
 
-  const query = search ? search.toLowerCase().trim() : '';
+  const query = search ? search.toLowerCase().trim() : "";
 
   // 检查是否有任何标签被选中
   const activeTags = Object.entries(selected).filter(([, tags]) => tags?.length);
@@ -102,12 +105,14 @@ export function getFilteredList<T extends FilterableItem>(
   }
 
   // 1. Staff 强定位模式
-  if (query.includes('sub-')) {
-    return data.filter((item) => (index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase())?.includes(query));
+  if (query.includes("sub-")) {
+    return data.filter((item) =>
+      (index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase())?.includes(query),
+    );
   }
 
-  const tagQuery = query.startsWith('#') ? query.slice(1) : null;
-  const normQuery = tagQuery === null ? (index?.normalize(query) ?? query) : '';
+  const tagQuery = query.startsWith("#") ? query.slice(1) : null;
+  const normQuery = tagQuery === null ? (index?.normalize(query) ?? query) : "";
 
   // 2. 普通过滤模式
   return data.filter((item) => {
@@ -154,7 +159,10 @@ export function getFilteredList<T extends FilterableItem>(
 
     // 常规模糊匹配
     const fields = index?.fields.get(item) ?? getSearchFields(item, (value) => value.toLowerCase());
-    return fields.text.some((field) => field.includes(normQuery)) || fields.tags.some((tag) => tag.includes(query));
+    return (
+      fields.text.some((field) => field.includes(normQuery)) ||
+      fields.tags.some((tag) => tag.includes(query))
+    );
   });
 }
 
@@ -220,21 +228,24 @@ export function calculateDynamicTags<T extends FilterableItem>(
 
 // 路径转义
 export function getSafePath(path: string | null | undefined): string {
-  if (!path) return '';
+  if (!path) return "";
   return (
     path
-      .split('/')
+      .split("/")
       // The preview server matches '+' only in its literal spelling.
-      .map((segment) => encodeURIComponent(segment).replaceAll('%2B', '+'))
-      .join('/')
+      .map((segment) => encodeURIComponent(segment).replaceAll("%2B", "+"))
+      .join("/")
   );
 }
 
 // 预览页直链：与 preview 同目录的存档文件（站点静态服务 /content/**，同源、无跳转依赖）。
-export function getArchiveFileUrl(preview: string | null | undefined, filename: string | null | undefined): string {
-  if (!preview || !filename) return '';
-  const slash = preview.lastIndexOf('/');
-  const dir = slash > 0 ? preview.slice(0, slash) : '';
-  if (!dir.startsWith('/content/')) return '';
+export function getArchiveFileUrl(
+  preview: string | null | undefined,
+  filename: string | null | undefined,
+): string {
+  if (!preview || !filename) return "";
+  const slash = preview.lastIndexOf("/");
+  const dir = slash > 0 ? preview.slice(0, slash) : "";
+  if (!dir.startsWith("/content/")) return "";
   return getSafePath(`${dir}/${filename}`);
 }

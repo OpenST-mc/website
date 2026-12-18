@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -20,12 +20,13 @@ export function useDialog<T extends HTMLElement>(
   useLayoutEffect(() => {
     if (!active) return;
     const container = ref.current;
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const focusables = (): HTMLElement[] => {
       if (!container) return [];
       return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => el.getAttribute('aria-hidden') !== 'true',
+        (el) => el.getAttribute("aria-hidden") !== "true",
       );
     };
 
@@ -34,12 +35,12 @@ export function useDialog<T extends HTMLElement>(
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (dialogState.current.covered) return;
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.stopPropagation();
         dialogState.current.onClose();
         return;
       }
-      if (event.key !== 'Tab' || !container) return;
+      if (event.key !== "Tab" || !container) return;
       const list = focusables();
       if (list.length === 0) {
         event.preventDefault();
@@ -61,9 +62,9 @@ export function useDialog<T extends HTMLElement>(
       }
     };
 
-    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
       previouslyFocused?.focus();
     };
   }, [active]);

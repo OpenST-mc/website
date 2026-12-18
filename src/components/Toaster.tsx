@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react';
-import { dismissNotice, getNotices, subscribeNotices, EMPTY_NOTICES } from '../lib/notify';
-import { noticeClasses, noticeKindStyles } from '../lib/notice-styles';
+import { useSyncExternalStore } from "react";
+
+import { noticeClasses, noticeKindStyles } from "../lib/notice-styles";
+import { dismissNotice, getNotices, subscribeNotices, EMPTY_NOTICES } from "../lib/notify";
 
 // 全局通知容器：挂在页面级 Wrapper 内，SSG 首屏为空（无水合差异）。
 export function Toaster() {
@@ -12,7 +13,7 @@ export function Toaster() {
       {notices.map((notice) => (
         <div
           key={notice.id}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
+          role={notice.kind === "error" ? "alert" : "status"}
           className={`${noticeClasses.notice} ${noticeKindStyles[notice.kind]}`}
         >
           <span className={noticeClasses.message}>{notice.message}</span>
