@@ -8,7 +8,7 @@
 
 ```bash
 pnpm run dev              # Vite dev server → localhost:4000（0.0.0.0，CORS 开启）
-pnpm run build            # data/build.ts → sitemap → vendor → vp build（Vike SSG）→ build:static → check:build
+pnpm run build            # data/build.ts → sitemap → vendor → vp build → prerender → build:static → check:build
 pnpm run preview          # 预览 SSG 生产产物 dist/client（与 Vercel 服务同一产物；E2E 基座）
 pnpm run worker:dev       # Wrangler 本地运行 workers/src
 pnpm run worker:check     # Wrangler dry-run 打包校验
@@ -16,7 +16,7 @@ pnpm run worker:deploy    # 部署 Worker（先确认 wrangler.jsonc 的 name/co
 pnpm run doctor           # React Doctor 扫描（advisory）
 ```
 
-- `pnpm run build` 顺序固定，不得调换或跳段：`data/build.ts` 导入 `content/` 子模块的 `data/index.json` 与 `_meta/index-by-id.json`，生成 `archive/data/database.json`；随后执行 `build:sitemap`、`build:vendor`、`vp build`（Vike `prerender: true` 产出 `dist/client`）、`build:static`、`check:build`（路由/SEO/资产/CSP 断言）。`content/` 子模块缺失会导致构建、E2E 与断言失败（CI 使用 recursive checkout）。
+- `pnpm run build` 顺序固定，不得调换或跳段：`data/build.ts` 导入 `content/` 子模块的 `data/index.json` 与 `_meta/index-by-id.json`，生成 `archive/data/database.json`；随后执行 `build:sitemap`、`build:vendor`、`vp build`、`node scripts/prerender.ts`（Vike API 生成 SSG HTML；`vp build` 走 Vite JS API，不会触发 Vike CLI 的自动预渲染）、`build:static`、`check:build`（路由/SEO/资产/CSP 断言）。`content/` 子模块缺失会导致构建、E2E 与断言失败（CI 使用 recursive checkout）。
 - `pnpm run build:vendor` 从 node_modules 复制第三方 dist 到 `vendor/` 并以 esbuild 打包 `packages/js/insights-src.js` → `insights.bundle.js`。产物不入库；`pnpm run dev` 的 `predev` 会先执行 `data/build.ts` 与 `build:vendor`。
 - Worker 部署也可手动触发 `.github/workflows/deploy-worker.yml`（需仓库 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）。
 - 依赖安装：`pnpm install`（CI 用 `--frozen-lockfile`）。Vercel 不覆盖 `installCommand`，按 `pnpm-lock.yaml`（lockfileVersion 9.0）自动选择受支持的 pnpm；子模块更新在 `vercel.json` `buildCommand` 内执行。
