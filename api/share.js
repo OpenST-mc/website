@@ -1,3 +1,4 @@
+import { lookupItem } from '../data/function-index.js';
 // 全局 CSP 禁止内联脚本，跳转一律使用 meta refresh（CSP 不管辖）
 function redirectTo(res, url) {
   const safeUrl = String(url)
@@ -27,9 +28,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const data = await fetch('https://openstmc.com/archive/data/database.json').then((r) => r.json());
-
-    const item = data.find((i) => i.sub_id === safeSubId);
+    const item = lookupItem(safeSubId);
 
     if (!item) {
       return redirectTo(res, 'https://openstmc.com/archive');
@@ -45,13 +44,7 @@ export default async function handler(req, res) {
         .replace(/'/g, '&#39;');
 
     const title = `${escapeHtml(item.name)} - OpenST Archive`;
-    const desc = escapeHtml(
-      item.description
-        .replace(/[#*`>!-]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 150),
-    );
+    const desc = escapeHtml(item.description);
     const image = escapeHtml(`https://openstmc.com/${String(item.preview || '').replace(/^\//, '')}`);
     const finalUrl = escapeHtml(`https://openstmc.com/archive?${safeSubId}`);
 
@@ -92,7 +85,7 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'text/html');
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
     res.send(html);
-  } catch (e) {
+  } catch {
     return redirectTo(res, 'https://openstmc.com/archive');
   }
 }

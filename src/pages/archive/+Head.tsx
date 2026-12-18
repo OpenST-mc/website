@@ -1,7 +1,10 @@
+import catalogUrl from '../../../archive/data/database.json?url&no-inline';
+
 // 档案馆页面级 SEO / 样式 / 脚本（对齐旧 apps/portal/index.html <head>）。
 export default function ArchiveHead() {
   return (
     <>
+      <link rel="preload" as="fetch" href={catalogUrl} crossOrigin="anonymous" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
       <meta
         name="description"
@@ -18,7 +21,6 @@ export default function ArchiveHead() {
       <meta itemProp="image" content="https://openstmc.com/images/favicon-1.png" />
       <meta name="twitter:image" content="https://openstmc.com/images/favicon-1.png" />
       <meta property="twitter:card" content="summary_large_image" />
-      <link rel="stylesheet" href="/vendor/material-icons.css" />
       <script src="/vendor/insights.bundle.js" defer></script>
     </>
   );
