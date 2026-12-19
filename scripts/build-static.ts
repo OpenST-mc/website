@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
+import { isPublicStaticPath } from './static-files.ts';
+import type { DownloadManifest } from '../data/download-contract.ts';
 
 // SSG emits HTML and hashed assets into dist/client.
 // Copy public directories there to preserve their published URLs.
@@ -19,7 +21,7 @@ const compatFonts = [
 // Vike generates index.html and 404.html; never overwrite them.
 const files = ['robots.txt', 'sitemap.xml'];
 
-const skipDotGit = (src: string) => !path.basename(src).startsWith('.git');
+const publicFile = (src: string) => isPublicStaticPath(root, src);
 
 let dirCount = 0;
 for (const rel of dirs) {
@@ -28,8 +30,18 @@ for (const rel of dirs) {
     console.warn(`[build-static] 跳过缺失目录: ${rel}`);
     continue;
   }
-  fs.cpSync(src, path.join(out, rel), { recursive: true, filter: skipDotGit });
+  fs.cpSync(src, path.join(out, rel), { recursive: true, filter: publicFile });
   dirCount++;
+}
+
+const downloads = path.join(root, 'content/.cache/litematic/downloads/assets');
+const downloadManifest: DownloadManifest = JSON.parse(
+  fs.readFileSync(path.join(root, 'data/litematic-downloads.json'), 'utf8'),
+);
+const downloadOutput = path.join(out, 'archive-downloads');
+fs.mkdirSync(downloadOutput, { recursive: true });
+for (const hash of new Set(Object.values(downloadManifest.files).map((file) => file.sha256))) {
+  fs.copyFileSync(path.join(downloads, hash), path.join(downloadOutput, hash));
 }
 
 const version = viewerEngineVersion(root);
