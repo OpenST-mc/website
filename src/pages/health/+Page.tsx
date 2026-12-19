@@ -16,15 +16,23 @@ const OVERALL: Record<OverallStatus, OverallConfig> = {
     dot: 'bg-gray-600',
     badge: 'bg-gray-800 text-gray-400',
     badgeText: '正在初始化...',
-    desc: '正在通过独立节点拨测全球服务可用性',
+    desc: '正在从当前浏览器检查服务可用性',
     textColor: 'text-white',
+  },
+  unverified: {
+    text: '部分服务状态无法验证',
+    dot: 'bg-gray-600',
+    badge: 'bg-gray-800 text-gray-400',
+    badgeText: 'STATUS UNVERIFIED',
+    desc: '浏览器收到了响应，但无法读取下载服务的 HTTP 状态',
+    textColor: 'text-gray-400',
   },
   operational: {
     text: '所有系统运行正常',
     dot: 'bg-green-500 shadow-[0_0_15px_rgba(34,197,94,0.5)]',
     badge: 'bg-green-900/30 text-green-400',
     badgeText: 'SYSTEM OPERATIONAL',
-    desc: '当前所有服务均处于最佳运行状态',
+    desc: '当前浏览器的所有拨测均收到成功的 HTTP 响应',
     textColor: 'text-green-500',
   },
   partial_outage: {
@@ -32,7 +40,7 @@ const OVERALL: Record<OverallStatus, OverallConfig> = {
     dot: 'bg-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.4)]',
     badge: 'bg-yellow-900/30 text-yellow-400',
     badgeText: 'PARTIAL OUTAGE',
-    desc: '核心功能可用，但部分链路存在延迟或抖动',
+    desc: '当前浏览器未能从部分服务获得成功响应',
     textColor: 'text-yellow-500',
   },
   major_outage: {
@@ -40,7 +48,7 @@ const OVERALL: Record<OverallStatus, OverallConfig> = {
     dot: 'bg-red-600 shadow-[0_0_20px_rgba(220,38,38,0.6)] dot-pulse',
     badge: 'bg-red-900/40 font-bold text-red-500',
     badgeText: 'MAJOR OUTAGE',
-    desc: '检测到大面积服务中断，技术团队可能正在处理',
+    desc: '当前浏览器未能从任何服务获得成功响应',
     textColor: 'text-red-500',
   },
   offline: {
@@ -62,7 +70,8 @@ function dotClass(status: EndpointStatus): string {
 
 function pingText(status: EndpointStatus, ping: number | null): string {
   if (status === 'online') return `${ping} ms`;
-  if (status === 'offline') return 'TIMEOUT';
+  if (status === 'offline') return 'UNAVAILABLE';
+  if (status === 'unverified') return 'UNVERIFIED';
   return '-- ms';
 }
 
@@ -131,17 +140,17 @@ export default function Page() {
               <div className={dotClass(data.cdn.status)} />
               <div>
                 <div className="text-white font-medium text-sm">下载服务（CDN）</div>
-                <div className="text-[10px] text-gray-500 uppercase tracking-widest">cdn.linvin.net (EdgeOne)</div>
+                <div className="text-[10px] text-gray-500 uppercase tracking-widest">cdn.openstmc.com (EdgeOne)</div>
               </div>
             </div>
             <div className="text-sm font-mono text-gray-400">{pingText(data.cdn.status, data.cdn.ping)}</div>
           </div>
           <div className="flex gap-2">
             <span className="text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 text-gray-500 tracking-tighter">
-              {data.cdn.status === 'online' ? 'NODE: EO_ANYCAST' : 'NODE: ANYCAST'}
+              PROBE: HEAD
             </span>
             <span className="text-[10px] font-mono bg-black/40 px-2 py-1 rounded border border-white/5 text-gray-500 tracking-tighter">
-              {data.cdn.status === 'online' ? 'STATUS: OPERATIONAL' : 'CACHE: FETCHING'}
+              {data.cdn.status === 'unverified' ? 'HTTP 状态不可见' : 'TARGET: ARCHIVE README'}
             </span>
           </div>
         </div>
