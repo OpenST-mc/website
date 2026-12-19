@@ -15,6 +15,7 @@ Image processing is unchanged.
 - Static publication copies only referenced assets to dist/client/archive-downloads and excludes cache directories, Git internals and native tools from content.
 - check:build verifies original hashes and sizes after publication copying, including legacy content preview paths.
 - No build command configures the submodule's Git filters. A materialized submodule may appear dirty because its working files are restored originals; never commit them without the archive's required filter.
+- For local submodule editing, run go run ./cmd/litematic setup from content after materialization. This is separate from build preparation.
 
 ## Downloads
 
