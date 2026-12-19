@@ -131,7 +131,7 @@ describe('persistent form labels', () => {
     expect(button).toBeInstanceOf(HTMLButtonElement);
     button.focus();
     expect(document.activeElement).toBe(button);
-    const input = container.querySelector<HTMLInputElement>('input[accept="image/*"]');
+    const input = container.querySelector<HTMLInputElement>('input[accept=".png,.jpg,.jpeg,.webp"]');
     expect(input).not.toBeNull();
     const selectFile = vi.spyOn(input!, 'click');
     fireEvent.click(button);
