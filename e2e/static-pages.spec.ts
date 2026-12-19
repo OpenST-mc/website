@@ -8,6 +8,18 @@ test('health page renders with its SEO title', async ({ page }) => {
   await expect(page.getByText('OpenST System Status')).toBeVisible();
 });
 
+test('health page reports an outage when the service probes return HTTP 503', async ({ page }) => {
+  const unavailable = { status: 503, headers: { 'access-control-allow-origin': '*' }, json: { error: 'Unavailable' } };
+  await page.route('http://localhost:3000/', (route) => route.fulfill(unavailable));
+  await page.route(
+    /^https:\/\/(openst\.qzz\.io|openstsubmission\.linvin\.net|cdn\.linvin\.net|api\.openstmc\.com|cdn\.openstmc\.com)\//,
+    (route) => route.fulfill(unavailable),
+  );
+  await page.goto('/health');
+  await expect(page.getByText('MAJOR OUTAGE', { exact: true })).toBeVisible();
+  await expect(page.getByText('UNAVAILABLE', { exact: true })).toHaveCount(3);
+});
+
 test('credits page renders the entry portal', async ({ page }) => {
   await page.goto('/profile/april/december');
   await expect(page).toHaveTitle('OpenST Credits');
