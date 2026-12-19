@@ -1,5 +1,4 @@
 import { ARCHIVE_UPLOAD_KEY, deriveWorkerKey } from '../../../src/lib/worker-keys.ts';
-import { verifyLegacySignature } from './legacy.js';
 
 // 哈希、HMAC 与服务间签名校验（与 src/lib/proxy-sign.ts 对称）。
 export async function sha256Hex(text) {
@@ -45,15 +44,14 @@ async function verifyHmac(secret, payload, signature) {
   return timingSafeEqualHex(await hmacHex(secret, payload), signature);
 }
 
-// 校验 Vercel 代理签名；有效返回 { token, legacy }。
+// 校验 Vercel 代理签名；有效返回 { token }。
 export async function verifyWorkerProxy(request, env) {
   const secret = env.WORKER_PROXY_SECRET;
   if (!secret) return null;
-  const sig = request.headers.get('x-openst-proxy-sig');
-  const v2 = request.headers.get('x-openst-proxy-v2');
+  const sig = request.headers.get('x-openst-proxy-v2');
   const ts = request.headers.get('x-openst-proxy-ts');
   const ghToken = request.headers.get('x-openst-proxy-gh-token');
-  if ((!sig && !v2) || !ts || !ghToken) return null;
+  if (!sig || !ts || !ghToken) return null;
 
   const tsNum = Number(ts);
   if (!Number.isFinite(tsNum)) return null;
@@ -62,12 +60,8 @@ export async function verifyWorkerProxy(request, env) {
   const bodyHash = await sha256HexBytes(await request.clone().arrayBuffer());
   const path = new URL(request.url).pathname;
   const purpose = path.startsWith('/api/admin/') ? 'admin' : 'submit';
-  const payload = `${ts}\n${bodyHash}\n${ghToken}`;
-  const legacy = v2 === null;
-  const valid = legacy
-    ? await verifyLegacySignature(verifyHmac, secret, payload, sig)
-    : await verifyHmac(secret, `v2\n${purpose}\n${request.method}\n${path}\n${payload}`, v2);
-  return valid ? { token: ghToken, legacy } : null;
+  const payload = `v2\n${purpose}\n${request.method}\n${path}\n${ts}\n${bodyHash}\n${ghToken}`;
+  return (await verifyHmac(secret, payload, sig)) ? { token: ghToken } : null;
 }
 
 // 校验 x-openst-upload-token（`<exp>.<hmac>`）。
@@ -90,6 +84,5 @@ export async function verifyUploadToken(request, env) {
 
   const payload = `upload\n${expStr}\n${login}`;
   const key = await deriveWorkerKey(secret, ARCHIVE_UPLOAD_KEY);
-  if (await verifyHmac(key, payload, sig)) return { login };
-  return (await verifyLegacySignature(verifyHmac, secret, payload, sig)) ? { login, legacy: true } : null;
+  return (await verifyHmac(key, payload, sig)) ? { login } : null;
 }
