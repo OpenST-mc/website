@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { PREVIEW_EXTENSIONS, archivePreviewUrl, toInfoPatch } from '../src/lib/archive-info.ts';
+import { archivePreviewUrl, toInfoPatch } from '../src/lib/archive-info.ts';
+import { PREVIEW_EXTENSIONS } from '../src/lib/upload.ts';
 
 describe('toInfoPatch', () => {
   it('emits only the fields maintained by editors', () => {
