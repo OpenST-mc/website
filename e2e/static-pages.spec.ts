@@ -10,14 +10,26 @@ test('health page renders with its SEO title', async ({ page }) => {
 
 test('health page reports an outage when the service probes return HTTP 503', async ({ page }) => {
   const unavailable = { status: 503, headers: { 'access-control-allow-origin': '*' }, json: { error: 'Unavailable' } };
-  await page.route('http://localhost:3000/', (route) => route.fulfill(unavailable));
-  await page.route(
-    /^https:\/\/(openst\.qzz\.io|openstsubmission\.linvin\.net|cdn\.linvin\.net|api\.openstmc\.com|cdn\.openstmc\.com)\//,
-    (route) => route.fulfill(unavailable),
-  );
+  await page.route('/', (route) => route.fulfill(unavailable));
+  await page.route('https://api.openstmc.com/health', (route) => route.fulfill(unavailable));
+  await page.route('https://cdn.openstmc.com/**/README.md', (route) => route.fulfill(unavailable));
   await page.goto('/health');
   await expect(page.getByText('MAJOR OUTAGE', { exact: true })).toBeVisible();
   await expect(page.getByText('UNAVAILABLE', { exact: true })).toHaveCount(3);
+});
+
+test('health page keeps a CDN response without readable HTTP status unverified', async ({ page }) => {
+  await page.route('https://api.openstmc.com/health', (route) =>
+    route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { region: 'TEST' } }),
+  );
+  await page.route('https://cdn.openstmc.com/**/README.md', (route) =>
+    // Playwright supplies a permissive CORS header if the mock omits it.
+    route.fulfill({ status: 503, headers: { 'access-control-allow-origin': 'https://openstmc.com' } }),
+  );
+  await page.goto('/health');
+  await expect(page.getByText('STATUS UNVERIFIED', { exact: true })).toBeVisible();
+  await expect(page.getByText('UNVERIFIED', { exact: true })).toBeVisible();
+  await expect(page.getByText('NODE: TEST', { exact: true })).toBeVisible();
 });
 
 test('credits page renders the entry portal', async ({ page }) => {
