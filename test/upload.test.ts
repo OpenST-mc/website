@@ -26,6 +26,17 @@ describe('validateUploadFile', () => {
     expect(msg).toContain('.litematic');
   });
 
+  it('rejects previews the archive build cannot publish', () => {
+    for (const extension of ['gif', 'bmp', 'avif']) {
+      expect(
+        validateUploadFile(new File(['image'], `preview.${extension}`), {
+          extensions: IMAGE_EXTENSIONS,
+          label: '预览图',
+        }),
+      ).toBe('预览图格式不支持，仅接受 .png / .jpg / .jpeg / .webp');
+    }
+  });
+
   it('rejects files above the 50MB limit', () => {
     const msg = validateUploadFile(fakeFile('big.litematic', MAX_UPLOAD_BYTES + 1), {
       extensions: ARCHIVE_EXTENSIONS,
