@@ -1,9 +1,10 @@
-// Auth.js 前端薄客户端。会话 Cookie 为 HttpOnly，此处只读非敏感资料。
+// Read non-sensitive Auth.js data; session cookies remain HttpOnly.
 import { fetchJson, HttpError } from './http.ts';
 import { parseSession } from './schema.ts';
 import type { Session } from './types.ts';
 import { notify } from './notify.ts';
 
+/** Read and validate the current non-sensitive session data. */
 export async function getSession(): Promise<Session | null> {
   const { data, response } = await fetchJson<unknown>('/api/auth/session', {
     credentials: 'include',
@@ -13,6 +14,7 @@ export async function getSession(): Promise<Session | null> {
   return parseSession(data);
 }
 
+/** Read the Auth.js CSRF token before session mutations. */
 export async function getCsrfToken(): Promise<string> {
   const { data } = await fetchJson<{ csrfToken?: unknown }>('/api/auth/csrf', {
     credentials: 'include',
@@ -28,9 +30,10 @@ function hasControlChars(v: string): boolean {
   return false;
 }
 
-// 开放重定向防护：callbackUrl 仅允许站内相对路径。
-// 拒绝绝对 URL（`https://evil.com`）、协议相对（`//evil.com`）、
-// 反斜杠绕过（`/\evil.com`）与控制字符。
+// Prevent open redirects by accepting only relative site paths.
+// Reject absolute URLs, protocol-relative URLs,
+// backslash variants and control characters.
+/** Allow only relative site paths as authentication callbacks. */
 export function sanitizeCallbackUrl(url: unknown): string {
   if (typeof url !== 'string' || url.length === 0) return '/';
   if (!url.startsWith('/')) return '/';
@@ -39,8 +42,9 @@ export function sanitizeCallbackUrl(url: unknown): string {
   return url;
 }
 
-// Auth.js `X-Auth-Return-Redirect` 响应校验：仅接受 http(s) 跳转，
-// 防止 javascript:/data: 注入。
+// Accept only HTTP(S) Auth.js JSON redirects
+// to prevent javascript: or data: injection.
+/** Validate HTTP(S) authentication redirects against a base URL. */
 export function parseAuthRedirect(raw: unknown, base: string): string | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const url = (raw as { url?: unknown }).url;
@@ -54,8 +58,8 @@ export function parseAuthRedirect(raw: unknown, base: string): string | null {
   }
 }
 
-// 不用表单 POST：OAuth 302 到 github.com 会被 CSP `form-action 'self'` 拦截；
-// 改走 Auth.js JSON 模式（X-Auth-Return-Redirect）后由 JS 导航。
+// Use Auth.js JSON mode: form-action 'self' blocks OAuth form POST
+// redirects to GitHub, so navigate with JavaScript after validation.
 async function postAuthAction(action: string, fields: Record<string, string>): Promise<void> {
   const { data } = await fetchJson(action, {
     method: 'POST',
@@ -69,6 +73,7 @@ async function postAuthAction(action: string, fields: Record<string, string>): P
   window.location.assign(target);
 }
 
+/** Start OAuth through Auth.js JSON mode and a validated redirect. */
 export async function signIn(provider = 'github', callbackUrl = '/'): Promise<void> {
   try {
     const csrfToken = await getCsrfToken();
@@ -79,6 +84,7 @@ export async function signIn(provider = 'github', callbackUrl = '/'): Promise<vo
   }
 }
 
+/** End the session through Auth.js JSON mode and a safe callback. */
 export async function signOut(callbackUrl = '/'): Promise<void> {
   try {
     const csrfToken = await getCsrfToken();

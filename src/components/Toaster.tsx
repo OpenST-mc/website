@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import { dismissNotice, getNotices, subscribeNotices, EMPTY_NOTICES } from '../lib/notify';
+import { dismissNotice, getNotices, subscribeNotices, emptyNotices } from '../lib/notify';
 import { noticeClasses, noticeKindStyles } from '../lib/notice-styles';
 
-// 全局通知容器：挂在页面级 Wrapper 内，SSG 首屏为空（无水合差异）。
+// Mount notices in the wrapper; keep the SSG snapshot empty.
+/**
+ * Subscribe to shared notices while preserving an empty SSG snapshot.
+ */
 export function Toaster() {
-  const notices = useSyncExternalStore(subscribeNotices, getNotices, () => EMPTY_NOTICES);
+  const notices = useSyncExternalStore(subscribeNotices, getNotices, () => emptyNotices);
   if (notices.length === 0) return null;
 
   return (

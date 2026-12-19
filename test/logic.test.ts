@@ -8,14 +8,14 @@ import {
   type FilterableItem,
   type SelectedTags,
 } from '../src/lib/logic.ts';
-import { TAG_CONFIG, CATEGORIES } from '../src/lib/config.ts';
+import { tagConfig, categories } from '../src/lib/config.ts';
 
 const emptySelected = (): SelectedTags => ({});
 
-// Real hierarchy from TAG_CONFIG:
-//   "编码存储科技" (object): { "编码全物品单片": ["常规编码单片", ...], ... }
-//   "生产/合成" (flat array): ["合成站", "合成器相关"]
-//   "版本" (flat array): ["1.21.x", ...]
+// Real hierarchy from tagConfig:
+// Nested storage categories contain groups of leaf tags.
+// Flat production categories contain their leaf tags directly.
+// Version tags also use flat arrays.
 const itemA: FilterableItem = {
   sub_id: 'sub-12',
   id: 'aaa',
@@ -48,7 +48,7 @@ const itemC: FilterableItem = {
   description: 'Crafting station build',
   tags: ['合成站', '1.21.x'],
 };
-const DATA: FilterableItem[] = [itemA, itemB, itemLeafOnly, itemC];
+const data: FilterableItem[] = [itemA, itemB, itemLeafOnly, itemC];
 
 describe('getSafePath', () => {
   it('leaves plain segments untouched and preserves slashes', () => {
@@ -75,8 +75,8 @@ describe('getSafePath', () => {
 
 describe('getFilteredList', () => {
   it('returns original data when search is empty and nothing selected', () => {
-    expect(getFilteredList(DATA, '', emptySelected())).toBe(DATA);
-    expect(getFilteredList(DATA, '   ', {})).toBe(DATA);
+    expect(getFilteredList(data, '', emptySelected())).toBe(data);
+    expect(getFilteredList(data, '   ', {})).toBe(data);
   });
 
   it('returns [] for falsy data', () => {
@@ -85,52 +85,52 @@ describe('getFilteredList', () => {
   });
 
   it('ANDs across categories (must match every selected category)', () => {
-    const out = getFilteredList(DATA, '', { '生产/合成': ['合成站'], 版本: ['1.21.x'] });
+    const out = getFilteredList(data, '', { '生产/合成': ['合成站'], 版本: ['1.21.x'] });
     expect(out).toEqual([itemC]);
 
-    const miss = getFilteredList(DATA, '', { '生产/合成': ['合成站'], 版本: ['1.20.x'] });
+    const miss = getFilteredList(data, '', { '生产/合成': ['合成站'], 版本: ['1.20.x'] });
     expect(miss).toEqual([]);
   });
 
   it('enforces parent+child for sub-category leaves (parent expansion)', () => {
-    // Selecting leaf "常规编码单片" requires the item to carry BOTH
-    // the leaf and its parent "编码全物品单片".
-    const out = getFilteredList(DATA, '', { 编码存储科技: ['常规编码单片'] });
+    // Selecting an encoding leaf requires the item to carry both
+    // the leaf and its corresponding parent tag.
+    const out = getFilteredList(data, '', { 编码存储科技: ['常规编码单片'] });
     expect(out).toEqual([itemA]); // itemLeafOnly (leaf without parent) excluded
   });
 
   it('matches parent-category keys directly', () => {
-    const out = getFilteredList(DATA, '', { 编码存储科技: ['编码全物品单片'] });
+    const out = getFilteredList(data, '', { 编码存储科技: ['编码全物品单片'] });
     expect(out).toEqual([itemA, itemB]);
   });
 
   it('matches flat-array categories', () => {
-    const out = getFilteredList(DATA, '', { '生产/合成': ['合成站'] });
+    const out = getFilteredList(data, '', { '生产/合成': ['合成站'] });
     expect(out).toEqual([itemC]);
   });
 
   it('supports #tag prefix search (case-insensitive)', () => {
-    const out = getFilteredList(DATA, '#合成', emptySelected());
+    const out = getFilteredList(data, '#合成', emptySelected());
     expect(out).toEqual([itemC]);
 
-    const out2 = getFilteredList(DATA, '#常规编码', emptySelected());
+    const out2 = getFilteredList(data, '#常规编码', emptySelected());
     expect(out2).toEqual([itemA, itemLeafOnly]);
 
     // bare "#" matches everything that passed sidebar filters
-    expect(getFilteredList(DATA, '#', emptySelected())).toEqual(DATA);
+    expect(getFilteredList(data, '#', emptySelected())).toEqual(data);
   });
 
   it('uses sub- staff query against sub_id (case-insensitive)', () => {
-    expect(getFilteredList(DATA, 'sub-12', emptySelected())).toEqual([itemA]);
-    expect(getFilteredList(DATA, 'SUB-34', emptySelected())).toEqual([itemB]);
+    expect(getFilteredList(data, 'sub-12', emptySelected())).toEqual([itemA]);
+    expect(getFilteredList(data, 'SUB-34', emptySelected())).toEqual([itemB]);
     // substring: "sub-" alone matches every item that has a sub_id
-    expect(getFilteredList(DATA, 'sub-', emptySelected())).toEqual(DATA);
+    expect(getFilteredList(data, 'sub-', emptySelected())).toEqual(data);
   });
 
   it('fuzzy-matches name / author / description', () => {
-    expect(getFilteredList(DATA, 'alice', emptySelected())).toEqual([itemA]);
-    expect(getFilteredList(DATA, 'matrix', emptySelected())).toEqual([itemB]);
-    expect(getFilteredList(DATA, 'crafting station', emptySelected())).toEqual([itemC]);
+    expect(getFilteredList(data, 'alice', emptySelected())).toEqual([itemA]);
+    expect(getFilteredList(data, 'matrix', emptySelected())).toEqual([itemB]);
+    expect(getFilteredList(data, 'crafting station', emptySelected())).toEqual([itemC]);
   });
 });
 
@@ -138,7 +138,7 @@ describe('calculateDynamicTags', () => {
   const cats = ['编码存储科技', '生产/合成', '版本'];
 
   it('returns per-category Sets', () => {
-    const groups = calculateDynamicTags(DATA, cats, emptySelected());
+    const groups = calculateDynamicTags(data, cats, emptySelected());
     expect(Object.keys(groups).sort()).toEqual([...cats].sort());
     for (const cat of cats) expect(groups[cat]).toBeInstanceOf(Set);
   });
@@ -189,13 +189,13 @@ describe('getArchiveFileUrl', () => {
   });
 });
 
-describe('TAG_CONFIG shape', () => {
+describe('tagConfig shape', () => {
   it('exposes CATEGORIES as its own keys', () => {
-    expect([...CATEGORIES].sort()).toEqual(Object.keys(TAG_CONFIG).sort());
+    expect([...categories].sort()).toEqual(Object.keys(tagConfig).sort());
   });
 
   it('values are either string arrays or { parent: string[] } objects', () => {
-    for (const config of Object.values(TAG_CONFIG)) {
+    for (const config of Object.values(tagConfig)) {
       if (Array.isArray(config)) {
         for (const t of config) expect(typeof t).toBe('string');
       } else {

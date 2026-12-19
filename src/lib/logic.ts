@@ -1,10 +1,12 @@
 // Pure archive filtering/narrowing logic, framework-agnostic.
 // 1:1 port of apps/portal/scripts/logic.js (behaviour preserved).
 
-import { TAG_CONFIG, type TagCategoryConfig } from './config.ts';
+import { tagConfig } from './config.ts';
 import type { ArchiveDict } from './types.ts';
 
-/** 过滤逻辑所需的最小字段；完整领域类型见 types.ts 的 ArchiveItem。 */
+/**
+ * Minimum fields for filtering; see ArchiveItem for the full model.
+ */
 export interface FilterableItem {
   sub_id?: string | null;
   id?: string;
@@ -32,6 +34,7 @@ interface SearchIndex {
   fields: ReadonlyMap<FilterableItem, ReturnType<typeof getSearchFields>>;
 }
 
+/** Precompute normalized text and expanded hierarchical tags. */
 export function createSearchIndex(items: FilterableItem[], dict: ArchiveDict): SearchIndex {
   const variants = new Map<string, string>();
   for (const [i, char] of dict.t.entries()) {
@@ -44,44 +47,27 @@ export function createSearchIndex(items: FilterableItem[], dict: ArchiveDict): S
   return { normalize, fields: new Map(items.map((item) => [item, getSearchFields(item, normalize)])) };
 }
 
-// 处理标签展开
-function getExpandedTags(config: TagCategoryConfig | undefined, val: string): string[] {
-  if (!val) return [];
-  if (!config) return [val];
-  if (Array.isArray(config)) return [val];
-
-  const subContent = config[val];
-  if (!Array.isArray(subContent) || subContent.length === 0) {
-    return [val];
-  }
-  return subContent.flat(Infinity);
-}
-
-function findContextParent(
-  config: TagCategoryConfig | undefined,
-  tagName: string,
-  activeVals: string[],
-): string | null {
-  if (!config || Array.isArray(config)) return null;
-
-  // 优先寻找用户同时选中的那个父分类
-  for (const subCat of Object.keys(config)) {
-    const leaves = config[subCat];
-    if (Array.isArray(leaves) && leaves.includes(tagName)) {
-      // 如果用户选中的列表中包含这个父分类名，直接锁定
-      if (activeVals.includes(subCat)) return subCat;
+function requiredTagGroups(selected: SelectedTags): string[][] {
+  return Object.entries(selected).flatMap(([category, values]) => {
+    if (!values?.length) return [];
+    const config = tagConfig[category];
+    if (!config || Array.isArray(config)) return values.map((value) => [value]);
+    const selectedValues = new Set(values);
+    const parents = new Map<string, string[]>();
+    for (const [parent, leaves] of Object.entries(config)) {
+      for (const leaf of leaves) parents.set(leaf, [...(parents.get(leaf) ?? []), parent]);
     }
-  }
-
-  // 如果没有同时选中，则按原样寻找第一个匹配项
-  const fallback = Object.keys(config).find((subCat) => {
-    const leaves = config[subCat];
-    return Array.isArray(leaves) && leaves.includes(tagName);
+    return values.map((value) => {
+      if (config[value]) return [value];
+      const candidates = parents.get(value) ?? [];
+      const parent = candidates.find((candidate) => selectedValues.has(candidate)) ?? candidates[0];
+      return parent ? [value, parent] : [value];
+    });
   });
-  return fallback ?? null;
 }
 
-// 核心过滤函数
+// Apply search and hierarchical tag filters together.
+/** Apply search and hierarchical tag constraints to archive items. */
 export function getFilteredList<T extends FilterableItem>(
   data: T[] | null | undefined,
   search: string | null | undefined,
@@ -92,73 +78,53 @@ export function getFilteredList<T extends FilterableItem>(
 
   const query = search ? search.toLowerCase().trim() : '';
 
-  // 检查是否有任何标签被选中
+  // Detect active filters before choosing the fast path.
   const activeTags = Object.entries(selected).filter(([, tags]) => tags?.length);
 
-  // 快速放行逻辑：如果搜索框为空且没有选中任何标签，直接返回原始数据
-  // 这能确保“清除所有筛选”操作在 UI 上得到最快响应
+  // Return the original list when search and tag filters are empty.
+  // This keeps clearing all filters responsive.
   if (!query && !activeTags.length) {
     return data;
   }
 
-  // 1. Staff 强定位模式
+  // Staff searches resolve an exact submission directly.
   if (query.includes('sub-')) {
-    return data.filter((item) => (index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase())?.includes(query));
+    return data.filter((item) => {
+      const subId = index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase();
+      return typeof subId === 'string' && subId.includes(query);
+    });
   }
 
   const tagQuery = query.startsWith('#') ? query.slice(1) : null;
   const normQuery = tagQuery === null ? (index?.normalize(query) ?? query) : '';
+  const required = requiredTagGroups(selected);
 
-  // 2. 普通过滤模式
+  // Apply ordinary category and search filtering otherwise.
   return data.filter((item) => {
-    // 侧边栏标签过滤
-    const matchSidebarTags = activeTags.every(([cat, valList]) => {
-      if (!valList) return true;
-      const config = TAG_CONFIG[cat];
+    if (required.length) {
+      const tags = new Set(item.tags ?? []);
+      if (!required.every((group) => group.every((tag) => tags.has(tag)))) return false;
+    }
 
-      return valList.every((val) => {
-        const itemTags = item.tags || [];
-        // 判断是否是子标签冲突区（例如：二进制）
-        const subCat = findContextParent(config, val, valList);
-
-        if (config && !Array.isArray(config)) {
-          const subContent = config[val];
-          if (subContent) {
-            return itemTags.includes(val);
-          }
-        }
-
-        // 2. 如果 val 是子类（如“二进制”）
-        if (subCat && subCat !== val) {
-          // 强制父子双重判定
-          return itemTags.includes(val) && itemTags.includes(subCat);
-        }
-
-        // 3. 兜底逻辑（针对没有层级的简单标签）
-        const allowedTags = getExpandedTags(config, val);
-        return itemTags.some((t) => allowedTags.includes(t));
-      });
-    });
-
-    if (!matchSidebarTags) return false;
-
-    // 搜索框逻辑
+    // Combine tag filters with the current search query.
     if (!query) return true;
 
-    // #前缀模式
+    // Treat a leading hash as an exact-match search.
     if (tagQuery !== null) {
       if (!tagQuery) return true;
       const tags = index?.fields.get(item)?.tags ?? item.tags?.map((tag) => tag.toLowerCase());
       return tags?.some((tag) => tag.includes(tagQuery)) ?? false;
     }
 
-    // 常规模糊匹配
+    // Use fuzzy matching for ordinary search text.
     const fields = index?.fields.get(item) ?? getSearchFields(item, (value) => value.toLowerCase());
     return fields.text.some((field) => field.includes(normQuery)) || fields.tags.some((tag) => tag.includes(query));
   });
 }
 
-// 动态标签统计计算：按当前过滤后数据收窄可见标签；数据为空时回退到全量并集
+// Narrow available tags to filtered results; use all tags for empty
+// results.
+/** Keep available and selected tags consistent with the results. */
 export function calculateDynamicTags<T extends FilterableItem>(
   data: T[] | null | undefined,
   categories: string[],
@@ -167,7 +133,7 @@ export function calculateDynamicTags<T extends FilterableItem>(
   const buildFullUnion = (): Record<string, Set<string>> => {
     const full: Record<string, Set<string>> = {};
     categories.forEach((cat) => {
-      const config = TAG_CONFIG[cat];
+      const config = tagConfig[cat];
       const tagSet = new Set<string>();
       if (!config) {
         full[cat] = tagSet;
@@ -191,12 +157,12 @@ export function calculateDynamicTags<T extends FilterableItem>(
 
   const fullGroups = buildFullUnion();
 
-  // 数据为空时回退到全量并集，保持侧边栏可用
+  // Keep the sidebar usable when filtering produces no results.
   if (!data || data.length === 0) {
     return fullGroups;
   }
 
-  // 从过滤后数据中收集实际出现的标签
+  // Collect only tags actually present in the filtered records.
   const visibleTags = new Set<string>();
   data.forEach((item) => {
     (item.tags || []).forEach((t) => visibleTags.add(t));
@@ -204,12 +170,13 @@ export function calculateDynamicTags<T extends FilterableItem>(
 
   const groups: Record<string, Set<string>> = {};
   categories.forEach((cat) => {
-    const selectedForCat = (selected && selected[cat]) || [];
+    const selectedForCat = new Set(selected[cat] ?? []);
     const narrowed = new Set<string>();
     const fullSet = fullGroups[cat] ?? new Set<string>();
     fullSet.forEach((tag) => {
-      // 保留已选标签，避免选中态在收窄后消失；其余只保留数据中实际出现的
-      if (selectedForCat.includes(tag) || visibleTags.has(tag)) {
+      // Keep selected tags visible while removing absent, unselected
+      // tags.
+      if (selectedForCat.has(tag) || visibleTags.has(tag)) {
         narrowed.add(tag);
       }
     });
@@ -218,7 +185,10 @@ export function calculateDynamicTags<T extends FilterableItem>(
   return groups;
 }
 
-// 路径转义
+// Escape path segments before constructing archive links.
+/**
+ * Encode path segments without changing their directory structure.
+ */
 export function getSafePath(path: string | null | undefined): string {
   if (!path) return '';
   return (
@@ -230,7 +200,9 @@ export function getSafePath(path: string | null | undefined): string {
   );
 }
 
-// 预览页直链：与 preview 同目录的存档文件（站点静态服务 /content/**，同源、无跳转依赖）。
+// Build same-origin archive links beside the preview image, avoiding
+// redirects and cross-origin dependencies.
+/** Resolve a same-origin download beside the submission preview. */
 export function getArchiveFileUrl(preview: string | null | undefined, filename: string | null | undefined): string {
   if (!preview || !filename) return '';
   const slash = preview.lastIndexOf('/');

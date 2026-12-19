@@ -1,5 +1,5 @@
 import { lookupItem } from '../data/function-index.js';
-// 全局 CSP 禁止内联脚本，跳转一律使用 meta refresh（CSP 不管辖）
+// Use meta refresh because the global CSP forbids inline scripts.
 function redirectTo(res, url) {
   const safeUrl = String(url)
     .replace(/&/g, '&amp;')
@@ -20,7 +20,8 @@ export default async function handler(req, res) {
   const queryKeys = Object.keys(req.query);
   const subId = req.query.id || queryKeys.find((k) => k.startsWith('sub-'));
 
-  // 校验 sub_id 格式（含历史双段 sub-xxx-yyy），拒绝注入载荷
+  // Allow stable sub-IDs and historical two-part IDs; reject
+  // injection.
   const safeSubId = typeof subId === 'string' && /^sub-\d+(-\d+)?$/.test(subId) ? subId : null;
 
   if (!safeSubId) {
@@ -34,7 +35,7 @@ export default async function handler(req, res) {
       return redirectTo(res, 'https://openstmc.com/archive');
     }
 
-    // HTML 实体转义，防止属性/脚本注入
+    // Escape HTML entities to prevent attribute and script injection.
     const escapeHtml = (s) =>
       String(s ?? '')
         .replace(/&/g, '&amp;')

@@ -3,10 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Vercel Edge 打包（api/*.ts）会把 TS 编译产物重命名 .ts → .js，但不重写 import 说明符，
-// 带 .ts/.tsx 扩展名的相对导入在部署期会被判定为 unsupported modules 并致部署失败。
+// Vercel renames compiled Edge modules to .js without rewriting
+// imports;
+// relative .ts/.tsx specifiers therefore fail deployment validation.
 const apiDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'api');
-const TS_EXT_IMPORT = /(?:from|import\s*\()\s*['"](\.[^'"]*\.tsx?)['"]/g;
+const tsExtImport = /(?:from|import\s*\()\s*['"](\.[^'"]*\.tsx?)['"]/g;
 
 function collectTsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -23,7 +24,7 @@ describe('api/** 导入约束（Vercel Edge）', () => {
     const offenders: string[] = [];
     for (const file of collectTsFiles(apiDir)) {
       const source = fs.readFileSync(file, 'utf-8');
-      for (const match of source.matchAll(TS_EXT_IMPORT)) {
+      for (const match of source.matchAll(tsExtImport)) {
         offenders.push(`${path.relative(apiDir, file)}: ${match[1]}`);
       }
     }
@@ -31,9 +32,9 @@ describe('api/** 导入约束（Vercel Edge）', () => {
   });
 });
 
-// Vercel 对裸 api/ 的 [...catchall] 只匹配单段路径（实测多段直接平台 404），
-// Auth.js 路由必须显式建文件。
-const REQUIRED_AUTH_ROUTES = [
+// Vercel's bare API catch-all matches a single path segment only.
+// Create an explicit file for each Auth.js route.
+const requiredAuthRoutes = [
   'session.ts',
   'csrf.ts',
   'providers.ts',
@@ -47,7 +48,7 @@ const REQUIRED_AUTH_ROUTES = [
 
 describe('api/auth 路由（单段 catch-all 限制）', () => {
   it('Auth.js 每条路由都有显式文件', () => {
-    for (const rel of REQUIRED_AUTH_ROUTES) {
+    for (const rel of requiredAuthRoutes) {
       const file = path.join(apiDir, 'auth', ...rel.split('/'));
       expect(fs.existsSync(file), `缺少显式路由: api/auth/${rel}`).toBe(true);
     }

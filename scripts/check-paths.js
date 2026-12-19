@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Path guard: vercel.json rewrites <-> vite PUBLIC_ALIASES;
+// Path guard: vercel.json rewrites <-> vite publicAliases;
 // no physical refs.
 // Usage: node scripts/check-paths.js (0 ok, 1 drifted).
 import fs from 'node:fs';
@@ -31,9 +31,9 @@ function loadVercel() {
 
 function loadAliases() {
   const text = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
-  const block = text.match(/PUBLIC_ALIASES(?::[^=]+)?\s*=\s*\{([\s\S]*?)\}/);
+  const block = text.match(/publicAliases(?::[^=]+)?\s*=\s*\{([\s\S]*?)\}/);
   if (!block) {
-    fails.push('FAIL vite PUBLIC_ALIASES block not found (vite.config.ts:1)');
+    fails.push('FAIL vite publicAliases block not found (vite.config.ts:1)');
     return new Map();
   }
   const map = new Map();
@@ -47,7 +47,7 @@ function checkMaps(vercel, aliases) {
   const vKeys = [...vercel.keys()].sort((a, b) => a.localeCompare(b));
   const aKeys = [...aliases.keys()].sort((a, b) => a.localeCompare(b));
   for (const k of vKeys) {
-    if (!aliases.has(k)) fails.push(`FAIL alias missing in vite PUBLIC_ALIASES: ${k} (vercel -> /${vercel.get(k)})`);
+    if (!aliases.has(k)) fails.push(`FAIL alias missing in vite publicAliases: ${k} (vercel -> /${vercel.get(k)})`);
     else if (aliases.get(k) !== vercel.get(k))
       fails.push(`FAIL alias target drift: ${k} vercel=/${vercel.get(k)} vite=${aliases.get(k)}`);
     else passes.push(`PASS alias ${k} <-> ${vercel.get(k)}`);

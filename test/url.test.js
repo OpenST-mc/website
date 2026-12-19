@@ -32,7 +32,7 @@ describe('sub_id validation (api/share.js)', () => {
   it('accepts single- and double-segment ids', () => {
     assert.equal(isSafeSubId('sub-1'), true);
     assert.equal(isSafeSubId('sub-123'), true);
-    assert.equal(isSafeSubId('sub-12-34'), true); // 历史双段
+    assert.equal(isSafeSubId('sub-12-34'), true); // Accept historical two-part submission IDs.
   });
 
   it('rejects injection / malformed payloads', () => {

@@ -1,4 +1,4 @@
-// 分析脚本源码：由 scripts/build-vendor.js 打包为 IIFE 后随页面加载
+// Bundle this analytics entry as an IIFE in scripts/build-vendor.js.
 import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 

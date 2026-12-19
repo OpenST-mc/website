@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vite-plus/test';
-import { validateUploadFile, validatePreviewFile, MAX_UPLOAD_BYTES, ARCHIVE_EXTENSIONS } from '../src/lib/upload.ts';
+import { validateUploadFile, validatePreviewFile, maxUploadBytes, archiveExtensions } from '../src/lib/upload.ts';
 
 function fakeFile(name: string, size: number, type = ''): File {
   const file = new File(['x'], name, { type });
@@ -10,16 +10,16 @@ function fakeFile(name: string, size: number, type = ''): File {
 describe('validateUploadFile', () => {
   it('accepts allowed extensions case-insensitively', () => {
     expect(
-      validateUploadFile(fakeFile('a.litematic', 1024), { extensions: ARCHIVE_EXTENSIONS, label: '存档文件' }),
+      validateUploadFile(fakeFile('a.litematic', 1024), { extensions: archiveExtensions, label: '存档文件' }),
     ).toBeNull();
     expect(
-      validateUploadFile(fakeFile('A.ZIP', 1024), { extensions: ARCHIVE_EXTENSIONS, label: '存档文件' }),
+      validateUploadFile(fakeFile('A.ZIP', 1024), { extensions: archiveExtensions, label: '存档文件' }),
     ).toBeNull();
     expect(validatePreviewFile(fakeFile('p.WEBP', 1024, 'image/webp'))).toBeNull();
   });
 
   it('rejects disallowed extensions with a readable message', () => {
-    const msg = validateUploadFile(fakeFile('a.exe', 10), { extensions: ARCHIVE_EXTENSIONS, label: '存档文件' });
+    const msg = validateUploadFile(fakeFile('a.exe', 10), { extensions: archiveExtensions, label: '存档文件' });
     expect(msg).toContain('格式');
     expect(msg).toContain('.litematic');
   });
@@ -33,8 +33,8 @@ describe('validateUploadFile', () => {
   });
 
   it('rejects files above the 50MB limit', () => {
-    const msg = validateUploadFile(fakeFile('big.litematic', MAX_UPLOAD_BYTES + 1), {
-      extensions: ARCHIVE_EXTENSIONS,
+    const msg = validateUploadFile(fakeFile('big.litematic', maxUploadBytes + 1), {
+      extensions: archiveExtensions,
       label: '存档文件',
     });
     expect(msg).toContain('50MB');
@@ -42,8 +42,8 @@ describe('validateUploadFile', () => {
 
   it('accepts exactly 50MB', () => {
     expect(
-      validateUploadFile(fakeFile('exact.litematic', MAX_UPLOAD_BYTES), {
-        extensions: ARCHIVE_EXTENSIONS,
+      validateUploadFile(fakeFile('exact.litematic', maxUploadBytes), {
+        extensions: archiveExtensions,
         label: '存档文件',
       }),
     ).toBeNull();
@@ -51,7 +51,7 @@ describe('validateUploadFile', () => {
 
   it('is case-insensitive for extension matching', () => {
     expect(
-      validateUploadFile(fakeFile('x.Litematic', 1), { extensions: ARCHIVE_EXTENSIONS, label: '存档文件' }),
+      validateUploadFile(fakeFile('x.Litematic', 1), { extensions: archiveExtensions, label: '存档文件' }),
     ).toBeNull();
   });
 });

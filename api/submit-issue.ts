@@ -1,16 +1,19 @@
 import { proxyHeaders, validateWrite } from '../src/lib/proxy-sign';
 import { readEdgeSession } from '../src/lib/edge-session';
 
-// 方案 B（ADR-005）：任意已登录用户的投稿 Issue 代理。
-// 校验 Auth.js 会话 → 以服务签名 + 会话 ghToken 转发 Worker /api/submit-issue。
+// ADR-005: submission Issue proxy for authenticated users.
+// Verify Auth.js, then sign the Worker request with the session
+// token.
+/** Run this endpoint on the Vercel Edge runtime. */
 export const config = { runtime: 'edge' as const };
 
-const WORKER_BASE = 'https://api.openstmc.com';
+const workerBase = 'https://api.openstmc.com';
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
+/** Authenticate and validate the request before forwarding it. */
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'Method Not Allowed' });
 
@@ -24,7 +27,7 @@ export default async function handler(request: Request): Promise<Response> {
   if (!session?.ghToken) return json(401, { error: 'Unauthorized' });
 
   const body = await request.arrayBuffer();
-  const upstream = await fetch(`${WORKER_BASE}/api/submit-issue`, {
+  const upstream = await fetch(`${workerBase}/api/submit-issue`, {
     method: 'POST',
     headers: {
       'content-type': request.headers.get('content-type') ?? 'application/json',
@@ -33,8 +36,7 @@ export default async function handler(request: Request): Promise<Response> {
     body,
   });
 
-  const text = await upstream.text();
-  return new Response(text, {
+  return new Response(upstream.body, {
     status: upstream.status,
     headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' },
   });

@@ -1,10 +1,13 @@
 @import 'tailwindcss' source(none);
 
-/* 显式扫描范围：使用本产物的页面（archive/upload/admin/extra）React 源码 */
+/* Scan the React archive, upload, admin and extra tool pages. */
 @source "../src";
 
 @theme {
-  /* 恢复 Tailwind 4.2 的默认系统字体栈（4.3 起默认改为 -apple-system…，与旧版观感不一致） */
+  /*
+   * Keep Tailwind 4.2 system fonts; 4.3 changes their visual
+   * appearance.
+   */
   --font-sans:
     ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --color-brand: #40b5ad;
@@ -16,7 +19,7 @@
   --brand: #40b5ad;
 }
 
-/* M6 �� ���̿ɼ����㣨unlayered ���������� Tailwind �ֲ㹤���࣬���� outline-none�� */
+/* Keep keyboard focus visible above layered Tailwind utilities. */
 :focus-visible {
   outline: 2px solid #40b5ad;
   outline-offset: 2px;

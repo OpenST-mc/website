@@ -9,6 +9,9 @@ interface TouchState {
   lastPinchDist: number;
 }
 
+/**
+ * Own preview geometry, rendering and interactive layer selection.
+ */
 export class LitematicEngine {
   private readonly container: HTMLElement | null;
   private readonly canvas: HTMLCanvasElement;
@@ -403,7 +406,7 @@ export class LitematicEngine {
     this.scene.add(this.grid);
     this.requestRender();
 
-    // 移动端显示触控提示 + 上下按钮，首次触摸后消失
+    // Show mobile hints and vertical controls until the first touch.
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (!isTouch) return;
 
@@ -423,7 +426,7 @@ export class LitematicEngine {
         }, 500);
         if (vControls) vControls.classList.add('fade-guide');
       },
-      { once: true, signal: this.events.signal },
+      { once: true, passive: true, signal: this.events.signal },
     );
   }
 

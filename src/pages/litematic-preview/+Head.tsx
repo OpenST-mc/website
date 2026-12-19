@@ -1,4 +1,5 @@
-// 预览页面级样式 / 脚本（对齐旧 apps/extra/litematic-preview/index.html <head>）。
+// Preserve the preview page's legacy styles and script metadata.
+/** Load the preview page's stylesheet and imperative client entry. */
 export default function PreviewHead() {
   return (
     <>

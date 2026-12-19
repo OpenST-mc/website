@@ -52,7 +52,8 @@ it('counts item and total in one deduplicated GET, skips HEAD and reads both cou
   const commands: string[][] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (String(url).includes('database.json')) return Response.json(database);
-    const body = JSON.parse(String(init?.body));
+    if (typeof init?.body !== 'string') throw new Error('Expected a JSON request body');
+    const body = JSON.parse(init.body);
     const batch = Array.isArray(body[0]);
     commands.push(...(batch ? body : [body]));
     return Response.json(batch ? [{ result: 1 }] : { result: 1 });

@@ -1,4 +1,4 @@
-// 安全负例：litematic 预览的材质名来自用户文件，必须以文本渲染（防 DOM XSS）。
+// Render uploaded material names as text to prevent DOM XSS.
 import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { createMaterialsList } from '../src/pages/litematic-preview/main.ts';
 

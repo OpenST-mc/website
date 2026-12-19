@@ -34,7 +34,7 @@ for attempt in 1 2 3; do
 
     release_sha=$ARCHIVE_SHA
     if [[ "$EVENT_NAME" == repository_dispatch ]]; then
-      # Older dispatches contain the source SHA instead of the artifact commit SHA.
+      # Older dispatches identify the source rather than its artifact.
       artifact_sha=$(git -C content log --first-parent --ancestry-path --max-parents=1 --format='%H %P' \
         --grep='^chore: 自动重建元数据、索引与图片 \[skip ci\]$' \
         "$ARCHIVE_SHA"..refs/remotes/archive-release/main |
@@ -80,7 +80,7 @@ for attempt in 1 2 3; do
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit -m 'chore(archive): update validated archive pin'
 
-  # Run the gates above here because GITHUB_TOKEN pushes do not trigger CI.
+  # GITHUB_TOKEN pushes do not trigger CI, so run the gates here.
   if GH_TOKEN="$release_token" GIT_TERMINAL_PROMPT=0 \
     git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main; then
     exit 0

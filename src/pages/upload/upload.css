@@ -1,4 +1,4 @@
-/* Upload 页自定义样式（对齐旧 apps/upload/upload_style.css） */
+/* Preserve the legacy upload page's custom styles. */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

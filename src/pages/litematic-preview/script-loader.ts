@@ -1,6 +1,8 @@
-// 按需加载 vendor 经典脚本（deepslate/gl-matrix/resource），同一 src 只加载一次。
+// Load classic vendor scripts on demand and deduplicate by source
+// URL.
 const pending = new Map<string, Promise<void>>();
 
+/** Deduplicate classic vendor script loads by their source URL. */
 export function loadScript(src: string): Promise<void> {
   const existing = pending.get(src);
   if (existing) return existing;

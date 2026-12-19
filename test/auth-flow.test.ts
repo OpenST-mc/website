@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vite-plus/test';
 
-// Handler 级验证 Auth.js JSON 重定向模式
-// （src/lib/auth.ts 依赖 X-Auth-Return-Redirect 返回 { url }）。
-// 必须 node 环境：jsdom 的 Headers 按 Fetch 规范屏蔽 Set-Cookie 读取。
-const BASE = 'https://openstmc.com';
+// Verify Auth.js JSON redirects at the handler boundary.
+// The auth client relies on X-Auth-Return-Redirect returning a URL.
+// Use Node: jsdom hides Set-Cookie headers under Fetch rules.
+const base = 'https://openstmc.com';
 
 async function loadHandler() {
   process.env.AUTH_SECRET = 'test-auth-secret';
@@ -23,7 +23,7 @@ describe('Auth.js JSON 重定向流程', () => {
   it('csrf 下发 cookie；signin 携带 cookie 与 token 时返回 GitHub 授权 URL', async () => {
     const authHandler = await loadHandler();
 
-    const csrfRes = await authHandler(new Request(`${BASE}/api/auth/csrf`));
+    const csrfRes = await authHandler(new Request(`${base}/api/auth/csrf`));
     expect(csrfRes.status).toBe(200);
     const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
     expect(csrfToken).toBeTruthy();
@@ -31,7 +31,7 @@ describe('Auth.js JSON 重定向流程', () => {
     expect(cookie).toContain('csrf-token');
 
     const signinRes = await authHandler(
-      new Request(`${BASE}/api/auth/signin/github`, {
+      new Request(`${base}/api/auth/signin/github`, {
         method: 'POST',
         headers: {
           'content-type': 'application/x-www-form-urlencoded',
@@ -50,7 +50,7 @@ describe('Auth.js JSON 重定向流程', () => {
     const authHandler = await loadHandler();
 
     const res = await authHandler(
-      new Request(`${BASE}/api/auth/signin/github`, {
+      new Request(`${base}/api/auth/signin/github`, {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-auth-return-redirect': '1' },
         body: new URLSearchParams({ callbackUrl: '/archive' }).toString(),

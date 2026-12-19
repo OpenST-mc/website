@@ -1,7 +1,7 @@
 // @vitest-environment node
-// SSR/水合安全门：在纯 Node（无 jsdom 全局）下渲染页面与组件。
-// 任何渲染期访问 window/document/localStorage/navigator
-// 都会在此抛 ReferenceError。
+// Render pages and components under Node without browser globals.
+// Access to window, document, localStorage or navigator during render
+// must fail here with ReferenceError.
 import { describe, it, expect } from 'vite-plus/test';
 import { createElement, type ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -36,7 +36,7 @@ const item: ArchiveItem = {
   sub_id: 'sub-1',
 };
 
-const PAGES: Array<[string, ComponentType]> = [
+const pages: Array<[string, ComponentType]> = [
   ['index', IndexPage],
   ['health', HealthPage],
   ['upload', UploadPage],
@@ -48,7 +48,7 @@ const PAGES: Array<[string, ComponentType]> = [
 ];
 
 describe('SSR without browser globals', () => {
-  for (const [name, Page] of PAGES) {
+  for (const [name, Page] of pages) {
     it(`renders ${name} without touching browser globals`, () => {
       const html = renderToString(createElement(Page));
       expect(typeof html).toBe('string');
@@ -122,7 +122,8 @@ describe('SSR without browser globals', () => {
 
     expect(renderToString(createElement(ImageZoom, { url: '/x.png', name: 'x', onClose: noop }))).toContain('/x.png');
     expect(renderToString(createElement(StatusPanel, { variant: 'empty', title: '空' }))).toContain('空');
-    // Toaster 的 server 快照必须为空：SSG 首屏与客户端首帧一致（无水合差异）。
+    // Keep Toaster's server snapshot empty so hydration matches the
+    // SSG page.
     expect(renderToString(createElement(Toaster))).toBe('');
   });
 });

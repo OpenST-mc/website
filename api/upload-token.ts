@@ -1,9 +1,12 @@
 import { readEdgeSession } from '../src/lib/edge-session';
 import { signUploadToken } from '../src/lib/proxy-sign';
 
-// 方案 B 扩展（ADR-005）：投稿上传授权。
-// 浏览器 → Worker 直传（≤50MB，不经 Vercel Edge 体积限制），
-// 因此本端点校验 Auth.js 会话后签发短时 HMAC 令牌，Worker 校验令牌后才中继 Telegram。
+// ADR-005 extension: authorize direct submission uploads.
+// Send uploads up to 50 MB directly to the Worker, bypassing Edge
+// limits.
+// Issue short-lived HMAC tokens after authentication; the Worker
+// verifies them before relaying to Telegram.
+/** Run this endpoint on the Vercel Edge runtime. */
 export const config = { runtime: 'edge' as const };
 
 function json(status: number, body: unknown): Response {
@@ -13,6 +16,7 @@ function json(status: number, body: unknown): Response {
   });
 }
 
+/** Authenticate and validate the request before forwarding it. */
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'Method Not Allowed' });
 

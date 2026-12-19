@@ -8,10 +8,12 @@ declare const VIEWER_ENGINE_VERSION: string;
 let engine: LitematicEngine | null = null;
 let worker: Worker | null = null;
 let generation = 0;
+/** Read the active preview engine without creating a renderer. */
 export function getEngine() {
   return engine;
 }
 
+/** Cancel pending work and dispose the active preview renderer. */
 export function clearPreview(): void {
   generation++;
   worker?.terminate();
@@ -20,6 +22,7 @@ export function clearPreview(): void {
   engine = null;
 }
 
+/** Replace the preview and ignore results from superseded loads. */
 export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<void> {
   clearPreview();
   const current = generation;
@@ -87,6 +90,7 @@ export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<vo
   }
 }
 
+/** Render uploaded material names as text with their block counts. */
 export function createMaterialsList(blockCounts: Record<string, number>): void {
   const materialList = document.getElementById('settings-material-list');
   if (!materialList) return;
@@ -111,7 +115,8 @@ export function createMaterialsList(blockCounts: Record<string, number>): void {
       const val = entry[1];
       const item = document.createElement('div');
       item.className = 'count-item flex justify-between items-center group';
-      // 材质名来自用户上传文件：只用 textContent，杜绝 HTML 注入。
+      // Material names come from uploads; use textContent to prevent
+      // HTML injection.
       const nameSpan = document.createElement('span');
       nameSpan.className = 'opacity-70 group-hover:opacity-100 transition-opacity';
       nameSpan.textContent = key.replace('minecraft:', '');
@@ -125,7 +130,8 @@ export function createMaterialsList(blockCounts: Record<string, number>): void {
   const downloadBtn = document.createElement('button');
   downloadBtn.textContent = '下载 CSV';
   downloadBtn.className =
-    'w-full mt-2 py-1.5 border border-[#40B5AD]/30 hover:bg-[#40B5AD]/10 text-[#40B5AD] transition-all rounded text-xs font-mono uppercase';
+    'w-full mt-2 py-1.5 border border-[#40B5AD]/30 hover:bg-[#40B5AD]/10 ' +
+    'text-[#40B5AD] transition-all rounded text-xs font-mono uppercase';
   downloadBtn.onclick = function () {
     const csv = Object.entries(blockCounts)
       .sort(function (a, b) {
@@ -146,6 +152,7 @@ export function createMaterialsList(blockCounts: Record<string, number>): void {
   materialList.appendChild(downloadBtn);
 }
 
+/** Bind the visible layer range to the active preview engine. */
 export function createRangeSliders(maxHeight: number, base: number): void {
   const slidersDiv = document.getElementById('settings-sliders');
   if (!slidersDiv) return;
@@ -156,23 +163,27 @@ export function createRangeSliders(maxHeight: number, base: number): void {
     el.className = 'w-full accent-[#40B5AD] bg-white/10 h-1 rounded-lg appearance-none cursor-pointer';
   };
 
-  const minLabel = document.createElement('div');
+  const minLabel = document.createElement('label');
   minLabel.className = 'text-[10px] font-mono text-white/60 uppercase';
-  minLabel.innerText = 'Height Min';
+  minLabel.textContent = 'Height Min';
+  minLabel.htmlFor = 'preview-height-min';
 
   const minSlider = document.createElement('input');
   minSlider.type = 'range';
+  minSlider.id = minLabel.htmlFor;
   minSlider.min = '0';
   minSlider.max = String(maxHeight);
   minSlider.value = '0';
   createStyling(minSlider);
 
-  const maxLabel = document.createElement('div');
+  const maxLabel = document.createElement('label');
   maxLabel.className = 'text-[10px] font-mono text-white/60 uppercase mt-2';
-  maxLabel.innerText = 'Height Max';
+  maxLabel.textContent = 'Height Max';
+  maxLabel.htmlFor = 'preview-height-max';
 
   const maxSlider = document.createElement('input');
   maxSlider.type = 'range';
+  maxSlider.id = maxLabel.htmlFor;
   maxSlider.min = '0';
   maxSlider.max = String(maxHeight);
   maxSlider.value = String(maxHeight);
@@ -196,7 +207,8 @@ export function createRangeSliders(maxHeight: number, base: number): void {
     });
   };
 
-  // 使用 oninput 实现实时预览，而非 onchange
+  // Update on input so the preview reacts before the control loses
+  // focus.
   minSlider.oninput = (e) => {
     yMin = parseInt((e.target as HTMLInputElement).value, 10);
     updateView();

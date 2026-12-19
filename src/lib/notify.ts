@@ -1,15 +1,18 @@
-// 全局轻量通知：替代裸 alert 的统一用户反馈。
-// 仅客户端使用（模块导入无浏览器全局依赖），通过 useSyncExternalStore 订阅。
+// Use shared notices instead of blocking browser alerts.
+// Subscribe through useSyncExternalStore; imports stay safe during
+// SSG.
 
+/** Notice severity used for appearance and display duration. */
 export type NoticeKind = 'info' | 'success' | 'error';
 
+/** Visible notification data shared by all notice renderers. */
 export interface Notice {
   id: number;
   kind: NoticeKind;
   message: string;
 }
 
-const HOLD_MS: Record<NoticeKind, number> = { info: 6000, success: 6000, error: 10000 };
+const holdMs: Record<NoticeKind, number> = { info: 6000, success: 6000, error: 10000 };
 
 let snapshot: readonly Notice[] = [];
 const listeners = new Set<() => void>();
@@ -20,17 +23,19 @@ function emit(): void {
   for (const listener of listeners) listener();
 }
 
+/** Publish a notice and schedule its severity-specific expiration. */
 export function notify(kind: NoticeKind, message: string): number {
   const id = nextId++;
   snapshot = [...snapshot, { id, kind, message }];
   timers.set(
     id,
-    setTimeout(() => dismissNotice(id), HOLD_MS[kind]),
+    setTimeout(() => dismissNotice(id), holdMs[kind]),
   );
   emit();
   return id;
 }
 
+/** Remove a notice and cancel its pending expiration timer. */
 export function dismissNotice(id: number): void {
   const timer = timers.get(id);
   if (timer !== undefined) {
@@ -44,10 +49,12 @@ export function dismissNotice(id: number): void {
   }
 }
 
+/** Read the stable snapshot used by notice subscribers. */
 export function getNotices(): readonly Notice[] {
   return snapshot;
 }
 
+/** Subscribe to notice changes and return an unsubscribe function. */
 export function subscribeNotices(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -55,10 +62,12 @@ export function subscribeNotices(listener: () => void): () => void {
   };
 }
 
-/** SSG/首屏的稳定空快照（保证无水合差异）。 */
-export const EMPTY_NOTICES: readonly Notice[] = [];
+/**
+ * Stable empty snapshot shared by SSG and the first client render.
+ */
+export const emptyNotices: readonly Notice[] = [];
 
-/** 测试辅助：清空全部通知与待触发计时器。 */
+/** Clear notices and pending timers between tests. */
 export function resetNotices(): void {
   for (const timer of timers.values()) clearTimeout(timer);
   timers.clear();

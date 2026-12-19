@@ -7,7 +7,8 @@ export const THUMB_MAX = 640;
 export const DISPLAY_FILE = 'display.webp';
 export const THUMB_FILE = 'thumb.webp';
 
-// 源图非 webp（含改缀名）或超出详情展示上限时，需要重编码出有界 display。
+// Re-encode non-WebP or oversized sources into bounded display
+// images.
 export function needsDisplay(meta) {
   return meta.format !== 'webp' || (meta.width ?? 0) > PREVIEW_MAX || (meta.height ?? 0) > PREVIEW_MAX;
 }
@@ -17,8 +18,8 @@ async function isStale(sourcePath, outPath) {
   return !out || source.mtimeMs > out.mtimeMs;
 }
 
-// FDT：详情图按需产出 display.webp（≤1000px），
-// 卡片统一产出 thumb.webp（≤640px）。
+// Create display.webp only when needed, with a 1000 px size limit.
+// Always generate card thumbnails with a 640 px size limit.
 export async function ensureDerivatives({ dir, sourceFile }) {
   const sourcePath = path.join(dir, sourceFile);
   const meta = await sharp(sourcePath).metadata();

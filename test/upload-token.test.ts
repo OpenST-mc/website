@@ -3,22 +3,22 @@ import { encode, type JWT } from '@auth/core/jwt';
 import handler from '../api/upload-token.ts';
 import { verifyUploadToken } from '../src/lib/proxy-sign.ts';
 
-const AUTH_SECRET = 'test-auth-secret';
-const WORKER_SECRET = 'test-worker-secret';
-const SALT = 'authjs.session-token';
+const authSecret = 'test-auth-secret';
+const workerSecret = 'test-worker-secret';
+const salt = 'authjs.session-token';
 
 async function tokenRequest(token: Partial<JWT> | null): Promise<Request> {
   const headers: Record<string, string> = {};
   if (token) {
-    const jwt = await encode({ token, secret: AUTH_SECRET, salt: SALT });
-    headers.cookie = `${SALT}=${jwt}`;
+    const jwt = await encode({ token, secret: authSecret, salt: salt });
+    headers.cookie = `${salt}=${jwt}`;
   }
   return new Request('https://openstmc.com/api/upload-token', { method: 'POST', headers });
 }
 
 beforeEach(() => {
-  process.env.AUTH_SECRET = AUTH_SECRET;
-  process.env.WORKER_PROXY_SECRET = WORKER_SECRET;
+  process.env.AUTH_SECRET = authSecret;
+  process.env.WORKER_PROXY_SECRET = workerSecret;
 });
 
 describe('api/upload-token (投稿上传授权)', () => {
@@ -28,8 +28,8 @@ describe('api/upload-token (投稿上传授权)', () => {
 
     const data = (await res.json()) as { token: string; login: string };
     expect(data.login).toBe('octocat');
-    expect(await verifyUploadToken(WORKER_SECRET, data.token, 'octocat')).toBe(true);
-    expect(await verifyUploadToken(WORKER_SECRET, data.token, 'evil')).toBe(false);
+    expect(await verifyUploadToken(workerSecret, data.token, 'octocat')).toBe(true);
+    expect(await verifyUploadToken(workerSecret, data.token, 'evil')).toBe(false);
     expect(await verifyUploadToken('wrong-secret', data.token, 'octocat')).toBe(false);
   });
 
@@ -38,7 +38,7 @@ describe('api/upload-token (投稿上传授权)', () => {
     expect(res.status).toBe(200);
     const data = (await res.json()) as { token: string; login: string };
     expect(data.login).toBe('user-42');
-    expect(await verifyUploadToken(WORKER_SECRET, data.token, 'user-42')).toBe(true);
+    expect(await verifyUploadToken(workerSecret, data.token, 'user-42')).toBe(true);
   });
 
   it('rejects anonymous / token-less sessions and non-POST methods', async () => {

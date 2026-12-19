@@ -1,10 +1,16 @@
 const encoder = new TextEncoder();
 
-export const ARCHIVE_UPLOAD_KEY = 'openst/archive-upload/v1';
-export const ADMIN_UPLOAD_KEY = 'openst/admin-upload/v1';
-export const ADMIN_GRANT_SALT = 'openst-admin-upload-v1';
+/** Domain separator for public archive upload credentials. */
+export const archiveUploadKey = 'openst/archive-upload/v1';
+/** Domain separator for administrator file upload credentials. */
+export const adminUploadKey = 'openst/admin-upload/v1';
+/** Domain separator for administrator upload grants. */
+export const adminGrantSalt = 'openst-admin-upload-v1';
 
-export async function deriveWorkerKey(secret: string, purpose: typeof ARCHIVE_UPLOAD_KEY | typeof ADMIN_UPLOAD_KEY) {
+/**
+ * Derive a purpose-specific credential from the shared Worker secret.
+ */
+export async function deriveWorkerKey(secret: string, purpose: typeof archiveUploadKey | typeof adminUploadKey) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), 'HKDF', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
     { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: encoder.encode(purpose) },

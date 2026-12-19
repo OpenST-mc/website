@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { parseNbtRoot, type NbtRoot } from '../src/lib/litematic/nbt';
 import { gzipNbt, inflateNbt } from '../src/lib/litematic/convert';
 
-// M5 extra 工具对等：/Extra-Function/*。
+// Preserve the extra tools under /Extra-Function/.
 
 test('converter page shell is server-rendered', async ({ page }) => {
   await page.goto('/Extra-Function/litematic-converter');
@@ -59,8 +59,9 @@ test('preview decodes an uploaded litematic into the material list', async ({ pa
   await page.goto('/Extra-Function/litematic-preview');
   await expect(page.locator('#viewer canvas')).toBeAttached({ timeout: 15_000 });
 
-  // 2x1x2 区域，palette=[air, stone, oak_planks]，nbits=2，
-  // 块序列 [1, 2, 2, 0]。
+  // Use a 2x1x2 region with palette [air, stone, oak_planks],
+  // nbits=2,
+  // and block sequence [1, 2, 2, 0].
   const root: NbtRoot = {
     name: '',
     type: 'compound',
@@ -124,7 +125,8 @@ test('archive 3D preview opens the viewer with the projection loaded', async ({ 
   await page.getByRole('button', { name: '投影预览' }).click();
   const popup = await popupPromise;
 
-  // 直链必须是同源 /content/**（预览页只接受 http(s) 开头的哈希）。
+  // Use same-origin content URLs; the viewer hash requires an HTTP(S)
+  // URL.
   expect(popup.url()).toContain('/Extra-Function/litematic-preview#');
   expect(popup.url()).toContain('/content/');
   await expect(popup.locator('#viewer canvas')).toBeAttached({ timeout: 15_000 });
@@ -144,6 +146,6 @@ test('preview settings panel opens/closes and mirror setting persists', async ({
   expect(await page.evaluate(() => localStorage.getItem('mirrorMode'))).toBe('true');
 
   await page.locator('#settings-close').click();
-  // 折叠后仅剩 1px 左边框（border-box），轮询确认动画收敛。
+  // Wait until the collapse animation leaves only the 1 px border.
   await expect.poll(() => panel.evaluate((el) => parseFloat(getComputedStyle(el).width))).toBeLessThan(2);
 });

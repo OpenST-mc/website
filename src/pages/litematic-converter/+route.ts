@@ -1,2 +1,2 @@
-// 对外 URL 保持 /Extra-Function/litematic-converter。
+// Preserve the public /Extra-Function/litematic-converter URL.
 export default '/Extra-Function/litematic-converter';

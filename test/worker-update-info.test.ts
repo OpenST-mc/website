@@ -174,7 +174,7 @@ describe('worker archive edits', () => {
     expect((await call({})).status).toBe(400);
     expect(entries).toEqual([]);
   });
-  it('returns a conflict for stale or missing revisions, conflicting ref updates and ambiguous folder aliases', async () => {
+  it('rejects stale or missing revisions, ref conflicts and ambiguous folder aliases', async () => {
     expect((await call({ name: 'A' }, item.id, 'old')).status).toBe(409);
     expect((await call({ name: 'A' }, item.id, null)).status).toBe(409);
     manifest.push({ ...item, id: 'sub-2', folderPath: 'other/shared+name' });

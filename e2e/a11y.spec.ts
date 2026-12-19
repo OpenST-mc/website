@@ -1,15 +1,17 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-// M6 · 可访问性门：关键页面无 serious/critical 级 axe 违规（WCAG 2 A/AA）。
-// 例外（维护者决定，2026-10）：保留原暗色视觉层次，显式豁免 color-contrast 规则。
-const A11Y_PAGES = ['/', '/health', '/admin_tools', '/archive'];
+// Reject serious or critical axe violations on key pages (WCAG 2
+// A/AA).
+// Maintainer exception (2026-10): retain dark colors and waive
+// color-contrast.
+const a11yPages = ['/', '/health', '/admin_tools', '/archive'];
 
-for (const path of A11Y_PAGES) {
+for (const path of a11yPages) {
   test(`axe: no serious/critical violations on ${path}`, async ({ page }) => {
     await page.goto(path);
-    // 首页有字体劫持骨架屏（loading-skeleton 的 background-clip:text 会让
-    // axe 误判对比度），等骨架解锁后的最终状态再扫描。
+    // Wait for the home page's font-loading skeleton to disappear;
+    // its background-clip text can confuse axe contrast detection.
     await page
       .waitForFunction(() => document.body.classList.contains('ready'), undefined, { timeout: 5000 })
       .catch(() => undefined);
@@ -38,7 +40,8 @@ for (const path of A11Y_PAGES) {
   });
 }
 
-// 键盘可达：卡片为真实按钮；详情弹层可 Esc 关闭且焦点被管理。
+// Require keyboard-accessible cards, Escape dismissal and managed
+// focus.
 test('archive detail modal supports keyboard open/close', async ({ page }) => {
   await page.goto('/archive');
   const firstCard = page.getByRole('button', { name: /^查看 / }).first();
@@ -62,3 +65,78 @@ test('archive sidebar drawer opens and closes with Escape on mobile', async ({ p
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
 });
+
+test('image preview keeps Escape and focus in the topmost native dialog', async ({ page }) => {
+  await page.goto('/archive');
+  const trigger = page.getByRole('button', { name: /^查看 / }).first();
+  await trigger.click();
+  const details = page.locator('dialog.detail-modal-container');
+  await expect(details).toBeVisible();
+  const image = details.getByRole('button', { name: /^放大预览图/ });
+  await image.focus();
+  await image.press('Enter');
+  const zoom = page.getByRole('dialog', { name: /^图片预览/ });
+  await expect(zoom).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(zoom.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(zoom).toBeHidden();
+  await expect(details).toBeVisible();
+  await expect(image).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('download acceleration toggles from its visible switch track', async ({ page }) => {
+  await page.goto('/archive');
+  await page
+    .getByRole('button', { name: /^查看 / })
+    .first()
+    .click();
+  const checkbox = page.getByRole('checkbox', { name: 'GitHub 下载加速' });
+  const track = checkbox.locator('..');
+  await expect(checkbox).toBeChecked();
+  await track.click();
+  await expect(checkbox).not.toBeChecked();
+  await track.click();
+  await expect(checkbox).toBeChecked();
+  await checkbox.focus();
+  await checkbox.press('Space');
+  await expect(checkbox).not.toBeChecked();
+});
+
+test('browser history closes the image preview together with its details', async ({ page }, info) => {
+  await page.goto('/archive');
+  const trigger = page.getByRole('button', { name: /^查看 / }).first();
+  await trigger.click();
+  await page.getByRole('button', { name: /^放大预览图/ }).click();
+  const zoom = page.getByRole('dialog', { name: /^图片预览/ });
+  await expect(zoom).toBeVisible();
+  await page.screenshot({ path: info.outputPath('zoom-before-history.png') });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/archive\/?$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.locator('body').evaluate((body) => body.style.overflow)).toBe('');
+  await expect(trigger).toBeFocused();
+  await page.screenshot({ path: info.outputPath('archive-after-history.png') });
+  await page.goForward();
+  await expect(page.locator('dialog.detail-modal-container')).toBeVisible();
+  await expect(zoom).toHaveCount(0);
+});
+
+for (const width of [320, 768, 1024, 1440]) {
+  test(`submission controls fit a ${width}px viewport`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { name: 'Layout tester' } } }));
+    await page.goto('/upload');
+    await expect(page.getByRole('textbox', { name: '作品名称' })).toBeVisible();
+    for (const control of await page.getByRole('textbox').all()) {
+      const box = await control.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    await page.screenshot({ path: info.outputPath(`submission-${width}.png`), fullPage: true });
+  });
+}

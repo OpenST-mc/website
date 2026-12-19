@@ -1,6 +1,7 @@
-/* 档案页排版对齐旧站 css/style.css（旧站该文件仅由 /archive 加载）。
-   所有规则限定在 .archive-page 根节点内，避免客户端路由后残留样式泄漏到其它页面；
-   [v-cloak]/Vue 过渡等已废弃规则不迁。 */
+/*
+ * Scope legacy archive layout to .archive-page to avoid style leaks
+ * after navigation. Omit obsolete Vue cloak and transition rules.
+ */
 
 .archive-page {
   background-color: #1f2223;
@@ -25,7 +26,7 @@
   padding-bottom: 0;
 }
 
-/* iOS Safari 动态底栏补偿（仅触摸设备） */
+/* Compensate for iOS Safari's dynamic bottom bar on touch devices. */
 @media (pointer: coarse) {
   @supports (-webkit-touch-callout: none) {
     .archive-page #main-content::after {

@@ -3,10 +3,15 @@
 // plain `string[]`. Single source of truth for sidebar filtering and
 // dynamic tag narrowing.
 
+/** Named parent tags associated with their leaf tags. */
 export type TagLeafMap = Record<string, string[]>;
+/** Flat or nested tag configuration for one category. */
 export type TagCategoryConfig = string[] | TagLeafMap;
 
-export const TAG_CONFIG: Record<string, TagCategoryConfig> = {
+/**
+ * Canonical category hierarchy used by filtering and upload forms.
+ */
+export const tagConfig: Record<string, TagCategoryConfig> = {
   非编码存储科技: {
     全物品单片: ['8箱单片', '10箱单片', '其他单片'],
     大宗仓库: ['分类打包大宗', '盒分大宗', '四边形大宗'],
@@ -55,4 +60,5 @@ export const TAG_CONFIG: Record<string, TagCategoryConfig> = {
   版本: ['1.21.x', '1.20.x', '1.19+', '1.17+', '1.16+'],
 };
 
-export const CATEGORIES: string[] = Object.keys(TAG_CONFIG);
+/** Category names in their configured display order. */
+export const categories: string[] = Object.keys(tagConfig);

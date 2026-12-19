@@ -1,5 +1,5 @@
-// vendor 经典脚本在运行期注入的全局（deepslate/gl-matrix UMD + resource/*.js）。
-// 类型来自 npm 包自带的声明（仅类型引用，不参与打包）。
+// Classic vendor scripts inject these globals at runtime.
+// Reuse package declarations through type-only imports.
 import type * as Deepslate from 'deepslate';
 import type * as GlMatrix from 'gl-matrix';
 import type { LitematicAssets } from './types';

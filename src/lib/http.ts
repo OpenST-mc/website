@@ -1,8 +1,11 @@
-// 统一 HTTP 封装：超时（AbortController）、错误归一（HttpError）、
-// 幂等 GET 有限重试 + 退避；写操作绝不自动重试。浏览器/CJS/SSG 语法均安全。
+// Normalize HTTP failures and enforce AbortController timeouts.
+// Retry only idempotent reads with bounded backoff; never retry
+// writes.
 
+/** Normalized HTTP failure categories for callers and notices. */
 export type HttpErrorCode = 'timeout' | 'aborted' | 'network' | 'invalid-json';
 
+/** Carry normalized request failures and their response metadata. */
 export class HttpError extends Error {
   readonly code: HttpErrorCode;
   readonly status: number;
@@ -17,12 +20,13 @@ export class HttpError extends Error {
   }
 }
 
+/** Timeout and bounded retry options for idempotent requests. */
 export interface HttpOptions extends RequestInit {
-  /** 单次尝试的超时（ms），默认 10000。 */
+  /** Timeout per attempt in milliseconds; defaults to 10000. */
   timeoutMs?: number;
-  /** 幂等请求的重试次数（不含首次），默认 0。 */
+  /** Retries after the first idempotent attempt; defaults to zero. */
   retries?: number;
-  /** 首次退避间隔（ms），按 ×2 递增，默认 300。 */
+  /** Initial exponential backoff in milliseconds; defaults to 300. */
   retryDelayMs?: number;
 }
 
@@ -57,7 +61,10 @@ async function attempt(url: string, timeoutMs: number, init: RequestInit): Promi
   }
 }
 
-/** fetch + 超时 + 归一错误；GET/HEAD 可配置有限重试，写方法只执行一次。 */
+/**
+ * Normalize fetch errors and timeouts; retry GET/HEAD only when
+ * requested.
+ */
 export async function httpFetch(url: string, options: HttpOptions = {}): Promise<Response> {
   const { timeoutMs = 10000, retries = 0, retryDelayMs = 300, ...init } = options;
   const method = (init.method ?? 'GET').toUpperCase();
@@ -80,7 +87,10 @@ export async function httpFetch(url: string, options: HttpOptions = {}): Promise
   throw lastError;
 }
 
-/** 读取 JSON；非 JSON 响应抛 HttpError（成功状态也不例外，避免“假成功”）。 */
+/**
+ * Read JSON or throw HttpError, including for successful non-JSON
+ * responses.
+ */
 export async function fetchJson<T = unknown>(
   url: string,
   options: HttpOptions = {},
@@ -99,7 +109,10 @@ export async function fetchJson<T = unknown>(
   }
 }
 
-/** 宽松 JSON 读取：失败返回 undefined，绝不抛错（用于允许降级的可选数据）。 */
+/**
+ * Read optional JSON; return undefined on failure instead of
+ * throwing.
+ */
 export async function readJsonSafe(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;

@@ -1,10 +1,11 @@
-// 管理端请求的字段、文件名与文件夹校验。
+// Validate administrator fields, filenames and archive folders.
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 export const PREVIEW_SOURCE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
 export const ARCHIVE_FILE_EXTENSIONS = ['.litematic', '.zip', '.rar'];
 
-// 仅接受 info.json 的人工维护字段；id/folder/preview/filename 等派生字段忽略。
+// Accept only manual info.json fields; ignore derived archive
+// metadata.
 export function normalizeInfoPatch(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
 
@@ -29,7 +30,7 @@ export function normalizeInfoPatch(raw) {
   return Object.keys(patch).length ? patch : null;
 }
 
-// 文件名禁用字符：斜杠、反斜杠与控制字符。
+// Reject slashes, backslashes and control characters in filenames.
 function hasUnsafeFileNameChar(name) {
   for (let i = 0; i < name.length; i += 1) {
     const code = name.charCodeAt(i);
@@ -61,7 +62,7 @@ export function isArchiveFileName(name) {
   return isSafeFileName(name) && ARCHIVE_FILE_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 }
 
-// 校验稿件文件夹名，防止路径穿越。
+// Validate submission folders to prevent path traversal.
 export function isSafeFolder(folder) {
   return (
     typeof folder === 'string' &&

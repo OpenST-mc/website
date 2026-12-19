@@ -1,4 +1,4 @@
-// Worker 运行时配置：一次性从 env 注入，避免各路由重复读取。
+// Load Worker runtime settings once for all route handlers.
 export function getConfig(env) {
   const botToken = env.BOT_TOKEN;
   return {

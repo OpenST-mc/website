@@ -8,7 +8,10 @@ interface StatusPanelProps {
   retryLabel?: string;
 }
 
-// 统一的加载/空/失败态面板，避免空白页；失败态可重试。
+// Share loading, empty and retryable failure panels across pages.
+/**
+ * Present loading, empty and retryable failure states consistently.
+ */
 export function StatusPanel({ variant, title, description, onRetry, retryLabel = '重试' }: StatusPanelProps) {
   return (
     <div
@@ -28,7 +31,11 @@ export function StatusPanel({ variant, title, description, onRetry, retryLabel =
         <button
           type="button"
           onClick={onRetry}
-          className="mt-2 px-4 py-2 rounded-lg border border-white/10 bg-white/5 text-xs font-bold text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+          className={
+            'mt-2 px-4 py-2 rounded-lg border border-white/10 bg-white/5 text-xs ' +
+            'font-bold text-white/80 hover:bg-white/10 hover:text-white ' +
+            'transition-colors'
+          }
         >
           {retryLabel}
         </button>

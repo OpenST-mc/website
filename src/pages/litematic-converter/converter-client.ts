@@ -1,5 +1,6 @@
 import { mountNotices } from '../../lib/dom-notices';
 import { notify } from '../../lib/notify';
+import { downloadFile } from '../../lib/download';
 
 function bigIntReplacer(_key: string, value: unknown): unknown {
   return typeof value === 'bigint' ? value.toString() : value;
@@ -25,7 +26,8 @@ form.addEventListener('submit', async (event) => {
     if (
       requiresLegacyWarning(targetVersion) &&
       !confirm(
-        'Warning: Converting to versions 1.19 or lower may result in corrupted files or unconverted NBT tags. Do you wish to continue?',
+        'Warning: Converting to versions 1.19 or lower may result in corrupted ' +
+          'files or unconverted NBT tags. Do you wish to continue?',
       )
     ) {
       notify('info', '已取消转换');
@@ -37,13 +39,7 @@ form.addEventListener('submit', async (event) => {
 
     const blob = new Blob([gzipNbt(root)], { type: 'application/octet-stream' });
     console.log('Final output blob:', blob);
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 0);
+    await downloadFile(blob, file.name);
   } catch (error) {
     console.error('Error processing the file:', error);
     notify('error', '文件处理失败，请检查控制台日志');
