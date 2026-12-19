@@ -2,16 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { encode } from '@auth/core/jwt';
 import admin from '../api/admin/[...action].ts';
-import { editState, uploadAdminFile, updateInfo } from '../src/lib/api.ts';
+import { deleteArchive, editState, uploadAdminFile, updateInfo } from '../src/lib/api.ts';
 import { proxyHeaders } from '../src/lib/proxy-sign.ts';
-// Main (dbd5097d) producer snapshots with relocated shared imports.
-import legacyAdmin from './fixtures/main-site/api/admin/[...action].ts';
-import {
-  deleteArchive as legacyDelete,
-  replaceLitematic as legacyReplaceLitematic,
-  updateInfo as legacyUpdateInfo,
-  updatePreview as legacyUpdatePreview,
-} from './fixtures/main-site/src/lib/api.ts';
 
 const { default: worker } = await import(/* @vite-ignore */ `${process.cwd()}/workers/src/index.js`);
 const env = { WORKER_PROXY_SECRET: 'proxy' };
@@ -41,8 +33,6 @@ let gitBlob: Buffer;
 let conflict: boolean;
 let indexedRelease: boolean;
 
-let siteAdmin: typeof admin;
-
 beforeEach(async () => {
   entries = [];
   invalidFile = undefined;
@@ -51,7 +41,6 @@ beforeEach(async () => {
   manifest = [item];
   conflict = false;
   indexedRelease = true;
-  siteAdmin = admin;
   const authSecret = 'test-auth-secret';
   const salt = 'authjs.session-token';
   const cookie = await encode({ secret: authSecret, salt, token: { ghToken: 'editor-token', isAdmin: true } });
@@ -62,7 +51,7 @@ beforeEach(async () => {
       const headers = new Headers(init?.headers);
       headers.set('cookie', `${salt}=${cookie}`);
       headers.set('origin', 'https://openstmc.com');
-      return siteAdmin(new Request(`https://openstmc.com${url}`, { ...init, headers }));
+      return admin(new Request(`https://openstmc.com${url}`, { ...init, headers }));
     }
     if (url.startsWith('https://api.openstmc.com/api/admin/')) {
       const headers = new Headers(init?.headers);
@@ -142,6 +131,15 @@ describe('worker archive edits', () => {
       preview: `https://raw.githubusercontent.com/OpenST-mc/archive/${initialHead}/items/shared%2Bname/preview.jpg`,
     });
   });
+  it('opens by folder alias and saves by stable ID when the archive only has data/index.json', async () => {
+    indexedRelease = false;
+    const result = await editState(item.aliases[0]!, new AbortController().signal);
+    expect(result.status).toBe(200);
+    const state = result.json as { id: string; revision: string };
+    expect(state.id).toBe(item.id);
+    expect((await updateInfo(state.id, { name: 'Updated' }, state.revision)).status).toBe(200);
+    expect(JSON.parse(entries[0]!.content!).name).toBe('Updated');
+  });
   it('saves on top of an unrelated archive commit', async () => {
     const state = await editState(item.id, new AbortController().signal);
     const { revision: opened } = state.json as { revision: string };
@@ -176,7 +174,7 @@ describe('worker archive edits', () => {
     expect((await call({})).status).toBe(400);
     expect(entries).toEqual([]);
   });
-  it('returns a conflict for stale revisions, conflicting ref updates and ambiguous legacy aliases', async () => {
+  it('returns a conflict for stale or missing revisions, conflicting ref updates and ambiguous folder aliases', async () => {
     expect((await call({ name: 'A' }, item.id, 'old')).status).toBe(409);
     expect((await call({ name: 'A' }, item.id, null)).status).toBe(409);
     manifest.push({ ...item, id: 'sub-2', folderPath: 'other/shared+name' });
@@ -200,26 +198,35 @@ describe('worker archive edits', () => {
     expect(res.json).toMatchObject({ revision: uploadedTree });
     expect((await updateInfo(item.id, { name: 'After upload' }, uploadedTree)).status).toBe(200);
   });
-  it('serves the deployed editor through its original proxy and folder IDs', async () => {
-    siteAdmin = legacyAdmin;
-    indexedRelease = false;
-    const folder = item.aliases[0]!;
-    const patch = { name: 'Legacy edit', author: 'Bob', tags: ['Legacy'], description: 'Legacy notes' };
-    const legacyFields = { ...patch, id: 'ignored', folder: 'ignored', submitDate: 'ignored' };
-    expect((await legacyUpdateInfo(folder, legacyFields)).status).toBe(200);
-    expect(JSON.parse(entries[0]!.content!)).toEqual({ ...patch, submitDate: info.submitDate });
-
+  it('replaces an archive using a grant and uses the returned revision to delete it', async () => {
     const bytes = new Uint8Array([1, 2, 3]);
-    expect((await legacyUpdatePreview(new File([bytes], 'old.png'), folder)).status).toBe(200);
+    const file = new File([bytes], 'new.litematic');
+    expect((await uploadAdminFile('replace-litematic', file, item.id, uploadedTree)).status).toBe(409);
+    expect(entries).toEqual([]);
+    const result = await uploadAdminFile('replace-litematic', file, item.id, revision);
+    expect(result.status).toBe(200);
     expect(gitBlob.equals(bytes)).toBe(true);
-    expect(entries.map(({ path }) => path)).toContain(`${item.folderPath}/preview.png`);
-    expect((await legacyReplaceLitematic(new File([bytes], 'new.litematic'), folder)).status).toBe(200);
-    expect(entries.map(({ path }) => path)).toEqual([
-      `${item.folderPath}/old.litematic`,
-      `${item.folderPath}/new.litematic`,
+    expect(entries.map(({ path, sha }) => [path, sha])).toEqual([
+      [`${item.folderPath}/old.litematic`, null],
+      [`${item.folderPath}/new.litematic`, 'blob'],
     ]);
-    expect((await legacyDelete(folder)).status).toBe(200);
+    expect(result.json).toMatchObject({ revision: uploadedTree });
+    expect((await deleteArchive(item.id, revision)).status).toBe(409);
+    expect((await deleteArchive(item.id, uploadedTree)).status).toBe(200);
     expect(entries).toEqual([{ path: item.folderPath, mode: '040000', type: 'tree', sha: null }]);
+  });
+  it('rejects multipart admin uploads even with a current proxy signature', async () => {
+    const form = new FormData();
+    form.set('file', new File(['bytes'], 'new.png'));
+    form.set('folder', item.id);
+    form.set('revision', revision);
+    const request = new Request('https://api.openstmc.com/api/admin/update-preview', { method: 'POST', body: form });
+    const headers = await proxyHeaders(request, env.WORKER_PROXY_SECRET, await request.clone().arrayBuffer(), 'editor');
+    for (const [name, value] of Object.entries(headers)) request.headers.set(name, value);
+    const result = await worker.fetch(request, env);
+    expect(result.status).toBe(403);
+    await expect(result.json()).resolves.toEqual({ error: 'Upload grant required' });
+    expect(entries).toEqual([]);
   });
   it.each([
     ['info.json', '["bad"]'],
@@ -228,25 +235,12 @@ describe('worker archive edits', () => {
     ['info.json', '{'],
     ['.meta.json', '{'],
   ])('rejects invalid %s (%s) without writing a tree or advancing main', async (name, contents) => {
-    siteAdmin = legacyAdmin;
-    indexedRelease = false;
     invalidFile = { name, contents };
     const patch = { name: 'Edit', author: 'Bob', tags: [], description: '' };
-    const result = await legacyUpdateInfo(item.aliases[0]!, patch);
+    const result = await updateInfo(item.id, patch, revision);
     expect(result.status).toBe(502);
     expect(result.json).toEqual({ error: `Invalid ${name}: expected a JSON object` });
     expect(entries).toEqual([]);
     expect(head).toBe(initialHead);
-  });
-  it('rejects malformed patches and concurrent writes from the deployed editor', async () => {
-    siteAdmin = legacyAdmin;
-    indexedRelease = false;
-    const patch = { name: 'Legacy edit', author: 'Bob', tags: [], description: '' };
-    const folder = item.aliases[0]!;
-    expect((await legacyUpdateInfo(folder, { ...patch, name: ' ' })).status).toBe(400);
-    expect(entries).toEqual([]);
-    conflict = true;
-    expect((await legacyUpdateInfo(folder, patch)).status).toBe(409);
-    expect(head).toBe('concurrent');
   });
 });
