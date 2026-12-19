@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { useHealthCheck } from '../src/hooks/useHealthCheck';
+import HealthPage from '../src/pages/health/+Page';
 
 afterEach(() => {
   cleanup();
@@ -81,4 +82,11 @@ it('clears successful endpoint states after the browser goes offline', async () 
   act(() => result.current.refresh());
   expect(result.current.overall).toBe('offline');
   for (const endpoint of Object.values(result.current.data)) expect(endpoint.status).toBe('offline');
+});
+
+it('renders the original local-offline badge and clears endpoint availability', async () => {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  render(<HealthPage />);
+  expect(await screen.findByText('LOCAL OFFLINE', { exact: true })).toBeTruthy();
+  expect(screen.getAllByText('UNAVAILABLE', { exact: true })).toHaveLength(3);
 });
