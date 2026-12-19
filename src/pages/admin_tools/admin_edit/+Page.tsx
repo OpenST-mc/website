@@ -3,10 +3,10 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { TAG_CONFIG } from '../../../lib/config';
 import { deleteArchive, editState, updateInfo, uploadAdminFile } from '../../../lib/api';
-import { MAX_PREVIEW_BYTES, PREVIEW_EXTENSIONS, archivePreviewUrl, toInfoPatch } from '../../../lib/archive-info';
+import { MAX_PREVIEW_BYTES, archivePreviewUrl, toInfoPatch } from '../../../lib/archive-info';
 import { sanitizeQueryParam } from '../../../lib/schema';
 import { notify } from '../../../lib/notify';
-import { ARCHIVE_EXTENSIONS, validateUploadFile } from '../../../lib/upload';
+import { ARCHIVE_EXTENSIONS, PREVIEW_ACCEPT, validatePreviewFile, validateUploadFile } from '../../../lib/upload';
 import { useSession } from '../../../hooks/useSession';
 import { AuthButton } from '../../../components/AuthButton';
 import { MaterialIcon } from '../../../components/MaterialIcon';
@@ -119,11 +119,7 @@ export default function Page() {
       const input = e.currentTarget;
       const file = input.files?.[0];
       if (!file || !form.sub_id) return;
-      const invalid = validateUploadFile(file, {
-        extensions: PREVIEW_EXTENSIONS,
-        label: '预览图',
-        maxBytes: MAX_PREVIEW_BYTES,
-      });
+      const invalid = validatePreviewFile(file, MAX_PREVIEW_BYTES);
       if (invalid) {
         notify('error', invalid);
         input.value = '';
@@ -522,7 +518,7 @@ export default function Page() {
                   type="file"
                   ref={previewInputRef}
                   className="hidden"
-                  accept="image/*"
+                  accept={PREVIEW_ACCEPT}
                   onChange={handlePreviewChange}
                 />
               </div>

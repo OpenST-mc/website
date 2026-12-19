@@ -13,9 +13,6 @@ export interface ArchiveInfoPatch {
   description: string;
 }
 
-/** archive CI 的图片源格式白名单（scripts/build.js 的 IMG_EXTS）。 */
-export const PREVIEW_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
-
 /** 预览图上限（与 Worker /api/admin/update-preview 一致）。 */
 export const MAX_PREVIEW_BYTES = 10 * 1024 * 1024;
 
