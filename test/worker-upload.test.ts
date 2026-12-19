@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import issue from '../api/submit-issue.ts';
 import uploadToken from '../api/upload-token.ts';
 import { signUploadToken } from '../src/lib/proxy-sign.ts';
-import legacyIssue from './fixtures/main-site/api/submit-issue.ts';
-import legacyUploadToken from './fixtures/main-site/api/upload-token.ts';
 
 const workerUrl = pathToFileURL(`${process.cwd()}/workers/src/index.js`).href;
 const { default: worker } = (await import(/* @vite-ignore */ workerUrl)) as {
@@ -24,12 +22,13 @@ async function upload(
   authorization = signUploadToken(env.WORKER_PROXY_SECRET, 'octocat'),
 ): Promise<Response> {
   const { token } = await authorization;
-  const headers = new Headers({
-    origin,
-    'x-openst-upload-token': token,
-    'x-openst-upload-user': 'octocat',
-  });
-  if (path.includes('wiki')) headers.set('authorization', 'Bearer fixture');
+  const headers = new Headers({ origin });
+  if (path.includes('wiki')) {
+    headers.set('authorization', 'Bearer fixture');
+  } else {
+    headers.set('x-openst-upload-token', token);
+    headers.set('x-openst-upload-user', 'octocat');
+  }
   if (contentLength) headers.set('content-length', contentLength);
 
   const form = new FormData();
@@ -48,7 +47,10 @@ async function upload(
 
 function mockRelay(failure?: string) {
   const relay = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url.endsWith('/user')) return Response.json({ login: 'octocat' });
+    if (url.endsWith('/user')) {
+      expect(new Headers(init?.headers).get('authorization')).toBe('token fixture');
+      return Response.json({ login: 'octocat' });
+    }
     if (url.startsWith('https://api.github.com/')) return Response.json({ number: 42 });
     const method = new URL(url).pathname.split('/').pop();
     const caption = init?.body instanceof FormData && init.body.get('caption');
@@ -69,10 +71,7 @@ describe('Worker archive uploads', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([
-    ['deployed', legacyUploadToken, legacyIssue],
-    ['new', uploadToken, issue],
-  ])('accepts %s site upload authorization and the Issue proxy request', async (_, authorize, createIssue) => {
+  it('accepts the site-issued upload token and the signed Issue proxy request', async () => {
     const authSecret = 'test-auth-secret';
     const salt = 'authjs.session-token';
     const cookie = await encode({ secret: authSecret, salt, token: { ghToken: 'submitter', login: 'octocat' } });
@@ -83,7 +82,7 @@ describe('Worker archive uploads', () => {
     relay.mockImplementationOnce((url, init) => worker.fetch(new Request(url, init), env));
     expect(
       (
-        await createIssue(
+        await issue(
           new Request(`${origin}/api/submit-issue`, {
             method: 'POST',
             headers,
@@ -92,7 +91,7 @@ describe('Worker archive uploads', () => {
         )
       ).status,
     ).toBe(200);
-    const auth = await authorize(new Request(`${origin}/api/upload-token`, { method: 'POST', headers }));
+    const auth = await uploadToken(new Request(`${origin}/api/upload-token`, { method: 'POST', headers }));
     expect(auth.status).toBe(200);
     const relayResult = await upload('/api/archive-upload', 1, undefined, auth.json());
     expect(relayResult.status).toBe(200);
@@ -128,6 +127,14 @@ describe('Worker archive uploads', () => {
       expect(relay.mock.calls.map(([url]) => url)).not.toEqual(
         expect.arrayContaining([expect.stringContaining('/getFile')]),
       );
+      if (path === '/api/wiki/submit-archive') {
+        const body = relay.mock.calls.find(([url]) => url.endsWith('/issues'))?.[1]?.body;
+        if (typeof body !== 'string') throw new Error('Expected a Wiki issue JSON body');
+        expect(JSON.parse(body)).toMatchObject({
+          body: expect.stringContaining('请在 Telegram 审核群下载存档。'),
+          labels: ['wiki'],
+        });
+      }
     },
   );
 

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { canonicalPayload, hmacHex, sha256Hex } from '../src/lib/proxy-sign.ts';
 
 interface OpenSTWorker {
   fetch(
@@ -52,10 +53,54 @@ describe('worker routes', () => {
   it('rejects an invalid proxy signature header', async () => {
     const res = await call('/api/admin/update-info', {
       method: 'POST',
-      headers: { 'x-openst-proxy-sig': 'bad' },
+      headers: { 'x-openst-proxy-v2': 'bad' },
     });
     expect(res.status).toBe(403);
     await expect(res.text()).resolves.toBe('Invalid proxy signature');
+  });
+
+  it.each(['/api/admin/update-info', '/api/submit-issue'])(
+    'rejects a fresh obsolete proxy signature on %s before calling upstream',
+    async (route) => {
+      const secret = 'test-proxy-secret';
+      const token = 'test-user-token';
+      const ts = String(Math.floor(Date.now() / 1000));
+      const body = JSON.stringify({ folder: 'sub-1', newInfo: { name: 'Edit' }, title: 'Submission' });
+      const hash = await sha256Hex(new TextEncoder().encode(body));
+      const upstream = vi.fn(async () => Response.json({ number: 42 }));
+      vi.stubGlobal('fetch', upstream);
+      const response = await worker.fetch(
+        new Request(`https://api.openstmc.com${route}`, {
+          method: 'POST',
+          headers: {
+            origin: 'https://openstmc.com',
+            'x-openst-proxy-gh-token': token,
+            'x-openst-proxy-ts': ts,
+            'x-openst-proxy-sig': await hmacHex(secret, canonicalPayload(ts, hash, token)),
+          },
+          body,
+        }),
+        { WORKER_PROXY_SECRET: secret },
+      );
+      expect(response.status).toBe(401);
+      expect(upstream).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects direct Worker credentials on the site Issue route', async () => {
+    const upstream = vi.fn(async () => Response.json({ number: 42 }));
+    vi.stubGlobal('fetch', upstream);
+    const response = await call('/api/submit-issue', {
+      method: 'POST',
+      headers: {
+        origin: 'https://openstmc.com',
+        cookie: 'gh_token=old-cookie',
+        authorization: 'Bearer old-token',
+      },
+      body: JSON.stringify({ title: 'Submission' }),
+    });
+    expect(response.status).toBe(401);
+    expect(upstream).not.toHaveBeenCalled();
   });
 
   it('reports health locally and refreshes upstream status in the background after expiry', async () => {

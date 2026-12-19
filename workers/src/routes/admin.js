@@ -2,7 +2,6 @@ import { resolveReleaseItem, resolveSession } from '../lib/github.js';
 import { decodeBase64Utf8, encodeBase64Bytes } from '../lib/encoding.js';
 import { getCORSHeaders } from '../lib/http.js';
 import { openAdminGrant } from '../lib/grant.js';
-import { adminRevision, readLegacyAdminUpload } from '../lib/legacy.js';
 import {
   MAX_ARCHIVE_BYTES,
   MAX_IMAGE_BYTES,
@@ -57,14 +56,14 @@ export async function handleAdmin({ request, env, config, proxy }) {
   const fail = (status, error) => Response.json({ error }, { status, headers });
   const conflict = () => fail(409, '稿件已变更，请刷新页面后重新编辑。');
   const fileAction = action === 'update-preview' || action === 'replace-litematic';
-  const grant = fileAction && (await openAdminGrant(request, env, action));
-  const token = grant ? grant.token : proxy?.token;
+  const grant = fileAction ? await openAdminGrant(request, env, action) : null;
+  const token = grant?.token ?? proxy?.token;
   if (!token) return new Response('Missing Token', { status: 401, headers });
   if (!(await resolveSession(token, config.ghRepo))?.isAdmin) return fail(403, 'Forbidden');
-  if (fileAction && !grant && !proxy?.legacy) return fail(403, 'Upload grant required');
+  if (fileAction && !grant) return fail(403, 'Upload grant required');
   let input;
   try {
-    input = grant || (fileAction ? await readLegacyAdminUpload(request) : await request.json());
+    input = grant ?? (await request.json());
   } catch {
     return fail(400, 'Invalid edit parameters');
   }
@@ -101,8 +100,7 @@ export async function handleAdmin({ request, env, config, proxy }) {
   };
   const revision = await folderRevision(commit.sha);
   if (!revision) return conflict();
-  const expected = grant ? grant.revision : adminRevision(input, proxy, revision);
-  if (!editState && expected !== revision) return conflict();
+  if (!editState && input.revision !== revision) return conflict();
   const ref = `?ref=${commit.sha}`;
   const meta = parseArchiveObject((await gh(`${dir}/.meta.json${ref}`)).content);
   if (!meta) return fail(502, 'Invalid .meta.json: expected a JSON object');
@@ -150,8 +148,8 @@ export async function handleAdmin({ request, env, config, proxy }) {
     const name = preview ? previewSourceName(input.name) : input.name;
     if (!name || (!preview && !isArchiveFileName(name))) return fail(400, 'Invalid filename');
     const limit = preview ? MAX_IMAGE_BYTES : MAX_ARCHIVE_BYTES;
-    const length = grant ? Number(request.headers.get('content-length')) : input.size;
-    const body = grant ? request.body : input.body;
+    const length = Number(request.headers.get('content-length'));
+    const body = request.body;
     if (!body || !Number.isSafeInteger(length) || length < 1 || length > limit) return fail(413, 'Invalid file size');
     const files = await gh(`${dir}${ref}`);
     for (const file of files) {
