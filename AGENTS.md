@@ -10,14 +10,10 @@
 - `pnpm run preview`：服务 `dist/client`；重新构建后重启预览，否则可能找不到新增的哈希资源。
 - `pnpm run test`：也需要初始化 `content/`；测试会自行重建稿件数据库。
 - `pnpm run test:e2e`：先 `pnpm run build`；首次用 `pnpm exec playwright install chromium` 安装浏览器；测试自行启动预览，本地会复用 3000 端口已有的服务。
-- `pnpm run build:vendor`：单独重建 `vendor/`、`webfonts/` 和投影预览器运行时资源。
-- `pnpm run worker:dev` 本地运行；`pnpm run worker:check` 仅打包，不部署。
 - `pnpm run worker:deploy` 是正式部署；手动工作流默认只检查，取消 `dry_run` 且从 `main` 运行才部署。
-- `pnpm run doctor`：React Doctor，仅供参考。
 
 ## 约束与踩坑
 
-- `overrides`、`allowBuilds` 放在 `pnpm-workspace.yaml`。
 - 质量门只收紧；`check:types`、`format:check`、`lint`、`check:emoji`、`worker:check`、`test`、`check:paths` 均须通过。
 - 干净安装后须能构建；新增构建工具须显式声明并钉版。
 - `vendor/`、`webfonts/`、`archive/data/database.json`、`sitemap.xml` 等生成物用命令重建，勿手改或提交。
@@ -30,4 +26,5 @@
 - `api/` 中相对导入不要带 `.ts` 或 `.tsx`；Vercel Edge 打包改扩展名，不重写导入路径。
 - Auth.js 路由在 `api/auth/` 显式建文件；Vercel 裸 `api/` 的 catch-all 只匹配一段。
 - 登录和登出用 Auth.js 的 `X-Auth-Return-Redirect` JSON 模式；表单 POST 的 OAuth 跳转会被 `form-action 'self'` 拦截。
+- `api.openstmc.com` 的 Cloudflare WAF 只放行白名单端点：新增 Worker 端点未加白时浏览器得到无 CORS 头的 403；优先复用现有端点（见 `keep-existing-platform-settings.adr.md`）。
 - Worker 密钥用 Secret；Wrangler 的远端配置差异可能打印 Text 变量原值。
