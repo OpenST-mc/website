@@ -55,7 +55,7 @@ const overallConfig: Record<OverallStatus, OverallConfig> = {
     text: '本地网络连接断开',
     dot: 'bg-zinc-600',
     badge: 'bg-zinc-800 text-zinc-500',
-    badgeText: 'LOCAL offlineEndpoint',
+    badgeText: 'LOCAL OFFLINE',
     desc: '请检查您的设备网络连接后再试',
     textColor: 'text-yellow-500',
   },
