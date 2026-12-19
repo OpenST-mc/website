@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import JSZip from 'jszip';
 import type { ArchiveItem } from '../src/lib/types';
 
+const previewInput = 'input[accept=".png,.jpg,.jpeg,.webp"]';
 const preview = {
   name: 'test.png',
   mimeType: 'image/png',
@@ -84,7 +85,7 @@ test('submission validates the packed size, then preserves inputs for a failed u
   await expect(page.getByRole('button', { name: '注销登录' })).toBeVisible();
 
   const submit = page.getByRole('button', { name: '确认并提交投稿' });
-  const image = page.locator('input[accept="image/*"]');
+  const image = page.locator(previewInput);
   const archive = page.locator('input[accept=".litematic,.zip"]');
   await expect(submit).toBeDisabled();
   await page.getByPlaceholder('作品名称').fill('Test build');
@@ -116,7 +117,7 @@ test('admin packer downloads the entered metadata and files and clears the form'
   await page.getByPlaceholder('作者').fill('Staff author');
   await page.getByPlaceholder('Markdown 简介...').fill('## Staff Markdown');
   await expect(page.getByRole('heading', { name: 'Staff Markdown' })).toBeVisible();
-  await page.locator('input[accept="image/*"]').setInputFiles(preview);
+  await page.locator(previewInput).setInputFiles(preview);
   await page.locator('input[accept=".litematic"]').setInputFiles(projection);
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Pack & Download' }).click();
@@ -131,7 +132,7 @@ test('admin packer downloads the entered metadata and files and clears the form'
     description: '## Staff Markdown',
   });
   await expect(page.getByPlaceholder('作品名称')).toHaveValue('');
-  await expect(page.locator('input[accept="image/*"]')).toHaveValue('');
+  await expect(page.locator(previewInput)).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Pack & Download' })).toBeDisabled();
 });
 
@@ -189,6 +190,7 @@ test('admin editor replaces the live preview and saves edited metadata', async (
   await expect(page.getByRole('heading', { name: 'Edited Markdown' })).toBeVisible();
   const chooserEvent = page.waitForEvent('filechooser');
   await page.getByText('更换预览图', { exact: true }).click();
+  await expect(page.locator(previewInput)).toBeAttached();
   await (await chooserEvent).setFiles(preview);
   await expect(page.getByRole('img', { name: 'Edited build 预览图' })).toHaveAttribute('src', /^blob:/);
   await expect(page.getByText(/预览图上传成功/)).toBeVisible();

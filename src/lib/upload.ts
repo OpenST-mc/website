@@ -2,7 +2,9 @@
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
-export const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.avif'];
+/** archive CI 的图片源格式白名单（scripts/build.js 的 IMG_EXTS）。 */
+export const PREVIEW_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
+export const PREVIEW_ACCEPT = PREVIEW_EXTENSIONS.join(',');
 export const ARCHIVE_EXTENSIONS = ['.litematic', '.zip', '.rar'];
 export const SUBMISSION_ARCHIVE_EXTENSIONS = ['.litematic', '.zip'];
 
@@ -30,4 +32,8 @@ export function validateUploadFile(file: File, options: FileValidationOptions): 
     return `${options.label}格式不支持，仅接受 ${options.extensions.join(' / ')}`;
   }
   return null;
+}
+
+export function validatePreviewFile(file: File, maxBytes = MAX_UPLOAD_BYTES): string | null {
+  return validateUploadFile(file, { extensions: PREVIEW_EXTENSIONS, label: '预览图', maxBytes });
 }

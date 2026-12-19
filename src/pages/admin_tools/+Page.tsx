@@ -3,7 +3,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { DEFAULT_DESC, buildInfoJson, flattenTagConfig, sanitizeZipName } from '../../lib/packer';
 import { notify } from '../../lib/notify';
-import { IMAGE_EXTENSIONS, validateUploadFile } from '../../lib/upload';
+import { PREVIEW_ACCEPT, validatePreviewFile, validateUploadFile } from '../../lib/upload';
 import { MaterialIcon } from '../../components/MaterialIcon';
 import '../../../css/ArchiveInput.css';
 import './admin_tools.css';
@@ -39,7 +39,7 @@ export default function Page() {
   const handlePreviewFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     if (file) {
-      const invalid = validateUploadFile(file, { extensions: IMAGE_EXTENSIONS, label: '预览图' });
+      const invalid = validatePreviewFile(file);
       if (invalid) {
         notify('error', invalid);
         e.target.value = '';
@@ -144,7 +144,7 @@ export default function Page() {
                   ref={previewInputRef}
                   onChange={handlePreviewFile}
                   className="sr-only peer"
-                  accept="image/*"
+                  accept={PREVIEW_ACCEPT}
                 />
               </label>
               <label className="border-2 border-dashed border-slate-700 p-4 rounded-2xl text-center cursor-pointer hover:border-[#40B5AD]/50 hover:bg-[#40B5AD]/5 transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#40B5AD]">
