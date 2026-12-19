@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import type { ArchiveItem } from '../src/lib/types';
+import type { ArchiveItem } from '../src/lib/contracts/types';
 
 test('legacy favorites keep shared and missing names and migrate only unique names', async ({ page, request }) => {
   const catalog = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];

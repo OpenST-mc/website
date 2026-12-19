@@ -1,4 +1,4 @@
-import { archiveUploadKey, deriveWorkerKey } from '../../../src/lib/worker-keys.ts';
+import { archiveUploadKey, deriveWorkerKey } from '../../../src/lib/auth/worker-keys.ts';
 
 // Keep hashing, HMAC and signature verification aligned with the site
 // proxy.

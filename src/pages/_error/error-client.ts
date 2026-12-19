@@ -1,5 +1,5 @@
-import { fetchJson } from '../../lib/http';
-import { isSubId, parseDatabase } from '../../lib/schema';
+import { fetchJson } from '../../lib/http/http';
+import { isSubId, parseDatabase } from '../../lib/contracts/schema';
 
 function initErrorPage(): void {
   const segment = window.location.pathname.split('/').pop() ?? '';

@@ -1,4 +1,4 @@
-import { toJsonLd } from '../../lib/schema';
+import { toJsonLd } from '../../lib/contracts/schema';
 import '../../../css/input.css';
 
 function BypassOverlay() {

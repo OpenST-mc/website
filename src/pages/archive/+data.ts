@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { categories } from '../../lib/config';
-import { calculateDynamicTags } from '../../lib/logic';
-import { parseDatabase } from '../../lib/schema';
-import type { ArchiveData } from '../../lib/types';
-import { pageSize } from './constants';
+import { categories } from '../../lib/archive/config';
+import { calculateDynamicTags } from '../../lib/archive/logic';
+import { parseDatabase } from '../../lib/contracts/schema';
+import type { ArchiveData } from '../../lib/contracts/types';
+import { pageSize } from '../../features/archive/constants';
 
 // Prerender card fields, the count and sidebar tags.
 /**

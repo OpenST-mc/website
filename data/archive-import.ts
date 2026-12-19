@@ -1,5 +1,5 @@
 // Map and validate archive CI output without filesystem side effects.
-import { archiveImages } from '../src/lib/archive-images.ts';
+import { archiveImages } from '../src/lib/archive/archive-images.ts';
 
 /** Archive CI metadata accepted by the site importer. */
 export interface ArchiveIndexEntry {

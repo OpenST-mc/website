@@ -32,7 +32,7 @@ async function build() {
   const viewerDir = path.join(root, 'apps/extra/litematic-preview/resource');
   await buildViewerPack(viewerDir);
   await esbuild.build({
-    entryPoints: ['src/pages/litematic-preview/mesh-worker.ts'],
+    entryPoints: ['src/features/litematic-preview/engine/mesh-worker.ts'],
     bundle: true,
     format: 'esm',
     target: 'es2022',

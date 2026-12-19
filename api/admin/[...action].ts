@@ -1,8 +1,8 @@
 import { encode } from '@auth/core/jwt';
-import { hasRepoPush } from '../../src/lib/admin-policy';
-import { proxyHeaders, validateWrite } from '../../src/lib/proxy-sign';
-import { readEdgeSession } from '../../src/lib/edge-session';
-import { adminGrantSalt, adminUploadKey, deriveWorkerKey } from '../../src/lib/worker-keys';
+import { hasRepoPush } from '../../src/lib/auth/admin-policy';
+import { proxyHeaders, validateWrite } from '../../src/lib/auth/proxy-sign';
+import { readEdgeSession } from '../../src/lib/auth/edge-session';
+import { adminGrantSalt, adminUploadKey, deriveWorkerKey } from '../../src/lib/auth/worker-keys';
 
 // ADR-005: authenticated administrator proxy.
 // Verify the Auth.js session before signing for the Worker. Keep

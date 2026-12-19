@@ -36,7 +36,7 @@ const viewerExports = new Set([
 ]);
 
 function checkViewerCalls() {
-  const program = ts.createProgram(['src/pages/litematic-preview/mesh-worker.ts'], {
+  const program = ts.createProgram(['src/features/litematic-preview/engine/mesh-worker.ts'], {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,

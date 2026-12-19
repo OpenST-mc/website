@@ -1,4 +1,4 @@
-import { authHandler } from '../../src/lib/auth-server';
+import { authHandler } from '../../src/lib/auth/auth-server';
 
 // Explicit Auth.js route for /api/auth/signin.
 /** Run this endpoint on the Vercel Edge runtime. */
