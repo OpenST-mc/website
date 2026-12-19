@@ -1,7 +1,6 @@
 // 公开端点：投稿中继、Telegram 下载代理、Issue 提交、健康检查与 Wiki 提交。
 import { verifyUploadToken } from '../lib/crypto.js';
 import { checkCSRF, getAuthToken, getCORSHeaders, hitRateBucket, isRateLimited } from '../lib/http.js';
-import { replaceLegacyReviewLink, reviewMarker } from '../lib/legacy.js';
 import { MAX_ARCHIVE_BYTES } from '../lib/validation.js';
 
 const MAX_TELEGRAM_DOWNLOAD_BYTES = 20 * 1024 * 1024;
@@ -100,7 +99,6 @@ export async function handleArchiveUpload({ request, env, url, config }) {
 
   const headers = getCORSHeaders(request);
   if (zipFile.size > MAX_TELEGRAM_DOWNLOAD_BYTES) {
-    if (uploader.legacy) return Response.json({ success: true, downloadUrl: reviewMarker }, { headers });
     return Response.json({ success: true }, { headers });
   }
 
@@ -149,8 +147,7 @@ export async function handleSubmitIssue({ request, proxyToken }) {
     return new Response('Too Many Requests', { status: 429, headers: getCORSHeaders(request) });
   }
 
-  const token = proxyToken || getAuthToken(request);
-  if (!token) {
+  if (!proxyToken) {
     return new Response('Unauthorized', { status: 401, headers: getCORSHeaders(request) });
   }
 
@@ -162,7 +159,7 @@ export async function handleSubmitIssue({ request, proxyToken }) {
 
   const payload = await request.json();
   const title = String(payload.title || '').slice(0, 256);
-  const body = replaceLegacyReviewLink(String(payload.body || '').slice(0, 65536));
+  const body = String(payload.body || '').slice(0, 65536);
 
   if (!title) {
     return new Response('Missing title', { status: 400, headers: getCORSHeaders(request) });
@@ -174,7 +171,7 @@ export async function handleSubmitIssue({ request, proxyToken }) {
   const issueRes = await fetch('https://api.github.com/repos/OpenST-mc/Submissions/issues', {
     method: 'POST',
     headers: {
-      Authorization: `token ${token}`,
+      Authorization: `token ${proxyToken}`,
       'User-Agent': 'OpenST-Portal',
       Accept: 'application/vnd.github.v3+json',
       'Content-Type': 'application/json',

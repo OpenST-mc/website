@@ -75,6 +75,7 @@ test('submission validates the packed size, then preserves inputs for a failed u
       title: '[档案馆] Test build @Test author',
       body: expect.stringContaining('## Test Markdown'),
     });
+    expect(route.request().postDataJSON().body).toContain('请在 Telegram 审核群下载投稿全量包。');
     await route.fulfill({ json: { html_url: issueUrl } });
   });
 

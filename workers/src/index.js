@@ -50,12 +50,11 @@ async function route(request, env, ctx) {
   // --- [安全防线 1]：从 env 安全注入密钥，杜绝明文泄露 ---
   const config = getConfig(env);
 
-  // --- [0] 方案 B（ADR-005）：Vercel 已认证代理的服务签名（仅 admin 端点）---
+  // --- [0] 方案 B（ADR-005）：Vercel 已认证代理的服务签名 ---
   let proxy = null;
   if (url.pathname.startsWith('/api/admin/') || url.pathname === '/api/submit-issue') {
     proxy = await verifyWorkerProxy(request, env);
-    const hasSig = request.headers.has('x-openst-proxy-v2') || request.headers.has('x-openst-proxy-sig');
-    if (!proxy && hasSig) {
+    if (!proxy && request.headers.has('x-openst-proxy-v2')) {
       return new Response('Invalid proxy signature', { status: 403, headers: getCORSHeaders(request) });
     }
   }
