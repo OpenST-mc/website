@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { httpFetch, readJsonSafe } from '../lib/http';
+import { readJsonSafe } from '../lib/http';
 import { notify } from '../lib/notify';
 import { parseHealthExtra } from '../lib/schema';
 
-const PORTAL_URL = 'https://openst.qzz.io/archive/不要动这是占位符！.txt';
-const API_HEALTH_URL = 'https://openstsubmission.linvin.net/health';
-const CDN_HEALTH_URL = 'https://cdn.linvin.net/gh/OpenST-mc/archive@main/README.md';
+const PORTAL_URL = '/';
+const API_HEALTH_URL = 'https://api.openstmc.com/health';
+const CDN_HEALTH_URL = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/main/README.md';
 
-export type EndpointStatus = 'unknown' | 'online' | 'offline';
-export type OverallStatus = 'loading' | 'operational' | 'partial_outage' | 'major_outage' | 'offline';
+export type EndpointStatus = 'unknown' | 'unverified' | 'online' | 'offline';
+export type OverallStatus = 'loading' | 'unverified' | 'operational' | 'partial_outage' | 'major_outage' | 'offline';
 
 export interface EndpointState {
   status: EndpointStatus;
@@ -26,6 +26,34 @@ const INITIAL: HealthData = {
   api: { status: 'unknown', ping: null },
   cdn: { status: 'unknown', ping: null },
 };
+
+const OFFLINE: EndpointState = { status: 'offline', ping: null };
+
+async function probe(url: string): Promise<HealthData['api']> {
+  const start = Date.now();
+  const options: RequestInit = {
+    method: url === API_HEALTH_URL ? 'GET' : 'HEAD',
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(6000),
+  };
+
+  try {
+    const response = await fetch(url, options).catch((error: unknown) => {
+      if (url !== CDN_HEALTH_URL || !(error instanceof TypeError)) throw error;
+      // CDN 错误页可能没有 CORS 头。参见 src/hooks/opaque-health-is-unverified.adr.md。
+      // 浏览器要求 no-cors 请求允许重定向。
+      return fetch(url, { ...options, mode: 'no-cors', redirect: 'follow' });
+    });
+    if (response.type === 'opaque') return { status: 'unverified', ping: null };
+    if (!response.ok) return OFFLINE;
+    const ping = Date.now() - start;
+    const extra = url === API_HEALTH_URL ? parseHealthExtra(await readJsonSafe(response)) : {};
+    return { status: 'online', ping, ...extra };
+  } catch {
+    return OFFLINE;
+  }
+}
 
 export interface HealthCheck {
   data: HealthData;
@@ -47,36 +75,19 @@ export function useHealthCheck(): HealthCheck {
     inFlight.current = true;
     try {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setData({ portal: OFFLINE, api: OFFLINE, cdn: OFFLINE });
         setOverall('offline');
         return;
       }
 
-      const vStart = Date.now();
-      const portalPromise = httpFetch(PORTAL_URL, { mode: 'no-cors', cache: 'no-store', timeoutMs: 6000, retries: 1 })
-        .then((): EndpointState => ({ status: 'online', ping: Date.now() - vStart }))
-        .catch((): EndpointState => ({ status: 'offline', ping: null }));
-
-      const wStart = Date.now();
-      const apiPromise = httpFetch(API_HEALTH_URL, { cache: 'no-store', timeoutMs: 6000, retries: 1 })
-        .then(readJsonSafe)
-        .then((raw): HealthData['api'] => {
-          const extra = parseHealthExtra(raw);
-          return { status: 'online', ping: Date.now() - wStart, ...extra };
-        })
-        .catch((): HealthData['api'] => ({ status: 'offline', ping: null }));
-
-      const cStart = Date.now();
-      const cdnPromise = httpFetch(CDN_HEALTH_URL, { mode: 'no-cors', cache: 'no-store', timeoutMs: 6000, retries: 1 })
-        .then((): EndpointState => ({ status: 'online', ping: Date.now() - cStart }))
-        .catch((): EndpointState => ({ status: 'offline', ping: null }));
-
-      const [portal, api, cdn] = await Promise.all([portalPromise, apiPromise, cdnPromise]);
+      const [portal, api, cdn] = await Promise.all([probe(PORTAL_URL), probe(API_HEALTH_URL), probe(CDN_HEALTH_URL)]);
       setData({ portal, api, cdn });
 
-      if (portal.status === 'online' && api.status === 'online' && cdn.status === 'online') setOverall('operational');
-      else if (portal.status === 'offline' && api.status === 'offline' && cdn.status === 'offline')
-        setOverall('major_outage');
-      else setOverall('partial_outage');
+      const statuses = [portal.status, api.status, cdn.status];
+      if (statuses.every((status) => status === 'offline')) setOverall('major_outage');
+      else if (statuses.includes('offline')) setOverall('partial_outage');
+      else if (statuses.includes('unverified')) setOverall('unverified');
+      else setOverall('operational');
     } finally {
       inFlight.current = false;
     }
@@ -90,7 +101,9 @@ export function useHealthCheck(): HealthCheck {
 
   const copyDebug = useCallback(() => {
     const d = dataRef.current;
-    const info = `OpenST Status Report\n---\nPortal: ${d.portal.status === 'online' ? `${d.portal.ping}ms` : 'Error'}\nAPI: ${d.api.status === 'online' ? `${d.api.ping}ms` : 'Error'}\nNode: ${d.api.region || 'Unknown'}\nUpstream: ${d.api.upstream || 'Unknown'}\nTime: ${new Date().toISOString()}`;
+    const statusText = (endpoint: EndpointState) =>
+      endpoint.status === 'online' ? `${endpoint.ping}ms` : endpoint.status;
+    const info = `OpenST Status Report\n---\nPortal: ${statusText(d.portal)}\nAPI: ${statusText(d.api)}\nCDN: ${statusText(d.cdn)}\nNode: ${d.api.region || 'Unknown'}\nUpstream: ${d.api.upstream || 'Unknown'}\nTime: ${new Date().toISOString()}`;
     navigator.clipboard
       .writeText(info)
       .then(() => notify('success', '诊断信息已复制到剪贴板'))
