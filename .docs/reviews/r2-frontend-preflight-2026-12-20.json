@@ -1,0 +1,102 @@
+{
+  "checkedAt": "2026-12-20T22:11:58.035Z",
+  "releaseWorktree": "C:\\Users\\weizh\\.codex\\worktrees\\r2-frontend\\openst-web",
+  "sourceCommit": "15b839896220213bc4507922c09ea93a6a79b7b3",
+  "pinnedContent": "320382e08ee11fdee3d88142a30bd41a3674037d",
+  "originalContentUnchanged": "5319ab35c09f23a9b4cd60ad88ebf6a911a527c6",
+  "productionDeployed": true,
+  "blocker": null,
+  "checks": {
+    "fullBuild": "passed",
+    "fullUnitSuite": {
+      "files": 46,
+      "tests": 291,
+      "passed": true
+    },
+    "submissionE2e": "passed against full built site using mocked write responses",
+    "types": "passed",
+    "lint": "passed",
+    "formatting": "passed",
+    "style": "passed",
+    "emoji": "passed",
+    "paths": "passed",
+    "dependencyAudit": "zero findings",
+    "frontendParsesRealR2ResourceContract": true
+  },
+  "buildWarnings": [
+    "Existing minified chunk exceeds 500 kB; threshold unchanged"
+  ],
+  "realR2Resources": [
+    {
+      "kind": "archive",
+      "url": "https://api.openstmc.com/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+      "status": 200,
+      "bytes": 318,
+      "challenge": false,
+      "cors": "https://openstmc.com"
+    },
+    {
+      "kind": "preview",
+      "url": "https://api.openstmc.com/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+      "status": 200,
+      "bytes": 68,
+      "challenge": false,
+      "cors": "https://openstmc.com"
+    }
+  ],
+  "currentProductionPage": {
+    "status": 429,
+    "uploadEntries": [],
+    "browser": {
+      "formVisible": true,
+      "sevenDayNoticeCount": 0,
+      "consoleErrorsOrWarnings": []
+    }
+  },
+  "authenticatedProductionUpload": "not tested; user deferred credentials",
+  "githubIssueCreated": false,
+  "baseSourceCommit": "daed7002de6156f6aa3f069b34ebed038389a340",
+  "deployment": {
+    "method": "existing Vercel Git integration",
+    "project": "open-st/website",
+    "branch": "codex/r2-frontend-release",
+    "previewId": "DwmTxAWsHBMirdEXxh3PHPMBzWnD",
+    "previewStatus": "success",
+    "productionStatus": "success",
+    "previewCompletedAt": "2026-12-20T22:16:42Z",
+    "previewBrowser": "not verified: existing team access protection retained",
+    "productionId": "5PbR9UxBQqXJcjtwvcjoaXxwyjJJ",
+    "mainAdvancedWithoutForce": true,
+    "productionCompletedAt": "2026-12-20T22:19:15Z",
+    "productionUrl": "https://openstmc.com/upload"
+  },
+  "productionBrowserVerification": {
+    "formVisible": true,
+    "sevenDayNoticeVisible": true,
+    "submitDisabledUntilFilesProvided": true,
+    "consoleErrorsOrWarnings": [],
+    "uploadAsset": "/assets/entries/src_pages_upload.CyJTejEf.js"
+  },
+  "postDeployR2Resources": [
+    {
+      "kind": "archive",
+      "status": 200,
+      "bytes": 318,
+      "challenge": false
+    },
+    {
+      "kind": "preview",
+      "status": 200,
+      "bytes": 68,
+      "challenge": false
+    }
+  ],
+  "githubChecks": {
+    "ci": "success",
+    "reactDoctor": "success",
+    "codeQL": "success",
+    "pagesBuildDeployment": "success"
+  },
+  "githubCiRun": "https://github.com/OpenST-mc/website/actions/runs/50687509706",
+  "completedAt": "2026-12-20T22:20:49.298Z"
+}

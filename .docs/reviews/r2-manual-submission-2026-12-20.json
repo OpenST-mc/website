@@ -1,0 +1,45 @@
+{
+  "verifiedAt": "2026-12-20T22:26:01.123Z",
+  "frontendCommit": "15b839896220213bc4507922c09ea93a6a79b7b3",
+  "submissionPerformedBy": "user manually in production",
+  "agentCreatedOrChangedIssue": false,
+  "issue": {
+    "number": 129,
+    "url": "https://github.com/OpenST-mc/Submissions/issues/129",
+    "author": "Linvin-1233",
+    "createdAt": "2026-12-20T22:23:36Z"
+  },
+  "frontendContractAccepted": true,
+  "sevenDayNotice": true,
+  "expiresAt": "2026-12-27T22:23:35.104Z",
+  "verifiedResources": [
+    {
+      "kind": "archive",
+      "url": "https://api.openstmc.com/tmp/submissions/6f847a9e-6078-4055-b3e1-5fc8224cb0d3/archive.zip",
+      "getStatus": 200,
+      "headStatus": 200,
+      "bytes": 1747607,
+      "contentType": "application/zip",
+      "challenge": false,
+      "noStore": true,
+      "nosniff": true,
+      "cors": "https://openstmc.com"
+    },
+    {
+      "kind": "preview",
+      "url": "https://api.openstmc.com/tmp/submissions/6f847a9e-6078-4055-b3e1-5fc8224cb0d3/preview.jpg",
+      "getStatus": 200,
+      "headStatus": 200,
+      "bytes": 1736431,
+      "contentType": "image/jpeg",
+      "challenge": false,
+      "noStore": true,
+      "nosniff": true,
+      "cors": "https://openstmc.com"
+    }
+  ],
+  "archiveValidZip": true,
+  "archivePreviewMatchesStandalonePreview": true,
+  "authenticatedUploadEvidence": "User manual test followed by a new production review issue and matching stored R2 resources; no token or request trace accessed",
+  "result": "passed"
+}
