@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react';
 import { archiveImages } from '../../../lib/archive/archive-images';
-import { getSafePath } from '../../../lib/archive/logic';
+import { getSafePath } from '../../../lib/archive/content-url.js';
 
 interface ArchivePictureProps extends ComponentPropsWithRef<'img'> {
   kind: keyof typeof archiveImages;

@@ -27,11 +27,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('serves share metadata without fetching the live database', async () => {
+it('serves encoded share image URLs without fetching the live database', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const previewItem = database.find((entry) => entry.sub_id === 'sub-1782403150143')!;
   const res = response();
-  await share({ query: { id: item.sub_id } }, res);
-  expect(res.send.mock.calls[0]?.[0]).toContain('og:title');
+  await share({ query: { id: previewItem.sub_id } }, res);
+  const html = res.send.mock.calls[0]?.[0] as string;
+  expect(html).toContain('og:title');
+  for (const name of ['og:image', 'twitter:image', 'image']) {
+    const image = html.match(new RegExp(`="${name}" content="([^"]+)"`))?.[1];
+    expect(image).toContain('%5B1.19%2B%5D');
+    const url = new URL(image!);
+    expect(url.origin).toBe('https://openstmc.com');
+    expect(decodeURIComponent(url.pathname)).toBe(previewItem.preview);
+  }
 });
 
 it('redirects aliases and stable IDs to the deployed archive commit, including raw downloads', async () => {
