@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { afterAll, beforeAll, expect, it, vi } from 'vite-plus/test';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -9,7 +8,6 @@ import { downloadMiddleware } from '../../scripts/download-middleware.ts';
 import type { DownloadManifest } from '../../data/download-contract.ts';
 
 const root = process.cwd();
-execFileSync(process.execPath, ['data/build.ts']);
 const manifest: DownloadManifest = JSON.parse(readFileSync('data/litematic-downloads.json', 'utf8'));
 const database: { sub_id: string; id: string; category: string; filename: string }[] = JSON.parse(
   readFileSync('archive/data/database.json', 'utf8'),

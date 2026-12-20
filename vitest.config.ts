@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   test: {
+    globalSetup: ['test/setup-archive.ts'],
     // Bound jsdom and config-loader workers to avoid CPU contention.
     maxWorkers: 4,
     environment: 'jsdom',

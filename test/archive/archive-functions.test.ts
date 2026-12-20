@@ -4,8 +4,6 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { ArchiveItem } from '../../src/lib/contracts/types';
 
-// Generate the lookup just as a clean Vercel build would.
-execFileSync(process.execPath, ['data/build.ts']);
 const database: ArchiveItem[] = JSON.parse(readFileSync('archive/data/database.json', 'utf8'));
 const item = database.find((entry) => entry.filename)!;
 const { default: download } = await import(/* @vite-ignore */ `${process.cwd()}/api/download.js`);

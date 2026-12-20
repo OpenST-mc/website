@@ -9,7 +9,7 @@ Verified locally on Windows/amd64 with Go 1.27.0.
 - Archive tooling/CI checkpoint before conversion: 3273171.
 - Archive filter activation and normalized content: 3ee2a0ae811f58ba3a67a30e7d47e9189313b042, branch codex/litematic-storage.
 - The final website content pin advances to that converted archive commit after verification.
-- Initial local verification preceded publication of the feature branches. Draft PRs now hold the changes; no main update or deployment has been performed. Deploy compatibility before publishing converted archive main.
+- Initial local verification preceded publication of the feature branches. Draft PRs now hold the changes; no main update or production deployment has been performed. Deploy compatibility before publishing converted archive main.
 
 ## Results
 
@@ -36,7 +36,7 @@ Verified locally on Windows/amd64 with Go 1.27.0.
 - Archive Windows and Ubuntu Actions passed: https://github.com/OpenST-mc/archive/actions/runs/50558760385.
 - The website's Linux Go bootstrap fallback branch was not executed locally. The same pinned Go archive was downloaded and SHA-256 verified for WSL tests.
 - Draft review and live website Linux CI: https://github.com/OpenST-mc/website/pull/53; archive review: https://github.com/OpenST-mc/archive/pull/2.
-- Vercel production behavior has not been tested on a deployment. Local routing/browser tests and configuration checks passed.
+- The automatic Vercel PR preview build passed. Unauthenticated download probes redirect to Vercel login, so preview download bytes were not asserted. Production has not been deployed.
 - Existing dependency/tool banners and the large-chunk build warning remained; no quality gate was disabled.
 
 ## Local development
@@ -44,3 +44,7 @@ Verified locally on Windows/amd64 with Go 1.27.0.
 Build preparation deliberately does not configure Git filters. A restored consumer checkout can therefore appear dirty.
 Developers who edit the archive submodule can run go run ./cmd/litematic setup from content to install its local filter.
 The verification worktree does so only after proving the unconfigured build/download path works. Its index was then refreshed and git write-tree was checked against HEAD: the stored tree is unchanged and the development checkout is clean.
+
+## Clean-checkout CI regression
+
+The first website quality job exposed a missing generated catalog during test import. Per-suite data preparation could finish after another suite imported the catalog. A clean local run without archive/data/database.json reproduced the failure. Vitest global setup now prepares the archive once before any test module loads; redundant per-suite generation was removed. All 280 tests pass from that clean state, with no tests or quality rules disabled.
