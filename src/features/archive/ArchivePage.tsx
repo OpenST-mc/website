@@ -16,6 +16,7 @@ import type { ArchiveCardItem, ArchiveData, ArchiveItem } from '../../lib/contra
 import { parseSubIdFromSearch, toJsonLd } from '../../lib/contracts/schema';
 import { useSession } from '../auth/hooks/useSession';
 import { signIn, signOut } from '../../lib/auth/auth';
+import { logConsoleWarning } from '../../lib/feedback/console-warning';
 import { NavBar } from '../../components/layout/NavBar';
 import { SideBar } from './components/SideBar';
 import { DetailModal } from './components/DetailModal';
@@ -109,13 +110,7 @@ export default function Page() {
     document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : 'OpenST Archive';
   }, [detailItem, detailTarget]);
 
-  useEffect(() => {
-    console.log(
-      '%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。',
-      'color: #333; font-size: 16px; font-weight: bold;',
-      'color: red; font-size: 14px;',
-    );
-  }, []);
+  useEffect(logConsoleWarning, []);
 
   const toggleTag = (cat: string, tag: string) => {
     setCurrentPage(1);
