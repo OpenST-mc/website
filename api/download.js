@@ -2,12 +2,14 @@
 // GET /api/download accepts a stable sub_id or submission folder
 // name.
 // Download counters use Upstash Redis.
-// （UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN）；
+// Configure UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.
 // Missing Redis configuration must not prevent downloads.
 import { Redis } from '@upstash/redis';
 import crypto from 'node:crypto';
 
 import { archiveRevision, lookupItem, stableId } from '../data/function-index.js';
+import downloads from '../data/litematic-downloads.json' with { type: 'json' };
+import { resolveOriginalDownload } from '../data/download-contract.js';
 const RAW_BASE = 'https://raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
 const PROXY_BASE = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
 
@@ -24,8 +26,8 @@ function getRedis() {
   return redisClient;
 }
 
-function badRequest(res, message) {
-  res.statusCode = 400;
+function fail(res, status, message) {
+  res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify({ error: message }));
 }
@@ -45,9 +47,22 @@ function sanitizeId(id) {
 }
 
 export default async function handler(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    return fail(res, 405, 'Method not allowed');
+  }
+  if (req.query.rev !== undefined || req.query.path !== undefined) {
+    if (req.query.id !== undefined) return fail(res, 400, 'Choose current or historical download');
+    const file = resolveOriginalDownload(downloads, req.query.rev, req.query.path);
+    if (file.status !== 200) return fail(res, file.status, file.error);
+    res.statusCode = 302;
+    res.setHeader('Location', file.url);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end();
+  }
   const rawId = req.query.id;
   const id = sanitizeId(rawId);
-  if (!id) return badRequest(res, 'Invalid id');
+  if (!id) return fail(res, 400, 'Invalid id');
 
   const item = lookupItem(id);
   if (!item || !item.filename) {
@@ -61,8 +76,14 @@ export default async function handler(req, res) {
   const repoPath = [item.folderPath, item.filename]
     .map((part) => String(part).split('/').map(encodeURIComponent).join('/'))
     .join('/');
-  const target = `${PROXY_BASE}/${repoPath}`;
-  const rawTarget = `${RAW_BASE}/${repoPath}`;
+  let target = `${PROXY_BASE}/${repoPath}`;
+  let rawTarget = `${RAW_BASE}/${repoPath}`;
+  if (item.filename.toLowerCase().endsWith('.litematic')) {
+    const file = resolveOriginalDownload(downloads, archiveRevision, `${item.folderPath}/${item.filename}`);
+    if (file.status !== 200) return fail(res, file.status, file.error);
+    target = file.url;
+    rawTarget = file.url;
+  }
 
   // Skip unavailable Redis counters without blocking the download.
   const redis = getRedis();
@@ -90,7 +111,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // The raw=1 option bypasses the CDN and links directly to GitHub.
+  // Projection downloads always resolve to prepared original bytes.
   res.statusCode = 302;
   res.setHeader('Location', req.query.raw ? rawTarget : target);
   res.setHeader('Cache-Control', 'no-store');

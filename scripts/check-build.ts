@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import type { DownloadManifest } from '../data/download-contract.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -42,7 +44,7 @@ const routes: Array<{ route: string; file: string; clientEntry?: string }> = [
 ];
 
 // Require these public asset directories in the final output.
-const requiredAssets = ['content', 'assets/images', 'assets/fonts', 'webfonts'];
+const requiredAssets = ['content', 'assets/images', 'assets/fonts', 'webfonts', 'archive-downloads'];
 
 const versionedViewerSource = `${viewerResourceUrl}:version(${viewerVersionPattern})`;
 // Keep immutable cache headers on versioned static resources.
@@ -162,6 +164,29 @@ if (!fs.existsSync(dbFile)) {
       }
     }
   }
+}
+
+// Verify bytes after copying, including legacy content preview paths.
+const downloads: DownloadManifest = JSON.parse(
+  fs.readFileSync(path.join(root, 'data/litematic-downloads.json'), 'utf8'),
+);
+const checkProjection = (relative: string, file: { sha256: string; size: number }) => {
+  const filename = path.join(out, relative);
+  if (!fs.existsSync(filename)) {
+    fail('Missing original projection: ' + relative);
+    return;
+  }
+  const bytes = fs.readFileSync(filename);
+  if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== file.sha256) {
+    fail('Original projection bytes differ: ' + relative);
+  }
+};
+for (const file of Object.values(downloads.files)) checkProjection('archive-downloads/' + file.sha256, file);
+for (const [relative, blob] of Object.entries(downloads.trees[downloads.revisions[downloads.revision]!]!)) {
+  checkProjection('content/' + relative, downloads.files[blob]!);
+}
+for (const relative of ['content/.cache', 'content/.git', 'content/cmd', 'content/scripts', 'content/test']) {
+  if (fs.existsSync(path.join(out, relative))) fail('Private build input published: ' + relative);
 }
 
 // Verify CSP restrictions and static resource cache headers.

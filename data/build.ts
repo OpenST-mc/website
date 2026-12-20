@@ -1,4 +1,5 @@
 import { mapConcurrent } from './concurrency.ts';
+import { prepareArchive, writeGeneratedFile } from '../scripts/prepare-archive.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -64,6 +65,7 @@ async function collectFolderRecords(paths = ['']): Promise<FolderRecord[]> {
 }
 
 async function build(): Promise<void> {
+  prepareArchive(root);
   console.log('正在导入 archive CI 数据库（content/data/index.json）...');
   console.time('导入耗时');
 
@@ -114,9 +116,9 @@ async function build(): Promise<void> {
     }),
   );
   await fs.mkdir(path.dirname(outputFile), { recursive: true });
-  await fs.writeFile(path.join(root, 'data/function-index.json'), JSON.stringify({ revision, aliases, items }));
+  writeGeneratedFile(path.join(root, 'data/function-index.json'), JSON.stringify({ revision, aliases, items }));
 
-  await fs.writeFile(outputFile, JSON.stringify(database, null, 4));
+  writeGeneratedFile(outputFile, JSON.stringify(database, null, 4));
 
   console.log(`导入成功：${database.length} 个稿件（sub-id 由 archive CI/CD 维护）`);
   console.timeEnd('导入耗时');

@@ -19,6 +19,10 @@ OpenST的官方网站
 
 目录明细和新增文件的归属规则见[功能目录约定](src/organize-code-by-feature.adr.md)。
 
+## Litematic 构建与下载
+
+构建会调用 content 子模块中的 Go 工具，还原当前投影并导出可达历史的原始下载文件。当前下载接口保持不变；历史版本使用 `/api/download?rev=<完整提交SHA>&path=<仓库内路径>`。详情见[接入和发布顺序](.docs/migration/litematic-downloads.md)。
+
 ## 鸣谢 & 参考 (Acknowledgments)
 
 本项目的实现离不开以下优秀开源项目的启发与代码支持：
@@ -28,7 +32,7 @@ OpenST的官方网站
 
 ## 部署方法：
 
-> 前置：Node ≥ 24.22.1（见 `engines`）与 pnpm（`packageManager` 已钉版；`corepack enable` 或全局安装 pnpm 即可）。
+> 前置：Node ≥ 24.22.1（见 `engines`）、Go ≥ 1.24 与 pnpm（`packageManager` 已钉版；`corepack enable` 或全局安装 pnpm 即可）。
 
 1. 初次设置
 

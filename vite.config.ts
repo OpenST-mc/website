@@ -4,6 +4,7 @@ import { defineConfig, lazyPlugins, type Connect, type Plugin } from 'vite-plus'
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import vike from 'vike/plugin';
+import { downloadMiddleware } from './scripts/download-middleware.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -88,6 +89,9 @@ function devPublicRewrites(): Plugin {
     apply: 'serve',
     enforce: 'pre',
     configureServer(server) {
+      server.middlewares.use(
+        downloadMiddleware(rootDir, path.join(rootDir, 'content/.cache/litematic/downloads/assets')),
+      );
       server.middlewares.use(viewerResources(rootDir, true));
       server.middlewares.use(rewritePageAlias);
       server.middlewares.use((req, res, next) => {
@@ -151,6 +155,7 @@ function publicRewritesPreview(): Plugin {
   return {
     name: 'public-rewrites-preview',
     configurePreviewServer(server) {
+      server.middlewares.use(downloadMiddleware(rootDir, path.join(outDir, 'archive-downloads')));
       server.middlewares.use(viewerResources(outDir));
       server.middlewares.use(rewritePageAlias);
       server.middlewares.use(handle);
