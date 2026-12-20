@@ -22,6 +22,8 @@ test('submission validates the packed size, then preserves inputs for a failed u
   page,
 }, info) => {
   const issueUrl = 'https://github.com/OpenST-mc/Submissions/issues/42';
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
   const totalLimit = info.outputPath('large.litematic');
   await writeFile(totalLimit, '');
   await truncate(totalLimit, 50 * 1024 * 1024);
@@ -67,7 +69,12 @@ test('submission validates the packed size, then preserves inputs for a failed u
     await route.fulfill({
       status: uploadAttempts === 1 ? 503 : 200,
       headers: cors,
-      json: { success: true },
+      json: {
+        success: true,
+        downloadUrl: 'https://api.openstmc.com/tmp/submissions/12345678-1234-4234-8234-123456789abc/archive.zip',
+        previewUrl: 'https://api.openstmc.com/tmp/submissions/12345678-1234-4234-8234-123456789abc/preview.png',
+        expiresAt: new Date(Date.now() + 7 * 86400_000).toISOString(),
+      },
     });
   });
   await page.route('**/api/submit-issue', async (route) => {
@@ -75,7 +82,10 @@ test('submission validates the packed size, then preserves inputs for a failed u
       title: '[档案馆] Test build @Test author',
       body: expect.stringContaining('## Test Markdown'),
     });
-    expect(route.request().postDataJSON().body).toContain('请在 Telegram 审核群下载投稿全量包。');
+    expect(route.request().postDataJSON().body).toContain('临时文件保留 7 天');
+    expect(route.request().postDataJSON().body).toContain('/archive.zip');
+    expect(route.request().postDataJSON().body).toContain('/preview.png');
+    expect(route.request().postDataJSON().body).not.toContain('Telegram');
     await route.fulfill({ json: { html_url: issueUrl } });
   });
 
@@ -102,14 +112,17 @@ test('submission validates the packed size, then preserves inputs for a failed u
   expect(tokenRequests).toBe(0);
 
   await archive.setInputFiles(projection);
-  await submit.click();
-  await expect(page.getByText(/Worker 文件中继失败（HTTP 503）/)).toBeVisible();
+  await submit.focus();
+  await expect(submit).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/临时文件上传失败（HTTP 503）/)).toBeVisible();
   await expect(page.getByPlaceholder('作品名称')).toHaveValue('Test build');
   await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.getByRole('heading', { name: '投递成功！' })).toBeVisible();
   await expect(page.getByRole('link', { name: '查看审核 Issue' })).toHaveAttribute('href', issueUrl);
   expect(uploadAttempts).toBe(2);
+  expect(pageErrors).toEqual([]);
 });
 
 test('admin packer downloads the entered metadata and files and clears the form', async ({ page }) => {

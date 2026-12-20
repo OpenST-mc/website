@@ -79,11 +79,12 @@ export interface WorkerResponseErr {
 /** Discriminated result of an authenticated Worker write request. */
 export type WorkerResponse = WorkerResponseOk | WorkerResponseErr;
 
-/** Worker response for a relayed archive upload. */
+/** Complete temporary resources for a stored archive submission. */
 export interface WorkerUploadResponse {
-  success?: true;
-  downloadUrl?: string;
-  filePath?: string;
+  success: true;
+  downloadUrl: string;
+  previewUrl: string;
+  expiresAt: string;
 }
 
 /** Download counter response from /api/stats. */

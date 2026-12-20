@@ -5,7 +5,7 @@ import { signUploadToken } from '../src/lib/auth/proxy-sign';
 // Send uploads up to 50 MB directly to the Worker, bypassing Edge
 // limits.
 // Issue short-lived HMAC tokens after authentication; the Worker
-// verifies them before relaying to Telegram.
+// verifies them before storing temporary submission files in R2.
 /** Run this endpoint on the Vercel Edge runtime. */
 export const config = { runtime: 'edge' as const };
 

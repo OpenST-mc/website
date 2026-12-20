@@ -131,31 +131,41 @@ function safeHttpsUrl(v: string): string | null {
   }
 }
 
-/**
- * Validate upload relay responses and reject malformed fields.
- * Discard non-HTTPS download URLs so callers can fall back to
- * filePath.
- */
+const temporaryId = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const temporaryArchive = new RegExp(`^/tmp/submissions/(${temporaryId})/archive\\.zip$`);
+
+function temporaryUrl(raw: unknown): URL | null {
+  if (typeof raw !== 'string' || hasControlChars(raw)) return null;
+  try {
+    const url = new URL(raw);
+    return url.origin === 'https://api.openstmc.com' && !url.username && !url.password && !url.search && !url.hash
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Require complete unexpired temporary resources for one attempt. */
 export function parseWorkerUpload(raw: unknown): WorkerUploadResponse | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  const out: WorkerUploadResponse = {};
-  if (o.success !== undefined) {
-    if (o.success !== true) return null;
-    out.success = true;
-  }
-  if (o.downloadUrl !== undefined) {
-    if (typeof o.downloadUrl !== 'string') return null;
-    if (hasControlChars(o.downloadUrl)) return null;
-    const url = safeHttpsUrl(o.downloadUrl);
-    if (url) out.downloadUrl = url;
-  }
-  if (o.filePath !== undefined) {
-    if (typeof o.filePath !== 'string') return null;
-    if (hasControlChars(o.filePath)) return null;
-    out.filePath = o.filePath;
-  }
-  return out;
+  if (o.success !== true || typeof o.expiresAt !== 'string') return null;
+  const expiry = Date.parse(o.expiresAt);
+  if (!Number.isFinite(expiry) || expiry <= Date.now() || new Date(expiry).toISOString() !== o.expiresAt) return null;
+  const archive = temporaryUrl(o.downloadUrl);
+  const preview = temporaryUrl(o.previewUrl);
+  const id = archive && temporaryArchive.exec(archive.pathname)?.[1];
+  if (!id || !archive || !preview) return null;
+  if (!new RegExp(`^/tmp/submissions/${id}/preview\\.(png|jpg|jpeg|webp)$`).test(preview.pathname)) return null;
+  return { success: true, downloadUrl: archive.href, previewUrl: preview.href, expiresAt: o.expiresAt };
+}
+
+/** Accept canonical review issue links in the submission repo. */
+export function parseSubmissionIssueUrl(raw: unknown): string | null {
+  return typeof raw === 'string' && /^https:\/\/github\.com\/OpenST-mc\/Submissions\/issues\/[1-9]\d*$/.test(raw)
+    ? raw
+    : null;
 }
 
 /**

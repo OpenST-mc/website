@@ -115,19 +115,45 @@ describe('URL parameter validation', () => {
 });
 
 describe('parseWorkerUpload / parseDownloadStats', () => {
-  it('keeps valid https downloadUrl and plain filePath', () => {
-    expect(parseWorkerUpload({ downloadUrl: 'https://api.openstmc.com/dl/a.zip', filePath: 'a.zip' })).toEqual({
-      downloadUrl: 'https://api.openstmc.com/dl/a.zip',
-      filePath: 'a.zip',
-    });
+  const id = '12345678-1234-4234-8234-123456789abc';
+  const valid = () => ({
+    success: true,
+    downloadUrl: `https://api.openstmc.com/tmp/submissions/${id}/archive.zip`,
+    previewUrl: `https://api.openstmc.com/tmp/submissions/${id}/preview.png`,
+    expiresAt: new Date(Date.now() + 7 * 86400_000).toISOString(),
+  });
+
+  it('requires complete temporary upload resources', () => {
+    const input = valid();
+    expect(parseWorkerUpload(input)).toEqual(input);
+    expect(parseWorkerUpload({ success: true })).toBeNull();
+    expect(parseWorkerUpload({ filePath: 'legacy-id' })).toBeNull();
   });
 
   it('drops non-https or malformed targets', () => {
-    expect(parseWorkerUpload({ downloadUrl: 'javascript:alert(1)', filePath: 'a.zip' })).toEqual({ filePath: 'a.zip' });
+    expect(parseWorkerUpload({ downloadUrl: 'javascript:alert(1)', filePath: 'a.zip' })).toBeNull();
     expect(parseWorkerUpload({ downloadUrl: 'https://x/a\nb' })).toBeNull();
-    expect(parseWorkerUpload({ downloadUrl: 'http://insecure/a' })).toEqual({});
+    expect(parseWorkerUpload({ downloadUrl: 'http://insecure/a' })).toBeNull();
     expect(parseWorkerUpload('nope')).toBeNull();
     expect(parseWorkerUpload(null)).toBeNull();
+  });
+
+  it.each(['downloadUrl', 'previewUrl', 'expiresAt'])('rejects missing field %s', (field) => {
+    const input: Record<string, unknown> = valid();
+    delete input[field];
+    expect(parseWorkerUpload(input)).toBeNull();
+  });
+
+  it.each([
+    { expiresAt: 'invalid' },
+    { expiresAt: new Date(0).toISOString() },
+    { downloadUrl: 'https://attacker.example/file.zip' },
+    { previewUrl: `https://api.openstmc.com/tmp/submissions/${id}/preview.svg` },
+    { previewUrl: `https://api.openstmc.com/tmp/submissions/${id.replace('12345678', '87654321')}/preview.png` },
+    { downloadUrl: `https://user:pass@api.openstmc.com/tmp/submissions/${id}/archive.zip` },
+    { downloadUrl: `https://api.openstmc.com/tmp/submissions/${id}/archive.zip?expires=forever` },
+  ])('rejects invalid temporary resources %o', (fields) => {
+    expect(parseWorkerUpload({ ...valid(), ...fields })).toBeNull();
   });
 
   it('accepts only finite non-negative counts', () => {

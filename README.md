@@ -76,5 +76,7 @@ pnpm run worker:deploy  # 先 wrangler login，或设置 CLOUDFLARE_API_TOKEN
 
 - 也可在 GitHub Actions 手动运行 `Deploy Worker`，需 secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`。
 - 部署前确认 `wrangler.jsonc` 的 `name` 为 `openst-api`，并保留现有 vars/secrets。
+- 投稿文件使用私有 R2 临时存储，下载链接有效期为 7 天。部署前配置 `SUBMISSION_BUCKET` 绑定与
+  对应前缀的对象生命周期规则，详见 [R2 投稿存储配置](.docs/r2-submission-storage.md)。
 
 > [OpenST开发文档](https://openst-mc.github.io/OpenST-Docs/#/)
