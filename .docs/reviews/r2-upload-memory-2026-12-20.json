@@ -1,0 +1,81 @@
+[
+  {
+    "concurrency": 1,
+    "parser": "bounded-direct-formData",
+    "multipartBytes": 52428800,
+    "baseline": {
+      "usedSize": 901832,
+      "totalSize": 1572864,
+      "embedderHeapUsedSize": 386904,
+      "backingStorageSize": 100279
+    },
+    "peak": {
+      "usedSize": 29347092,
+      "totalSize": 33816576,
+      "embedderHeapUsedSize": 8253568,
+      "backingStorageSize": 53517960
+    },
+    "peakAccountedBytes": 57204108,
+    "samples": 65,
+    "processBaseline": [
+      {
+        "Id": 45076,
+        "WorkingSet64": 74747904,
+        "PeakWorkingSet64": 74747904,
+        "PrivateMemorySize64": 61841408
+      }
+    ],
+    "processAfter": [
+      {
+        "Id": 45076,
+        "WorkingSet64": 209620992,
+        "PeakWorkingSet64": 309104640,
+        "PrivateMemorySize64": 195182592
+      }
+    ],
+    "statuses": [
+      200
+    ],
+    "verifiedArchiveBytes": 52428498
+  },
+  {
+    "concurrency": 2,
+    "parser": "bounded-direct-formData",
+    "multipartBytes": 52428800,
+    "baseline": {
+      "usedSize": 901872,
+      "totalSize": 1572864,
+      "embedderHeapUsedSize": 386904,
+      "backingStorageSize": 100279
+    },
+    "peak": {
+      "usedSize": 27482608,
+      "totalSize": 32243712,
+      "embedderHeapUsedSize": 7866680,
+      "backingStorageSize": 53763720
+    },
+    "peakAccountedBytes": 56409432,
+    "samples": 74,
+    "processBaseline": [
+      {
+        "Id": 41988,
+        "WorkingSet64": 74461184,
+        "PeakWorkingSet64": 74461184,
+        "PrivateMemorySize64": 61747200
+      }
+    ],
+    "processAfter": [
+      {
+        "Id": 41988,
+        "WorkingSet64": 211382272,
+        "PeakWorkingSet64": 300761088,
+        "PrivateMemorySize64": 196997120
+      }
+    ],
+    "statuses": [
+      200,
+      503
+    ],
+    "verifiedArchiveBytes": 52428498
+  }
+]
