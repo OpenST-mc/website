@@ -22,9 +22,11 @@ export async function buildViewerPack(directory) {
     .raw()
     .toBuffer({ resolveWithObject: true });
   for (const [name, [left, top, width, height]] of Object.entries(assets.textures)) {
-    if (!name.startsWith('block/')) continue;
+    const isBlock = name.startsWith('block/');
+    if (!isBlock && !name.startsWith('entity/')) continue;
+    // Keep the first block frame and the whole entity sheet.
     const png = await sharp(data, { raw: info })
-      .extract({ left, top, width, height: Math.min(width, height) })
+      .extract({ left, top, width, height: isBlock ? Math.min(width, height) : height })
       .png()
       .toBuffer();
     put(`assets/minecraft/textures/${name}.png`, png);
