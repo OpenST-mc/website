@@ -53,25 +53,41 @@ it('redirects malformed share IDs to the archive without reflecting them', async
   expect(html).not.toContain(id);
 });
 
-it('redirects aliases and stable IDs to the deployed archive commit, including raw downloads', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => Response.json(database)),
-  );
+// Literal paths keep assertions independent of URL construction.
+it.each([
+  {
+    subId: 'sub-1782403150143',
+    encodedPath:
+      '%E5%85%B6%E4%BB%96%E6%9D%82%E7%89%A9/' +
+      '%E6%95%B4%E6%B5%81%E5%99%A8/' +
+      '%E5%A0%86%E5%88%86%E6%95%B4%E6%B5%81%E5%99%A8/' +
+      '%5B1.19%2B%5D1wt%E8%87%AA%E9%80%82%E5%BA%94%E5%A0%86%E5%88%86%E6%95%B4%E6%B5%81/' +
+      '1wt%E8%87%AA%E9%80%82%E5%BA%94%E5%A0%86%E5%88%86%E6%95%B4%E6%B5%81V2.rar',
+  },
+  {
+    subId: 'sub-1778344851184-888',
+    encodedPath:
+      '%E5%85%B6%E4%BB%96%E6%9D%82%E7%89%A9/' +
+      '%E9%87%91%E5%90%88%E6%AC%A2%E7%9B%92%E5%AD%90%E5%88%86%E7%B1%BBv5%20%E7%9B%B8' +
+      '%E5%85%B3%E8%AE%BE%E8%AE%A1/' +
+      '%E9%87%91%E5%90%88%E6%AC%A2%E7%9B%92%E5%AD%90%E5%88%86%E7%B1%BBv5%20%E7%9B%B8' +
+      '%E5%85%B3%E8%AE%BE%E8%AE%A1%5B%E7%9B%92%E5%AD%90%E5%88%86%E7%B1%BB%5D.zip',
+  },
+])('redirects ordinary file $subId to its complete encoded CDN and raw Locations', async ({ subId, encodedPath }) => {
+  vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
+  vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
+  const entry = database.find((record) => record.sub_id === subId)!;
   const revision = execFileSync('git', ['-C', 'content', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  for (const [id, raw] of [
-    [item.id, ''],
-    [item.sub_id, '1'],
-  ]) {
-    const res = response();
-    await download({ query: { id, raw }, method: 'GET', headers: {} }, res);
-    const base = raw
-      ? 'https://raw.githubusercontent.com'
-      : 'https://cdn.openstmc.com/https:/raw.githubusercontent.com';
-    expect(res.setHeader).toHaveBeenCalledWith(
-      'Location',
-      expect.stringContaining(`${base}/OpenST-mc/archive/${revision}/`),
-    );
+  for (const id of [entry.id, subId]) {
+    for (const raw of ['', '1']) {
+      const res = response();
+      await download({ query: { id, raw }, method: 'GET', headers: {} }, res);
+      const base = raw
+        ? 'https://raw.githubusercontent.com'
+        : 'https://cdn.openstmc.com/https:/raw.githubusercontent.com';
+      expect(res.statusCode).toBe(302);
+      expect(res.setHeader).toHaveBeenCalledWith('Location', `${base}/OpenST-mc/archive/${revision}/${encodedPath}`);
+    }
   }
 });
 
