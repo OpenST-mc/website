@@ -27,6 +27,8 @@ import './archive.css';
 
 type DetailTarget = { subId: string; fromLink: boolean };
 
+const downloadProxyKey = 'openst_download_proxy';
+
 function emptySelection(): SelectedTags {
   const sel: SelectedTags = {};
   categories.forEach((cat) => {
@@ -46,7 +48,14 @@ export default function Page() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<SelectedTags>(emptySelection);
   const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null);
-  const [useProxy, setUseProxy] = useState(true);
+  const [useProxy, setUseProxy] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem(downloadProxyKey) !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const [zoomImage, setZoomImage] = useState<{ url: string; name: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [showOnlyFavs, setShowOnlyFavs] = useState(false);
@@ -130,6 +139,15 @@ export default function Page() {
     if (!Number.isNaN(pageIdx) && pageIdx >= 1 && pageIdx <= totalPages) {
       setCurrentPage(pageIdx);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const toggleDownloadProxy = (enabled: boolean) => {
+    setUseProxy(enabled);
+    try {
+      window.localStorage.setItem(downloadProxyKey, String(enabled));
+    } catch {
+      // Keep the choice for this visit when storage is unavailable.
     }
   };
 
@@ -236,7 +254,7 @@ export default function Page() {
             isAdmin={isAdmin}
             zoomOpen={Boolean(zoomImage)}
             useProxy={useProxy}
-            onToggleProxy={setUseProxy}
+            onToggleProxy={toggleDownloadProxy}
             onClose={closeDetail}
             onEdit={() => openEdit(detailItem)}
             on3DPreview={() => open3DPreview(detailItem)}
