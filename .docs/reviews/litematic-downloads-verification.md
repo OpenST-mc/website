@@ -9,7 +9,7 @@ Verified locally on Windows/amd64 with Go 1.27.0.
 - Archive tooling/CI checkpoint before conversion: 3273171.
 - Archive filter activation and normalized content: 3ee2a0ae811f58ba3a67a30e7d47e9189313b042, branch codex/litematic-storage.
 - The final website content pin advances to that converted archive commit after verification.
-- No branches were pushed and no deployment was performed. Deploy compatibility before publishing converted archive main.
+- Initial local verification preceded publication of the feature branches. Draft PRs now hold the changes; no main update or deployment has been performed. Deploy compatibility before publishing converted archive main.
 
 ## Results
 
@@ -32,8 +32,10 @@ Verified locally on Windows/amd64 with Go 1.27.0.
 ## Remaining platform verification
 
 - Linux/amd64 standalone Go cross-build passed.
-- Linux native Precomp execution and the Linux Go bootstrap download/extraction branch were not executed locally.
-- Windows/Linux storage CI is configured but has not run remotely; repository changes remain local.
+- Ubuntu 24.04 WSL2 / Go 1.27.0 / CGO_ENABLED=0: native Go tests, go vet, frozen storage compatibility, native Precomp, preparation of 49 revisions / 166 blobs, all 83 current projections and standalone binary verification passed.
+- Archive Windows and Ubuntu Actions passed: https://github.com/OpenST-mc/archive/actions/runs/50558760385.
+- The website's Linux Go bootstrap fallback branch was not executed locally. The same pinned Go archive was downloaded and SHA-256 verified for WSL tests.
+- Draft review and live website Linux CI: https://github.com/OpenST-mc/website/pull/53; archive review: https://github.com/OpenST-mc/archive/pull/2.
 - Vercel production behavior has not been tested on a deployment. Local routing/browser tests and configuration checks passed.
 - Existing dependency/tool banners and the large-chunk build warning remained; no quality gate was disabled.
 
