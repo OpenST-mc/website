@@ -81,6 +81,18 @@ test('opening a deep link reuses the catalog preload', async ({ page, request })
   ).toEqual(['link']);
 });
 
+test.describe('mobile archive', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('unfavorited cards show a favorite button before the first tap', async ({ page }) => {
+    await page.goto('/archive');
+    const favorite = page.getByRole('button', { name: '收藏', exact: true }).first();
+    await expect(favorite).toHaveCSS('opacity', '1');
+    await favorite.tap();
+    await expect(page.getByRole('button', { name: '取消收藏' })).toBeVisible();
+  });
+});
+
 test('archive pagination, tags, search, favorites and history use the loaded catalog', async ({ page, request }) => {
   const catalog = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];
   const item = catalog[0]!;
