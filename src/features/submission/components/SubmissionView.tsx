@@ -147,7 +147,6 @@ function SubmissionTags({ submission }: SubmissionProps) {
         </div>
       </div>
 
-      <p className="text-sm text-gray-400">上传文件临时保留 7 天，审核 Issue 中的下载链接到期后失效。</p>
       <button
         type="button"
         onClick={() => void handleUpload()}
@@ -311,7 +310,7 @@ function SubmissionSuccess({ submission }: SubmissionProps) {
       <h3 className="text-2xl font-bold text-white">投递成功！</h3>
       <div className="max-w-sm mx-auto p-6 bg-white/5 rounded-2xl border border-white/10">
         <p className="text-sm text-gray-400 leading-relaxed">
-          作品已登记。上传文件临时保留 7 天，请及时关注审核 Issue 中的处理进度。
+          作品已登记，我们将在7-14天内完成审核！
         </p>
       </div>
       {githubIssueUrl ? (
@@ -338,7 +337,7 @@ function SubmissionSuccess({ submission }: SubmissionProps) {
     </div>
   );
 }
-/** Render the authenticated form and its upload states. */
+// Render the authenticated form and its upload states.
 export function SubmissionView({ submission }: SubmissionProps) {
   const { status, loggedIn, step } = submission;
   return (
