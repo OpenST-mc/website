@@ -17,7 +17,7 @@
     "worker:deploy": "wrangler deploy --config wrangler.jsonc",
     "lint": "vp lint . --deny-warnings && node scripts/style-guard.ts",
     "check:style": "node scripts/style-guard.ts",
-    "check:types": "tsrs --noEmit --fast",
+    "check:types": "tsrs --noEmit --fast && tsrs --project data/tsconfig.runtime.json --noEmit --fast",
     "doctor": "react-doctor",
     "doctor:check": "react-doctor --yes --no-score --blocking warning --no-respect-inline-disables",
     "format": "vp fmt .",

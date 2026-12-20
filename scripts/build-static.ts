@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
 import { isPublicStaticPath } from './static-files.ts';
-import type { DownloadManifest } from '../data/download-contract.ts';
+import type { DownloadManifest } from '../data/download-contract.js';
 
 // SSG emits HTML and hashed assets into dist/client.
 // Copy public directories there to preserve their published URLs.

@@ -1,18 +1,10 @@
-/** Original-byte assets exported by archive's Go tooling. */
-export interface DownloadManifest {
-  version: number;
-  revision: string;
-  revisions: Record<string, string>;
-  trees: Record<string, Record<string, string>>;
-  files: Record<string, { sha256: string; size: number }>;
-}
+// @ts-check
 
-/** A checked download target or an explicit lookup failure. */
-export type OriginalDownload =
-  | { status: 200; url: string; filename: string; sha256: string; size: number }
-  | { status: 400 | 404; error: string };
-
-function safeProjectionPath(value: string): boolean {
+/**
+ * @param {string} value
+ * @returns {boolean}
+ */
+function safeProjectionPath(value) {
   return (
     !/[\\:]/.test(value) &&
     !Array.from(value).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) &&
@@ -21,12 +13,16 @@ function safeProjectionPath(value: string): boolean {
   );
 }
 
-/** Resolve exact published revisions without a raw-blob fallback. */
-export function resolveOriginalDownload(
-  manifest: DownloadManifest,
-  revision: unknown,
-  relative: unknown,
-): OriginalDownload {
+/**
+ * Resolve exact published revisions without a raw-blob fallback.
+ * Keep this boundary as JavaScript for the Node function package.
+ *
+ * @param {import('./download-contract.js').DownloadManifest} manifest
+ * @param {unknown} revision
+ * @param {unknown} relative
+ * @returns {import('./download-contract.js').OriginalDownload}
+ */
+export function resolveOriginalDownload(manifest, revision, relative) {
   if (
     typeof revision !== 'string' ||
     !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision) ||
@@ -40,7 +36,7 @@ export function resolveOriginalDownload(
   const blob = entries && Object.hasOwn(entries, relative) ? entries[relative] : undefined;
   const file = blob ? manifest.files[blob] : undefined;
   if (!file) return { status: 404, error: 'Projection revision not published' };
-  const filename = relative.split('/').at(-1)!;
+  const filename = relative.slice(relative.lastIndexOf('/') + 1);
   const encoded = encodeURIComponent(filename).replace(
     /[!'()*]/g,
     (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase(),

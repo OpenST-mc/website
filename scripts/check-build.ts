@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import type { DownloadManifest } from '../data/download-contract.ts';
+import type { DownloadManifest } from '../data/download-contract.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';

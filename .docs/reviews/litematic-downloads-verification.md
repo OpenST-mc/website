@@ -39,6 +39,17 @@ Verified locally on Windows/amd64 with Go 1.27.0.
 - The automatic Vercel PR preview build passed. Unauthenticated download probes redirect to Vercel login, so preview download bytes were not asserted. Production has not been deployed.
 - Existing dependency/tool banners and the large-chunk build warning remained; no quality gate was disabled.
 
+## Vercel function startup regression (2026-12-20)
+
+The preview build succeeded, but /api/download crashed before entering the handler. An isolated build with @vercel/node 42.0.1 reproduced ERR_MODULE_NOT_FOUND: the builder emitted data/download-contract.js while the JavaScript entry still imported data/download-contract.ts.
+
+The shared runtime module is now JavaScript with TypeScript declarations. A scoped strict checkJs configuration checks its implementation, and a subprocess regression test starts the actual API with TypeScript stripping disabled. This test failed before the fix and passes afterward.
+
+- The official Vercel builder's nodejs24.x output now imports successfully.
+- Local HTTP calls into that isolated function package checked all 83 current projections and 166 distinct historical blobs, plus aliases, raw=1, HEAD and invalid requests. Targets matched all 84 original-byte static assets by SHA-256 and length.
+- Full build, 281 tests, 49 Chromium tests, formatting, lint, strict types, emoji and path checks passed.
+- These packaged-function checks ran locally. The protected Vercel preview still requires an authenticated download check after redeployment; build success alone does not establish that its runtime works.
+
 ## Local development
 
 Build preparation deliberately does not configure Git filters. A restored consumer checkout can therefore appear dirty.

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vite-plus/test';
-import { resolveOriginalDownload, type DownloadManifest } from '../../data/download-contract.ts';
+import { resolveOriginalDownload, type DownloadManifest } from '../../data/download-contract.js';
 
 const revision = 'a'.repeat(40);
 const sha256 = 'b'.repeat(64);

@@ -10,6 +10,18 @@ const { default: download } = await import(/* @vite-ignore */ `${process.cwd()}/
 const { default: share } = await import(/* @vite-ignore */ `${process.cwd()}/api/share.js`);
 const { default: stats } = await import(/* @vite-ignore */ `${process.cwd()}/api/stats.js`);
 const response = () => ({ setHeader: vi.fn(), end: vi.fn(), send: vi.fn(), statusCode: 200 });
+
+it('starts the download function in a JavaScript-only Node runtime', () => {
+  const script = [
+    "const { default: handler } = await import('./api/download.js');",
+    "if (typeof handler !== 'function') throw new Error('Missing download handler');",
+  ].join('\n');
+  execFileSync(process.execPath, ['--no-experimental-strip-types', '--input-type=module', '-e', script], {
+    cwd: process.cwd(),
+    stdio: 'pipe',
+  });
+});
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();

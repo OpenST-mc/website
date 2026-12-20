@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 
 import { archiveRevision, lookupItem, stableId } from '../data/function-index.js';
 import downloads from '../data/litematic-downloads.json' with { type: 'json' };
-import { resolveOriginalDownload } from '../data/download-contract.ts';
+import { resolveOriginalDownload } from '../data/download-contract.js';
 const RAW_BASE = 'https://raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
 const PROXY_BASE = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
 

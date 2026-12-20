@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import type { DownloadManifest } from '../data/download-contract.ts';
+import type { DownloadManifest } from '../data/download-contract.js';
 
 type Middleware = (request: IncomingMessage, response: ServerResponse, next?: () => void) => void;
 

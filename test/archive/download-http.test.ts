@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { downloadMiddleware } from '../../scripts/download-middleware.ts';
-import type { DownloadManifest } from '../../data/download-contract.ts';
+import type { DownloadManifest } from '../../data/download-contract.js';
 
 const root = process.cwd();
 const manifest: DownloadManifest = JSON.parse(readFileSync('data/litematic-downloads.json', 'utf8'));
