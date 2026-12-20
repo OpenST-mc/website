@@ -3,6 +3,7 @@
 import { defineConfig, lazyPlugins, type Connect, type Plugin } from 'vite-plus';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import vike from 'vike/plugin';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -479,6 +480,7 @@ export default defineConfig({
     devPublicRewrites(),
     publicRewritesPreview(),
     preactClient(),
+    wgslVitePlugin(),
     react(),
     tailwindcss(),
     vike(),

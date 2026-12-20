@@ -1,6 +1,10 @@
-import * as THREE from 'three';
-import { vec3 } from 'gl-matrix';
+import * as glMatrix from 'gl-matrix';
+import type { vec3 } from 'gl-matrix';
+import type { Draw, Geometry, Gpu, SharedUniforms, Surface, Texture } from 'vgpu';
+import { draw, frame, geometry, init, sampler, surface, texture, uniforms } from 'vgpu';
 import type { LayerData } from './decode-layer';
+import gridShader from './grid.wgsl';
+import viewerShader from './viewer.wgsl';
 
 interface TouchState {
   mode: 'none' | 'joystick' | 'rotate' | 'pan';
@@ -9,21 +13,80 @@ interface TouchState {
   lastPinchDist: number;
 }
 
+interface LayerUniforms extends Record<string, unknown> {
+  scale: Float32Array;
+  translation: Float32Array;
+  normalScale: Float32Array;
+}
+
+interface ViewerUniforms extends Record<string, unknown> {
+  viewProjection: Float32Array;
+}
+
+interface RenderPrimitive {
+  geometry: Geometry;
+  draws: Draw[];
+  transparent: boolean;
+}
+
+interface RenderLayer {
+  primitives: RenderPrimitive[];
+  texture: Texture;
+  transform: SharedUniforms<LayerUniforms>;
+  visible: boolean;
+}
+
+// WebGPU lacks 3-component 8- or 16-bit formats, so pad to four.
+function packPositions(positions: Int16Array): Int16Array<ArrayBuffer> {
+  const count = positions.length / 3;
+  const packed = new Int16Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const src = i * 3;
+    const dst = i * 4;
+    packed[dst] = positions[src]!;
+    packed[dst + 1] = positions[src + 1]!;
+    packed[dst + 2] = positions[src + 2]!;
+  }
+  return packed;
+}
+
+function packNormals(normals: Int8Array): Int8Array<ArrayBuffer> {
+  const count = normals.length / 3;
+  const packed = new Int8Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const src = i * 3;
+    const dst = i * 4;
+    packed[dst] = normals[src]!;
+    packed[dst + 1] = normals[src + 1]!;
+    packed[dst + 2] = normals[src + 2]!;
+  }
+  return packed;
+}
+
 /**
  * Own preview geometry, rendering and interactive layer selection.
  */
 export class LitematicEngine {
-  private readonly container: HTMLElement | null;
+  private readonly container: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene = new THREE.Scene();
-  private readonly lens = new THREE.PerspectiveCamera(70, 1, 0.1, 10000);
-  private readonly layers = new Map<number, THREE.Group>();
-  private readonly loader = new THREE.TextureLoader();
+  private readonly gpu: Gpu;
+  private readonly surface: Surface;
+  private readonly sharedCamera: SharedUniforms<ViewerUniforms>;
+  private readonly atlasSampler: GPUSampler;
+  private readonly layers = new Map<number, RenderLayer>();
   private readonly events = new AbortController();
-  private grid?: THREE.GridHelper;
+  private readonly projection: Float32Array;
+  private readonly view: Float32Array;
+  private readonly viewProjection: Float32Array;
+  private readonly forward: vec3;
+  private readonly up: vec3;
+  private readonly eye: vec3;
+  private readonly target: vec3;
+  private gridDraw?: Draw;
+  private gridGeometry?: Geometry;
   private speedScale = 1.0;
   private isPaused = false;
+  private disposed = false;
   private observer?: IntersectionObserver;
   private tick = 0;
   private readonly joystickVector: vec3;
@@ -40,26 +103,48 @@ export class LitematicEngine {
 
   readonly camera: { pitch: number; yaw: number; pos: vec3 };
 
-  constructor(containerId: string) {
-    this.container = document.getElementById(containerId);
-    this.canvas = this.container!.querySelector('canvas')!;
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true });
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xbcbcbc, 2));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-    sun.position.set(-4, 10, 7);
-    this.scene.add(sun);
-    this.joystickVector = vec3.create();
+  static async create(containerId: string): Promise<LitematicEngine> {
+    const container = document.getElementById(containerId);
+    const canvas = container?.querySelector('canvas');
+    if (!container || !canvas) throw new Error('找不到预览画布');
+    const gpu = await init();
+    return new LitematicEngine(container, canvas, gpu);
+  }
+
+  private constructor(container: HTMLElement, canvas: HTMLCanvasElement, gpu: Gpu) {
+    this.container = container;
+    this.canvas = canvas;
+    this.gpu = gpu;
+    this.surface = surface(gpu, canvas, {
+      depth: true,
+      msaa: true,
+      alphaMode: 'premultiplied',
+      clearColor: [0, 0, 0, 0],
+    });
+    this.sharedCamera = uniforms(gpu, { viewProjection: new Float32Array(16) });
+    this.atlasSampler = sampler(gpu, {
+      magFilter: 'nearest',
+      minFilter: 'nearest',
+      addressModeU: 'repeat',
+      addressModeV: 'repeat',
+    });
+    this.projection = new Float32Array(16);
+    this.view = new Float32Array(16);
+    this.viewProjection = new Float32Array(16);
+    this.forward = glMatrix.vec3.create();
+    this.up = glMatrix.vec3.create();
+    this.eye = glMatrix.vec3.create();
+    this.target = glMatrix.vec3.create();
+    this.joystickVector = glMatrix.vec3.create();
     this.camera = {
       pitch: 0.5,
       yaw: 0.5,
-      pos: vec3.fromValues(0, -5, -30),
+      pos: glMatrix.vec3.fromValues(0, -5, -30),
     };
     this.init();
   }
 
   private init(): void {
-    if (!this.container) return;
-
     this.resize();
     window.addEventListener('resize', () => this.resize(), { signal: this.events.signal });
 
@@ -107,7 +192,6 @@ export class LitematicEngine {
       'blur',
       () => {
         this.pressedKeys.clear();
-        console.log('窗口失去焦点');
       },
       { signal: this.events.signal },
     );
@@ -234,10 +318,10 @@ export class LitematicEngine {
 
           const dist = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
           const zoomDelta = (dist - this.touchState.lastPinchDist) * this.speedScale * 0.02;
-          const forward = vec3.fromValues(0, 0, zoomDelta);
-          vec3.rotateX(forward, forward, [0, 0, 0], -this.camera.pitch);
-          vec3.rotateY(forward, forward, [0, 0, 0], -this.camera.yaw);
-          vec3.add(this.camera.pos, this.camera.pos, forward);
+          const forward = glMatrix.vec3.fromValues(0, 0, zoomDelta);
+          glMatrix.vec3.rotateX(forward, forward, [0, 0, 0], -this.camera.pitch);
+          glMatrix.vec3.rotateY(forward, forward, [0, 0, 0], -this.camera.yaw);
+          glMatrix.vec3.add(this.camera.pos, this.camera.pos, forward);
 
           this.touchState.lastPos = [cx, cy];
           this.touchState.lastPinchDist = dist;
@@ -251,7 +335,7 @@ export class LitematicEngine {
       'touchend',
       () => {
         if (this.touchState.mode === 'joystick') {
-          vec3.set(this.joystickVector, 0, 0, 0);
+          glMatrix.vec3.set(this.joystickVector, 0, 0, 0);
         }
         this.touchState.mode = 'none';
       },
@@ -296,10 +380,10 @@ export class LitematicEngine {
   }
 
   private pan(offset: [number, number]): void {
-    const move = vec3.fromValues(offset[0] / 500, -offset[1] / 500, 0);
-    vec3.rotateX(move, move, [0, 0, 0], -this.camera.pitch);
-    vec3.rotateY(move, move, [0, 0, 0], -this.camera.yaw);
-    vec3.add(this.camera.pos, this.camera.pos, move);
+    const move = glMatrix.vec3.fromValues(offset[0] / 500, -offset[1] / 500, 0);
+    glMatrix.vec3.rotateX(move, move, [0, 0, 0], -this.camera.pitch);
+    glMatrix.vec3.rotateY(move, move, [0, 0, 0], -this.camera.yaw);
+    glMatrix.vec3.add(this.camera.pos, this.camera.pos, move);
   }
 
   private setupIntersectionObserver(): void {
@@ -316,7 +400,7 @@ export class LitematicEngine {
       },
       { threshold: 0 },
     );
-    if (this.container) this.observer.observe(this.container);
+    this.observer.observe(this.container);
   }
 
   pause(): void {
@@ -331,59 +415,108 @@ export class LitematicEngine {
   }
 
   resize(): void {
-    this.renderer.setPixelRatio(window.devicePixelRatio || 1);
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.lens.aspect = window.innerWidth / window.innerHeight;
-    this.lens.updateProjectionMatrix();
     this.requestRender();
   }
 
   async addLayer(y: number, data: LayerData): Promise<void> {
-    const url = URL.createObjectURL(new Blob([data.atlas], { type: 'image/png' }));
-    const map = await this.loader.loadAsync(url).finally(() => URL.revokeObjectURL(url));
-    if (this.events.signal.aborted) {
-      map.dispose();
+    if (this.disposed) return;
+    const bitmap = await createImageBitmap(new Blob([data.atlas], { type: 'image/png' }), {
+      premultiplyAlpha: 'none',
+      colorSpaceConversion: 'none',
+    });
+    if (this.disposed) {
+      bitmap.close();
       return;
     }
-    map.flipY = false;
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.magFilter = map.minFilter = THREE.NearestFilter;
-    map.generateMipmaps = false;
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-
-    const layer = new THREE.Group();
-    layer.position.fromArray(data.translation);
-    layer.scale.fromArray(data.scale);
-    for (const { position, normal, uv, color, indices, material, min, max } of data.primitives) {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-      geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3, true));
-      geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      geometry.setAttribute('color', new THREE.BufferAttribute(color, 4, true));
-      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-      const bounds = new THREE.Box3(new THREE.Vector3().fromArray(min), new THREE.Vector3().fromArray(max));
-      geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
-
-      const transparent = material.alphaMode === 'BLEND';
-      const options = {
-        map,
-        vertexColors: true,
-        transparent,
-        depthWrite: !transparent,
-        alphaTest: material.alphaMode === 'MASK' ? (material.alphaCutoff ?? 0.5) : 0,
-      };
-      // Equal depth sorts by mesh id. Keep the two passes adjacent
-      // without invalidating the material twice on every frame.
-      const sides =
-        transparent && material.doubleSided
-          ? [THREE.BackSide, THREE.FrontSide]
-          : [material.doubleSided ? THREE.DoubleSide : THREE.FrontSide];
-      for (const side of sides) {
-        layer.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...options, side })));
-      }
+    const atlas = texture(this.gpu, {
+      kind: '2d',
+      size: [bitmap.width, bitmap.height],
+      format: 'rgba8unorm-srgb',
+      usage: ['copy_dst', 'render_attachment', 'texture_binding'],
+    });
+    try {
+      this.gpu.gpu.queue.copyExternalImageToTexture(
+        { source: bitmap },
+        { texture: atlas.gpu, mipLevel: 0, origin: [0, 0, 0] },
+        [bitmap.width, bitmap.height],
+      );
+    } finally {
+      bitmap.close();
     }
-    this.layers.set(y, layer);
-    this.scene.add(layer);
+
+    const scale = data.scale;
+    const translation = data.translation;
+    const transform = uniforms(this.gpu, {
+      scale: new Float32Array([scale[0] ?? 1, scale[1] ?? 1, scale[2] ?? 1, 0]),
+      translation: new Float32Array([translation[0] ?? 0, translation[1] ?? 0, translation[2] ?? 0, 0]),
+      normalScale: new Float32Array([
+        scale[0] ? 1 / scale[0] : 0,
+        scale[1] ? 1 / scale[1] : 0,
+        scale[2] ? 1 / scale[2] : 0,
+        0,
+      ]),
+    });
+
+    const primitives: RenderPrimitive[] = [];
+    try {
+      for (const primitive of data.primitives) {
+        const meshGeometry = geometry(this.gpu, {
+          buffers: [
+            { attributes: { position: 'sint16x4' }, data: packPositions(primitive.position) },
+            { attributes: { normal: 'snorm8x4' }, data: packNormals(primitive.normal) },
+            { attributes: { uv: 'float32x2' }, data: primitive.uv },
+            { attributes: { color: 'unorm8x4' }, data: primitive.color },
+          ],
+          indices: primitive.indices,
+          topology: 'triangle-list',
+        });
+        const transparent = primitive.material.alphaMode === 'BLEND';
+        const culls =
+          transparent && primitive.material.doubleSided
+            ? (['front', 'back'] as const)
+            : ([primitive.material.doubleSided ? 'none' : 'back'] as const);
+        const draws: Draw[] = [];
+        try {
+          for (const cull of culls) {
+            const primitiveDraw = draw(this.gpu, {
+              shader: viewerShader,
+              geometry: meshGeometry,
+              entry: {
+                vertex: 'vs_main',
+                fragment: primitive.material.alphaMode === 'MASK' ? 'fs_cutout' : 'fs_main',
+              },
+              cull,
+              ...(primitive.material.alphaMode === 'MASK'
+                ? { constants: { alphaCutoff: primitive.material.alphaCutoff ?? 0.5 } }
+                : {}),
+              ...(transparent
+                ? { blend: 'alpha' as const, depth: { write: false, compare: 'less-equal' as const } }
+                : {}),
+              set: { camera: this.sharedCamera, layer: transform, atlas, atlasSampler: this.atlasSampler },
+            });
+            await primitiveDraw.compile(this.surface);
+            if (this.disposed) throw new Error('viewer disposed');
+            draws.push(primitiveDraw);
+          }
+        } catch (error) {
+          for (const item of draws) item.dispose();
+          meshGeometry.destroy();
+          throw error;
+        }
+        primitives.push({ geometry: meshGeometry, draws, transparent });
+      }
+    } catch (error) {
+      for (const primitive of primitives) {
+        for (const item of primitive.draws) item.dispose();
+        primitive.geometry.destroy();
+      }
+      atlas.destroy();
+      throw error;
+    }
+
+    const previous = this.layers.get(y);
+    if (previous) this.disposeLayer(previous);
+    this.layers.set(y, { primitives, texture: atlas, transform, visible: true });
   }
 
   setRange(min: number, max: number): void {
@@ -392,18 +525,16 @@ export class LitematicEngine {
   }
 
   frame(min: number[], max: number[]): void {
-    const center = new THREE.Vector3().fromArray(min).lerp(new THREE.Vector3().fromArray(max), 0.5);
-    const size = new THREE.Vector3().fromArray(max).sub(new THREE.Vector3().fromArray(min)).addScalar(1);
-    const extent = Math.max(size.x, size.y, size.z);
+    const center = glMatrix.vec3.fromValues((min[0]! + max[0]!) / 2, (min[1]! + max[1]!) / 2, (min[2]! + max[2]!) / 2);
+    const size = glMatrix.vec3.fromValues(max[0]! - min[0]! + 1, max[1]! - min[1]! + 1, max[2]! - min[2]! + 1);
+    const extent = Math.max(size[0], size[1], size[2]);
     this.speedScale = Math.min(Math.max(Math.sqrt(extent) / 5, 0.2), 5);
-    const back = new THREE.Vector3(0, 0, extent / Math.min(this.lens.aspect, 1)).applyEuler(
-      new THREE.Euler(-this.camera.pitch, -this.camera.yaw, 0, 'YXZ'),
-    );
-    center.add(back);
-    vec3.set(this.camera.pos, -center.x, -center.y, -center.z);
-    this.grid = new THREE.GridHelper(Math.ceil(extent), Math.ceil(extent), 0x555555, 0x333333);
-    this.grid.position.set((min[0]! + max[0]!) / 2, min[1]! - 0.51, (min[2]! + max[2]!) / 2);
-    this.scene.add(this.grid);
+    const back = glMatrix.vec3.fromValues(0, 0, extent / Math.min(this.aspect(), 1));
+    glMatrix.vec3.rotateX(back, back, [0, 0, 0], -this.camera.pitch);
+    glMatrix.vec3.rotateY(back, back, [0, 0, 0], -this.camera.yaw);
+    glMatrix.vec3.add(center, center, back);
+    glMatrix.vec3.set(this.camera.pos, -center[0], -center[1], -center[2]);
+    this.createGrid(min, max, extent);
     this.requestRender();
 
     // Show mobile hints and vertical controls until the first touch.
@@ -430,33 +561,139 @@ export class LitematicEngine {
     );
   }
 
+  private aspect(): number {
+    const width = this.canvas.clientWidth || window.innerWidth;
+    const height = this.canvas.clientHeight || window.innerHeight;
+    return width / Math.max(height, 1);
+  }
+
+  private createGrid(min: number[], max: number[], extent: number): void {
+    this.disposeGrid();
+    const size = Math.ceil(extent);
+    const divisions = Math.ceil(extent);
+    if (divisions <= 0) return;
+    const half = size / 2;
+    const step = size / divisions;
+    const centerX = (min[0]! + max[0]!) / 2;
+    const centerZ = (min[2]! + max[2]!) / 2;
+    const groundY = min[1]! - 0.51;
+    const colorCenter = 0x55 / 255;
+    const colorGrid = 0x33 / 255;
+    const vertexCount = 4 * (divisions + 1);
+    const data: Float32Array<ArrayBuffer> = new Float32Array(vertexCount * 6);
+    let cursor = 0;
+    const pushVertex = (x: number, y: number, z: number, color: number) => {
+      data[cursor++] = x;
+      data[cursor++] = y;
+      data[cursor++] = z;
+      data[cursor++] = color;
+      data[cursor++] = color;
+      data[cursor++] = color;
+    };
+    for (let i = 0; i <= divisions; i++) {
+      const offset = -half + step * i;
+      const color = Math.abs(offset) < 1e-6 ? colorCenter : colorGrid;
+      const x = centerX + offset;
+      pushVertex(x, groundY, centerZ - half, color);
+      pushVertex(x, groundY, centerZ + half, color);
+      const z = centerZ + offset;
+      pushVertex(centerX - half, groundY, z, color);
+      pushVertex(centerX + half, groundY, z, color);
+    }
+    this.gridGeometry = geometry(this.gpu, {
+      buffers: [
+        {
+          attributes: {
+            position: 'float32x3',
+            color: 'float32x3',
+          },
+          data,
+        },
+      ],
+      topology: 'line-list',
+    });
+    this.gridDraw = draw(this.gpu, {
+      shader: gridShader,
+      geometry: this.gridGeometry,
+      set: { camera: this.sharedCamera },
+    });
+  }
+
+  private disposeGrid(): void {
+    this.gridDraw?.dispose();
+    this.gridGeometry?.destroy();
+    this.gridDraw = undefined;
+    this.gridGeometry = undefined;
+  }
+
+  private disposeLayer(layer: RenderLayer): void {
+    for (const primitive of layer.primitives) {
+      for (const item of primitive.draws) item.dispose();
+      primitive.geometry.destroy();
+    }
+    layer.texture.destroy();
+  }
+
+  private updateViewProjection(): void {
+    glMatrix.mat4.perspectiveZO(this.projection, (70 * Math.PI) / 180, this.aspect(), 0.1, 10000);
+    const { pos, pitch, yaw } = this.camera;
+    glMatrix.vec3.set(this.eye, -pos[0], -pos[1], -pos[2]);
+    glMatrix.vec3.set(this.forward, 0, 0, -1);
+    glMatrix.vec3.rotateX(this.forward, this.forward, [0, 0, 0], -pitch);
+    glMatrix.vec3.rotateY(this.forward, this.forward, [0, 0, 0], -yaw);
+    glMatrix.vec3.set(this.up, 0, 1, 0);
+    glMatrix.vec3.rotateX(this.up, this.up, [0, 0, 0], -pitch);
+    glMatrix.vec3.rotateY(this.up, this.up, [0, 0, 0], -yaw);
+    glMatrix.vec3.add(this.target, this.eye, this.forward);
+    glMatrix.mat4.lookAt(this.view, this.eye, this.target, this.up);
+    glMatrix.mat4.multiply(this.viewProjection, this.projection, this.view);
+  }
+
   private render = (): void => {
-    if (this.isPaused || this.layers.size === 0) return;
+    if (this.isPaused || this.disposed || this.layers.size === 0) return;
     this.camera.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.camera.pitch));
-    this.lens.rotation.set(-this.camera.pitch, -this.camera.yaw, 0, 'YXZ');
-    this.lens.position.fromArray(this.camera.pos).negate();
-    this.renderer.render(this.scene, this.lens);
+    this.updateViewProjection();
+    this.sharedCamera.set({ viewProjection: this.viewProjection });
+    frame(this.gpu, (currentFrame) => {
+      currentFrame.pass({ target: this.surface, clear: [0, 0, 0, 0], clearDepth: 1 }, (pass) => {
+        for (const layer of this.layers.values()) {
+          if (!layer.visible) continue;
+          for (const primitive of layer.primitives) {
+            if (primitive.transparent) continue;
+            for (const item of primitive.draws) pass.draw(item);
+          }
+        }
+        if (this.gridDraw) pass.draw(this.gridDraw);
+        for (const layer of this.layers.values()) {
+          if (!layer.visible) continue;
+          for (const primitive of layer.primitives) {
+            if (!primitive.transparent) continue;
+            for (const item of primitive.draws) pass.draw(item);
+          }
+        }
+      });
+    });
   };
 
   requestRender(): void {
-    if (this.isRequested) return;
+    if (this.isRequested || this.disposed) return;
 
     this.isRequested = true;
     requestAnimationFrame(() => {
-      this.render();
       this.isRequested = false;
+      this.render();
     });
   }
 
   move3d(direction: vec3, relativeVertical = false): void {
-    const offset = vec3.fromValues(-direction[0], direction[1], direction[2]);
+    const offset = glMatrix.vec3.fromValues(-direction[0], direction[1], direction[2]);
 
     if (relativeVertical) {
-      vec3.rotateX(offset, offset, [0, 0, 0], -this.camera.pitch);
+      glMatrix.vec3.rotateX(offset, offset, [0, 0, 0], -this.camera.pitch);
     }
-    vec3.rotateY(offset, offset, [0, 0, 0], -this.camera.yaw);
+    glMatrix.vec3.rotateY(offset, offset, [0, 0, 0], -this.camera.yaw);
 
-    vec3.add(this.camera.pos, this.camera.pos, offset);
+    glMatrix.vec3.add(this.camera.pos, this.camera.pos, offset);
 
     this.requestRender();
   }
@@ -465,7 +702,7 @@ export class LitematicEngine {
     this.tick = window.setInterval(() => {
       const jv = this.joystickVector;
       if (this.isPaused || (!this.pressedKeys.size && jv[0] === 0 && jv[2] === 0)) return;
-      const direction = vec3.create();
+      const direction = glMatrix.vec3.create();
       const s = this.speedScale;
 
       const keyMap: Record<string, [number, number, number]> = {
@@ -479,34 +716,30 @@ export class LitematicEngine {
 
       this.pressedKeys.forEach((k) => {
         const move = keyMap[k];
-        if (move) vec3.add(direction, direction, move);
+        if (move) glMatrix.vec3.add(direction, direction, move);
       });
 
       if (jv[0] !== 0 || jv[2] !== 0) {
         const js = 0.3 * s;
-        vec3.add(direction, direction, [jv[0] * js, 0, jv[2] * js]);
+        glMatrix.vec3.add(direction, direction, [jv[0] * js, 0, jv[2] * js]);
       }
 
-      if (vec3.length(direction) > 0) {
+      if (glMatrix.vec3.length(direction) > 0) {
         this.move3d(direction, false);
       }
     }, 1000 / 60);
   }
+
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.events.abort();
     clearInterval(this.tick);
     this.observer?.disconnect();
     this.isPaused = true;
-    const resources = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
-    this.scene.traverse((object) => {
-      if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments)) return;
-      resources.add(object.geometry);
-      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        if ('map' in material && material.map instanceof THREE.Texture) resources.add(material.map);
-        resources.add(material);
-      }
-    });
-    for (const resource of resources) resource.dispose();
-    this.renderer.dispose();
+    this.disposeGrid();
+    for (const layer of this.layers.values()) this.disposeLayer(layer);
+    this.layers.clear();
+    this.gpu.dispose();
   }
 }
