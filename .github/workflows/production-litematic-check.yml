@@ -1,0 +1,24 @@
+name: Verify Production Litematic Downloads
+on:
+  push:
+    branches: [codex/litematic-production-checks]
+permissions:
+  contents: read
+jobs:
+  production-downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout verification source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify original current and historical production downloads
+        run: python3 .github/scripts/verify-litematic-production.py
+      - name: Retain verification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: production-download-results
+          path: production-download-results.json
+          retention-days: 7

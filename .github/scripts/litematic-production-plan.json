@@ -1,0 +1,30 @@
+{
+  "phase": "before-archive-merge",
+  "origin": "https://openstmc.com",
+  "revision": null,
+  "cases": [
+    {
+      "kind": "current",
+      "query": {
+        "id": "sub-1778344851127-192"
+      },
+      "relative": "其他杂物/【无延迟强模信号传输】/【无延迟强模信号传输】[编码相关].litematic",
+      "expected": {
+        "sha256": "d77a3eef585902c30cac78fb4e52348144b796491d03cb553c094fc95d60ef71",
+        "size": 1429
+      }
+    },
+    {
+      "kind": "historical",
+      "query": {
+        "rev": "014140cac15dde3654501d5d9b7f6e146c1ab7fc",
+        "path": "不可堆叠/1.20＋全锁不可堆叠打包套装v2.0 by 77 and Breeze/1.20+全锁不可堆叠打包套装v2.0 by 77 & Breeze[不可堆叠分类].litematic"
+      },
+      "relative": "不可堆叠/1.20＋全锁不可堆叠打包套装v2.0 by 77 and Breeze/1.20+全锁不可堆叠打包套装v2.0 by 77 & Breeze[不可堆叠分类].litematic",
+      "expected": {
+        "sha256": "5252c4b76978833fd293dcae7facdf15944170f0912b9643aa07fb0721829384",
+        "size": 9877
+      }
+    }
+  ]
+}
