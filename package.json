@@ -22,6 +22,7 @@
     "doctor:check": "react-doctor --yes --no-score --blocking warning --no-respect-inline-disables",
     "format": "vp fmt .",
     "format:check": "vp fmt --check .",
+    "check:emoji": "node scripts/emoji-guard.ts",
     "test": "vp test run",
     "test:e2e": "playwright test",
     "check:paths": "node scripts/check-paths.js",

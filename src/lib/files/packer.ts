@@ -1,7 +1,10 @@
 import { tagConfig, type TagCategoryConfig } from '../archive/config.ts';
 
-/** Editable description for new archive submissions. */
-export const defaultDescription =
+// Keep the legacy packer's pure behavior available to unit tests.
+
+// Input default descriptions are the sole emoji exception.
+/** Default editable description; the sole permitted emoji content. */
+export const DEFAULT_DESC =
   '### 🚀 机器概览\n- **核心功能**: \n- **适用版本**: Java 1.20.x\n\n### 📖 使用说明\n1. \n\n> 提示：';
 
 /** Administrator form values used to build a submission archive. */

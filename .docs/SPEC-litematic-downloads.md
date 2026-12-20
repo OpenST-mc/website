@@ -101,6 +101,7 @@ pnpm run build
 pnpm run check:types
 pnpm run format:check
 pnpm run lint
+pnpm run check:emoji
 pnpm run worker:check
 pnpm run test
 pnpm run check:paths

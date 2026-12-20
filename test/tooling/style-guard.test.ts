@@ -24,6 +24,7 @@ describe('source style guard', () => {
           'interface ArchiveItem { sub_id: string; }',
           'class HttpError extends Error {}',
           'const { sub_id } = externalApi;',
+          'const DEFAULT_DESC = "input default";',
           'const ignore = (_: unknown) => undefined;',
           'function ArchiveCard() { return <div />; }',
         ].join('\n'),

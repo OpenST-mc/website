@@ -19,7 +19,7 @@ defaults:
 
 jobs:
   quality:
-    name: Quality
+    name: Format / Lint / Emoji / Worker / Types / Unit / Paths
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,6 +50,9 @@ jobs:
 
       - name: Lint
         run: pnpm run lint
+
+      - name: Emoji guard
+        run: pnpm run check:emoji
 
       - name: Worker bundle check
         run: pnpm run worker:check
