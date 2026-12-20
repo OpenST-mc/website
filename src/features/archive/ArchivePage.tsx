@@ -4,11 +4,11 @@ import { ArchiveResults } from './components/ArchiveResults';
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from 'vike-react/useData';
 import { categories } from '../../lib/archive/config';
+import { getSafePath } from '../../lib/archive/content-url.js';
 import {
   calculateDynamicTags,
   createSearchIndex,
   getFilteredList,
-  getSafePath,
   getArchiveFileUrl,
   type SelectedTags,
 } from '../../lib/archive/logic';

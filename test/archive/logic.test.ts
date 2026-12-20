@@ -3,12 +3,12 @@ import { describe, it, expect } from 'vite-plus/test';
 import {
   getFilteredList,
   calculateDynamicTags,
-  getSafePath,
   getArchiveFileUrl,
   type FilterableItem,
   type SelectedTags,
 } from '../../src/lib/archive/logic.ts';
 import { tagConfig, categories } from '../../src/lib/archive/config.ts';
+import { getSafePath } from '../../src/lib/archive/content-url.js';
 
 const emptySelected = (): SelectedTags => ({});
 

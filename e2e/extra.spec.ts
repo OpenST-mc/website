@@ -117,8 +117,8 @@ test('preview decodes an uploaded litematic into the material list', async ({ pa
 test('archive 3D preview opens the viewer with the projection loaded', async ({ page, request }) => {
   const res = await request.get('/archive/data/database.json');
   const db = (await res.json()) as Array<{ sub_id: string; filename: string }>;
-  const item = db.find((i) => i.sub_id && i.filename.endsWith('.litematic'));
-  if (!item) throw new Error('database has no .litematic item to preview');
+  const item = db.find((i) => i.sub_id === 'sub-1778344851142-904');
+  if (!item) throw new Error('database is missing the .litematic preview fixture');
 
   await page.goto(`/archive?${item.sub_id}`);
   const popupPromise = page.waitForEvent('popup');
@@ -129,6 +129,7 @@ test('archive 3D preview opens the viewer with the projection loaded', async ({ 
   // URL.
   expect(popup.url()).toContain('/Extra-Function/litematic-preview#');
   expect(popup.url()).toContain('/content/');
+  expect(popup.url()).toContain('1.19%2B');
   await expect(popup.locator('#viewer canvas')).toBeAttached({ timeout: 15_000 });
   await expect(popup.locator('#settings-material-list')).toContainText('Material List', { timeout: 30_000 });
   await expect(popup.locator('#cancel-preview-btn')).not.toHaveClass(/hidden/);
