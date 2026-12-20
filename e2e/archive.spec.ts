@@ -94,8 +94,18 @@ test('archive pagination, tags, search, favorites and history use the loaded cat
   await page.getByRole('button', { name: '下一页' }).click();
   await expect(page.getByRole('spinbutton', { name: '跳转页码' })).toHaveValue('2');
   await expect(openItem).toHaveCount(0);
+  const firstResult = page.getByRole('button', { name: /^查看 / }).first();
+  await expect(firstResult).toBeInViewport();
   await page.getByRole('button', { name: '上一页' }).click();
-  await expect(openItem).toBeVisible();
+  await expect(openItem).toBeInViewport();
+
+  const jump = page.getByRole('spinbutton', { name: '跳转页码' });
+  await jump.scrollIntoViewIfNeeded();
+  await jump.fill('2');
+  await jump.press('Enter');
+  await expect(openItem).toHaveCount(0);
+  await expect(firstResult).toBeInViewport();
+  await page.getByRole('button', { name: '上一页' }).click();
 
   await page.getByRole('button', { name: tag, exact: true }).click();
   const unrelated = catalog.find((entry) => !entry.tags.includes(tag))!;

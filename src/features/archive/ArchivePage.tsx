@@ -134,14 +134,6 @@ export default function Page() {
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
   };
 
-  const setPage = (p: number | string) => {
-    const pageIdx = parseInt(String(p), 10);
-    if (!Number.isNaN(pageIdx) && pageIdx >= 1 && pageIdx <= totalPages) {
-      setCurrentPage(pageIdx);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
   const toggleDownloadProxy = (enabled: boolean) => {
     setUseProxy(enabled);
     try {
@@ -238,7 +230,7 @@ export default function Page() {
           openEdit={openEdit}
           toggleFavorite={toggleFavorite}
           retryLoad={retryLoad}
-          pagination={{ resultCount, totalPages, currentPage, setPage }}
+          pagination={{ resultCount, totalPages, currentPage, setPage: setCurrentPage }}
         />
       </div>
 

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { ArchiveCardItem } from '../../../lib/contracts/types';
 import { getSafePath } from '../../../lib/archive/logic';
 import { ArchiveCard } from './ArchiveCard';
@@ -7,7 +8,7 @@ interface PaginationProps {
   resultCount: number;
   totalPages: number;
   currentPage: number;
-  setPage: (page: number | string) => void;
+  setPage: (page: number) => void;
 }
 interface ResultsProps {
   pagedList: ArchiveCardItem[];
@@ -29,7 +30,12 @@ interface ResultsProps {
 function isFavorite(keys: Set<string>, item: ArchiveCardItem) {
   return keys.has(item.sub_id) || keys.has(item.id);
 }
-function ArchivePagination({ resultCount, totalPages, currentPage, setPage }: PaginationProps) {
+function ArchivePagination({
+  resultCount,
+  totalPages,
+  currentPage,
+  setPage,
+}: Omit<PaginationProps, 'setPage'> & { setPage: (page: number | string) => void }) {
   return (
     <div className="mt-16 mb-32 flex flex-col items-center gap-8">
       <div className="flex items-center gap-4">
@@ -118,8 +124,17 @@ export function ArchiveResults({
   retryLoad,
   pagination,
 }: ResultsProps) {
+  const mainRef = useRef<HTMLElement>(null);
+  const changePage = (page: number | string) => {
+    const pageNumber = parseInt(String(page), 10);
+    if (pageNumber >= 1 && pageNumber <= pagination.totalPages && pageNumber !== pagination.currentPage) {
+      pagination.setPage(pageNumber);
+      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
-    <main className="flex-1 p-6 pb-[20vh] overflow-y-auto bg-dark" id="main-content">
+    <main ref={mainRef} className="flex-1 p-6 pb-[20vh] overflow-y-auto bg-dark" id="main-content">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 content-start">
         <a
           href="/upload"
@@ -174,7 +189,7 @@ export function ArchiveResults({
       ) : isLoading || detailPending ? (
         <StatusPanel variant="loading" title="正在加载稿件..." />
       ) : resultCount > 0 ? (
-        <ArchivePagination {...pagination} />
+        <ArchivePagination {...pagination} setPage={changePage} />
       ) : sourceCount === 0 ? (
         <StatusPanel
           variant="error"
