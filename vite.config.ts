@@ -1,5 +1,3 @@
-// vp migrate: merged .oxlintrc.json
-// (a5f234259332f7ccf0bf21f6be41e33f).
 import { defineConfig, lazyPlugins, type Connect, type Plugin } from 'vite-plus';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,7 +5,6 @@ import vike from 'vike/plugin';
 import { downloadMiddleware } from './scripts/download-middleware.ts';
 import path from 'node:path';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   viewerCacheControl,
   viewerEngineFiles,
@@ -17,7 +14,8 @@ import {
   viewerVersionPattern,
 } from './scripts/viewer-assets.ts';
 
-const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = import.meta.dirname;
+const outDir = path.join(rootDir, 'dist/client');
 
 // Match public URL prefixes to the vercel.json rewrite directories;
 // check-paths validates them while Vike owns page routing.
@@ -39,126 +37,118 @@ const pageAliases: Record<string, string> = {
   '/profile/april/december/credits.html': '/profile/april/december',
 };
 
-const versionedViewerResource = new RegExp(`^(${viewerVersionPattern})/(.+)$`);
+const viewerVersion = viewerEngineVersion(rootDir, { optional: true });
+const versionedViewerResource = new RegExp(`^(${viewerVersionPattern})/([^?]+)(.*)$`);
+const brotliTypes: Record<string, string> = {
+  'nucleation.wasm': 'application/wasm',
+  'models.zip': 'application/zip',
+};
 
 // Serve the same negotiated worker resources as the Vercel rewrites.
 function viewerResources(root: string, dev = false): Connect.NextHandleFunction {
-  const viewerVersion = dev ? viewerEngineVersion(root) : undefined;
+  const directory = path.join(root, viewerResourceDir);
+  const devVersion = dev ? viewerEngineVersion(root) : undefined;
+
   return (req, res, next) => {
-    const url = req.url ?? '';
-    const pathname = url.split('?')[0] ?? '';
-    if (!pathname.startsWith(viewerResourceUrl)) return next();
-    const resource = pathname.slice(viewerResourceUrl.length);
-    const [, version, name] = resource.match(versionedViewerResource) ?? [];
-    if (!version || !name || !viewerEngineFiles.includes(name) || name.endsWith('.br')) return next();
+    const url = req.url;
+    if (!url?.startsWith(viewerResourceUrl)) return next();
+    const [, version, name, query] = url.slice(viewerResourceUrl.length).match(versionedViewerResource) ?? [];
+    if (!version || !name || name.endsWith('.br') || !viewerEngineFiles.includes(name)) return next();
+
+    const file = path.join(directory, dev ? '' : version, name);
     if (dev) {
-      if (version !== viewerVersion) return next();
-      req.url = viewerResourceUrl + name + url.slice(pathname.length);
-    } else if (fs.existsSync(path.join(root, viewerResourceDir, version, name))) {
-      res.setHeader('Cache-Control', viewerCacheControl);
+      if (version !== devVersion) return next();
+      req.url = viewerResourceUrl + name + query;
     } else {
-      return next();
+      if (!fs.existsSync(file)) return next();
+      res.setHeader('Cache-Control', viewerCacheControl);
     }
-    if (name !== 'nucleation.wasm' && name !== 'models.zip') return next();
+
+    const type = brotliTypes[name];
+    if (!type) return next();
     res.setHeader('Vary', 'Accept-Encoding');
-    if (!(req.headers['accept-encoding'] ?? '').split(',').some((encoding) => encoding.trim() === 'br')) return next();
-    const file = path.join(root, viewerResourceDir, dev ? '' : version, name + '.br');
+    if (!/(?:^|,)\s*br\s*(?:,|$)/.test(req.headers['accept-encoding'] ?? '')) return next();
+
     res.setHeader('Content-Encoding', 'br');
-    res.setHeader('Content-Type', name === 'models.zip' ? 'application/zip' : 'application/wasm');
-    fs.createReadStream(file).on('error', next).pipe(res);
+    res.setHeader('Content-Type', type);
+    fs.createReadStream(file + '.br')
+      .on('error', next)
+      .pipe(res);
   };
 }
 
-const rewritePageAlias: Connect.NextHandleFunction = (req, _res, next) => {
-  const raw = req.url ?? '';
-  const pathname = raw.split('?')[0] ?? '';
-  const destination = pageAliases[pathname];
-  if (destination) {
-    req.url = destination + raw.slice(pathname.length);
-    // Vike's dev SSR middleware prefers Connect's original URL.
-    req.originalUrl = req.url;
+const normalizeContentPath: Connect.NextHandleFunction = (req, _res, next) => {
+  const url = req.url ?? '';
+  const pathname = url.split('?')[0] ?? '';
+  if (pathname.startsWith('/content/')) {
+    // Vite's static server leaves %2B encoded when looking up files.
+    // See serve-encoded-plus-in-content-paths.adr.md.
+    req.url = pathname.replace(/%2b/gi, '+') + url.slice(pathname.length);
   }
   next();
 };
 
-// Mirror production public-path rewrites during development.
-// Leave extensionless page requests to Vike routing.
-function devPublicRewrites(): Plugin {
+function existsAsStatic(pathname: string): boolean {
+  const file = path.join(outDir, pathname.replace(/^\//, ''));
+  return fs.existsSync(file) || fs.existsSync(file + '.html') || fs.existsSync(path.join(file, 'index.html'));
+}
+
+function publicRewrites(dev: boolean): Connect.NextHandleFunction {
+  return (req, res, next) => {
+    const raw = req.url ?? '';
+    const pathname = raw.split('?', 1)[0] ?? '';
+    if (dev && pathname.startsWith('/_vercel/')) {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    if (dev) {
+      const compatFont = publicFontCompat[pathname];
+      if (compatFont) {
+        res.setHeader('Content-Type', 'font/woff2');
+        res.end(fs.readFileSync(path.join(rootDir, compatFont)));
+        return;
+      }
+    }
+
+    const destination = pageAliases[pathname];
+    if (destination) {
+      req.url = destination + raw.slice(pathname.length);
+      // Vike's dev SSR middleware prefers Connect's original URL.
+      req.originalUrl = req.url;
+      return next();
+    }
+
+    for (const [prefix, directory] of Object.entries(publicAliases)) {
+      const bare = pathname === prefix.slice(0, -1);
+      if (!bare && !pathname.startsWith(prefix)) continue;
+      // Dev leaves extensionless routes to Vike. Preview prefers
+      // prerendered files.
+      if (dev ? !path.extname(pathname) : existsAsStatic(pathname)) break;
+      req.url = '/' + directory + raw.slice(bare ? pathname.length : prefix.length);
+      break;
+    }
+    next();
+  };
+}
+
+function publicRoutes(): Plugin {
   return {
-    name: 'dev-public-rewrites',
-    apply: 'serve',
-    enforce: 'pre',
+    name: 'public-routes',
     configureServer(server) {
       server.middlewares.use(
         downloadMiddleware(rootDir, path.join(rootDir, 'content/.cache/litematic/downloads/assets')),
       );
       server.middlewares.use(viewerResources(rootDir, true));
-      server.middlewares.use(rewritePageAlias);
-      server.middlewares.use((req, res, next) => {
-        const raw = req.url ?? '';
-        const pathname = raw.split('?')[0] ?? '';
-        const query = raw.slice(pathname.length);
-        // Return empty responses for Vercel analytics paths in local
-        // development.
-        if (pathname.startsWith('/_vercel/')) {
-          res.statusCode = 204;
-          res.end();
-          return;
-        }
-
-        const compatFont = publicFontCompat[pathname];
-        if (compatFont) {
-          res.setHeader('Content-Type', 'font/woff2');
-          res.end(fs.readFileSync(path.join(rootDir, compatFont)));
-          return;
-        }
-
-        for (const [pub, phys] of Object.entries(publicAliases)) {
-          const base = pub.replace(/\/$/, '');
-          if (pathname !== base && !pathname.startsWith(base + '/')) continue;
-          if (!path.extname(pathname)) break;
-          const rest = pathname.slice(base.length).replace(/^\//, '');
-          req.url = '/' + phys + rest + query;
-          break;
-        }
-        next();
-      });
+      server.middlewares.use(normalizeContentPath);
+      server.middlewares.use(publicRewrites(true));
     },
-  };
-}
-
-// Mirror vercel.json public-path rewrites in preview so E2E tests
-// exercise production paths for extra tools and image assets.
-// Serve existing output files before rewriting, matching Vercel
-// behavior.
-function publicRewritesPreview(): Plugin {
-  const outDir = path.join(rootDir, 'dist', 'client');
-  const existsAsStatic = (pathname: string): boolean => {
-    const abs = path.join(outDir, pathname.replace(/^\//, ''));
-    return fs.existsSync(abs) || fs.existsSync(abs + '.html') || fs.existsSync(path.join(abs, 'index.html'));
-  };
-
-  const handle: Connect.NextHandleFunction = (req, _res, next) => {
-    const raw = req.url ?? '';
-    const pathname = raw.split('?')[0] ?? '';
-    const query = raw.slice(pathname.length);
-    for (const [pub, phys] of Object.entries(publicAliases)) {
-      const base = pub.replace(/\/$/, '');
-      if (pathname !== base && !pathname.startsWith(base + '/')) continue;
-      if (existsAsStatic(pathname)) break;
-      const rest = pathname.slice(base.length).replace(/^\//, '');
-      req.url = '/' + phys + rest + query;
-      break;
-    }
-    next();
-  };
-  return {
-    name: 'public-rewrites-preview',
     configurePreviewServer(server) {
       server.middlewares.use(downloadMiddleware(rootDir, path.join(outDir, 'archive-downloads')));
       server.middlewares.use(viewerResources(outDir));
-      server.middlewares.use(rewritePageAlias);
-      server.middlewares.use(handle);
+      server.middlewares.use(normalizeContentPath);
+      server.middlewares.use(publicRewrites(false));
     },
   };
 }
@@ -184,6 +174,58 @@ function preactClient(): Plugin {
     },
   };
 }
+
+const sharedGlobals = {
+  window: 'readonly',
+  document: 'readonly',
+  navigator: 'readonly',
+  location: 'readonly',
+  history: 'readonly',
+  localStorage: 'readonly',
+  sessionStorage: 'readonly',
+  fetch: 'readonly',
+  alert: 'readonly',
+  confirm: 'readonly',
+  setTimeout: 'readonly',
+  clearTimeout: 'readonly',
+  setInterval: 'readonly',
+  clearInterval: 'readonly',
+  requestAnimationFrame: 'readonly',
+  cancelAnimationFrame: 'readonly',
+  console: 'readonly',
+  URL: 'readonly',
+  URLSearchParams: 'readonly',
+  FormData: 'readonly',
+  Blob: 'readonly',
+  File: 'readonly',
+  FileReader: 'readonly',
+  CustomEvent: 'readonly',
+  Event: 'readonly',
+  HTMLElement: 'readonly',
+  HTMLCanvasElement: 'readonly',
+  Image: 'readonly',
+  Audio: 'readonly',
+  Worker: 'readonly',
+  WebSocket: 'readonly',
+  indexedDB: 'readonly',
+  crypto: 'readonly',
+  btoa: 'readonly',
+  atob: 'readonly',
+  prompt: 'readonly',
+  AbortController: 'readonly',
+  IntersectionObserver: 'readonly',
+  ResizeObserver: 'readonly',
+  process: 'readonly',
+  Buffer: 'readonly',
+  __dirname: 'readonly',
+  __filename: 'readonly',
+  module: 'readonly',
+  require: 'readonly',
+  exports: 'readonly',
+  global: 'readonly',
+  setImmediate: 'readonly',
+  clearImmediate: 'readonly',
+} as const;
 
 export default defineConfig({
   lint: {
@@ -276,57 +318,7 @@ export default defineConfig({
         env: {
           es2026: true,
         },
-        globals: {
-          window: 'readonly',
-          document: 'readonly',
-          navigator: 'readonly',
-          location: 'readonly',
-          history: 'readonly',
-          localStorage: 'readonly',
-          sessionStorage: 'readonly',
-          fetch: 'readonly',
-          alert: 'readonly',
-          confirm: 'readonly',
-          setTimeout: 'readonly',
-          clearTimeout: 'readonly',
-          setInterval: 'readonly',
-          clearInterval: 'readonly',
-          requestAnimationFrame: 'readonly',
-          cancelAnimationFrame: 'readonly',
-          console: 'readonly',
-          URL: 'readonly',
-          URLSearchParams: 'readonly',
-          FormData: 'readonly',
-          Blob: 'readonly',
-          File: 'readonly',
-          FileReader: 'readonly',
-          CustomEvent: 'readonly',
-          Event: 'readonly',
-          HTMLElement: 'readonly',
-          HTMLCanvasElement: 'readonly',
-          Image: 'readonly',
-          Audio: 'readonly',
-          Worker: 'readonly',
-          WebSocket: 'readonly',
-          indexedDB: 'readonly',
-          crypto: 'readonly',
-          btoa: 'readonly',
-          atob: 'readonly',
-          prompt: 'readonly',
-          AbortController: 'readonly',
-          IntersectionObserver: 'readonly',
-          ResizeObserver: 'readonly',
-          process: 'readonly',
-          Buffer: 'readonly',
-          __dirname: 'readonly',
-          __filename: 'readonly',
-          module: 'readonly',
-          require: 'readonly',
-          exports: 'readonly',
-          global: 'readonly',
-          setImmediate: 'readonly',
-          clearImmediate: 'readonly',
-        },
+        globals: sharedGlobals,
       },
       {
         files: ['**/*.tsx', '**/*.jsx'],
@@ -358,55 +350,7 @@ export default defineConfig({
           eqeqeq: ['warn', 'smart'],
         },
         globals: {
-          window: 'readonly',
-          document: 'readonly',
-          navigator: 'readonly',
-          location: 'readonly',
-          history: 'readonly',
-          localStorage: 'readonly',
-          sessionStorage: 'readonly',
-          fetch: 'readonly',
-          alert: 'readonly',
-          confirm: 'readonly',
-          setTimeout: 'readonly',
-          clearTimeout: 'readonly',
-          setInterval: 'readonly',
-          clearInterval: 'readonly',
-          requestAnimationFrame: 'readonly',
-          cancelAnimationFrame: 'readonly',
-          console: 'readonly',
-          URL: 'readonly',
-          URLSearchParams: 'readonly',
-          FormData: 'readonly',
-          Blob: 'readonly',
-          File: 'readonly',
-          FileReader: 'readonly',
-          CustomEvent: 'readonly',
-          Event: 'readonly',
-          HTMLElement: 'readonly',
-          HTMLCanvasElement: 'readonly',
-          Image: 'readonly',
-          Audio: 'readonly',
-          Worker: 'readonly',
-          WebSocket: 'readonly',
-          indexedDB: 'readonly',
-          crypto: 'readonly',
-          btoa: 'readonly',
-          atob: 'readonly',
-          prompt: 'readonly',
-          AbortController: 'readonly',
-          IntersectionObserver: 'readonly',
-          ResizeObserver: 'readonly',
-          process: 'readonly',
-          Buffer: 'readonly',
-          __dirname: 'readonly',
-          __filename: 'readonly',
-          module: 'readonly',
-          require: 'readonly',
-          exports: 'readonly',
-          global: 'readonly',
-          setImmediate: 'readonly',
-          clearImmediate: 'readonly',
+          ...sharedGlobals,
           Response: 'readonly',
           Request: 'readonly',
           Headers: 'readonly',
@@ -476,21 +420,20 @@ export default defineConfig({
       '**/database.json',
     ],
   },
-  plugins: lazyPlugins(() => [
-    {
-      name: 'viewer-engine-version',
-      config: () => ({ define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerEngineVersion(rootDir)) } }),
-    },
-    devPublicRewrites(),
-    publicRewritesPreview(),
-    preactClient(),
-    react(),
-    tailwindcss(),
-    vike(),
-  ]),
+  test: {
+    globalSetup: ['test/setup-archive.ts'],
+    maxWorkers: 4,
+    environment: 'jsdom',
+    include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+  },
+  // The download manifest is generated during Vitest global setup.
+  plugins: lazyPlugins(() =>
+    process.env.VITEST ? [react()] : [publicRoutes(), preactClient(), react(), tailwindcss(), vike()],
+  ),
+  define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(publicAliases).map(([pub, phys]) => ({
-      find: new RegExp('^' + pub.replace(/\//g, '\\/')),
+      find: new RegExp('^' + pub),
       replacement: path.resolve(rootDir, phys) + '/',
     })),
   },

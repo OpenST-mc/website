@@ -4,11 +4,11 @@ import { ArchiveResults } from './components/ArchiveResults';
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from 'vike-react/useData';
 import { categories } from '../../lib/archive/config';
+import { getSafePath } from '../../lib/archive/content-url.js';
 import {
   calculateDynamicTags,
   createSearchIndex,
   getFilteredList,
-  getSafePath,
   getArchiveFileUrl,
   type SelectedTags,
 } from '../../lib/archive/logic';
@@ -16,6 +16,7 @@ import type { ArchiveCardItem, ArchiveData, ArchiveItem } from '../../lib/contra
 import { parseSubIdFromSearch, toJsonLd } from '../../lib/contracts/schema';
 import { useSession } from '../auth/hooks/useSession';
 import { signIn, signOut } from '../../lib/auth/auth';
+import { logConsoleWarning } from '../../lib/feedback/console-warning';
 import { NavBar } from '../../components/layout/NavBar';
 import { SideBar } from './components/SideBar';
 import { DetailModal } from './components/DetailModal';
@@ -26,6 +27,8 @@ import '../../../css/ArchiveInput.css';
 import './archive.css';
 
 type DetailTarget = { subId: string; fromLink: boolean };
+
+const downloadProxyKey = 'openst_download_proxy';
 
 function emptySelection(): SelectedTags {
   const sel: SelectedTags = {};
@@ -46,7 +49,14 @@ export default function Page() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<SelectedTags>(emptySelection);
   const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null);
-  const [useProxy, setUseProxy] = useState(true);
+  const [useProxy, setUseProxy] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem(downloadProxyKey) !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const [zoomImage, setZoomImage] = useState<{ url: string; name: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [showOnlyFavs, setShowOnlyFavs] = useState(false);
@@ -100,13 +110,7 @@ export default function Page() {
     document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : 'OpenST Archive';
   }, [detailItem, detailTarget]);
 
-  useEffect(() => {
-    console.log(
-      '%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。',
-      'color: #333; font-size: 16px; font-weight: bold;',
-      'color: red; font-size: 14px;',
-    );
-  }, []);
+  useEffect(logConsoleWarning, []);
 
   const toggleTag = (cat: string, tag: string) => {
     setCurrentPage(1);
@@ -125,11 +129,12 @@ export default function Page() {
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
   };
 
-  const setPage = (p: number | string) => {
-    const pageIdx = parseInt(String(p), 10);
-    if (!Number.isNaN(pageIdx) && pageIdx >= 1 && pageIdx <= totalPages) {
-      setCurrentPage(pageIdx);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  const toggleDownloadProxy = (enabled: boolean) => {
+    setUseProxy(enabled);
+    try {
+      window.localStorage.setItem(downloadProxyKey, String(enabled));
+    } catch {
+      // Keep the choice for this visit when storage is unavailable.
     }
   };
 
@@ -220,7 +225,7 @@ export default function Page() {
           openEdit={openEdit}
           toggleFavorite={toggleFavorite}
           retryLoad={retryLoad}
-          pagination={{ resultCount, totalPages, currentPage, setPage }}
+          pagination={{ resultCount, totalPages, currentPage, setPage: setCurrentPage }}
         />
       </div>
 
@@ -236,7 +241,7 @@ export default function Page() {
             isAdmin={isAdmin}
             zoomOpen={Boolean(zoomImage)}
             useProxy={useProxy}
-            onToggleProxy={setUseProxy}
+            onToggleProxy={toggleDownloadProxy}
             onClose={closeDetail}
             onEdit={() => openEdit(detailItem)}
             on3DPreview={() => open3DPreview(detailItem)}

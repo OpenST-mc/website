@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import type { ArchiveItem } from '../src/lib/contracts/types';
 
 // Reject serious or critical axe violations on key pages (WCAG 2
 // A/AA).
@@ -88,22 +89,28 @@ test('image preview keeps Escape and focus in the topmost native dialog', async 
   await expect(trigger).toBeFocused();
 });
 
-test('download acceleration toggles from its visible switch track', async ({ page }) => {
-  await page.goto('/archive');
-  await page
-    .getByRole('button', { name: /^查看 / })
-    .first()
-    .click();
+test('download acceleration toggles from its visible switch track and persists', async ({ page, request }) => {
+  const catalog = (await (await request.get('/archive/data/database.json')).json()) as ArchiveItem[];
+  const item = catalog.find((entry) => entry.filename.endsWith('.zip'))!;
+  await page.goto(`/archive?${item.sub_id}`);
   const checkbox = page.getByRole('checkbox', { name: 'GitHub 下载加速' });
+  const download = page.getByRole('link', { name: '下载文件' });
   const track = checkbox.locator('..');
   await expect(checkbox).toBeChecked();
+  const accelerated = `/api/download?id=${encodeURIComponent(item.sub_id)}`;
+  await expect(download).toHaveAttribute('href', accelerated);
   await track.click();
   await expect(checkbox).not.toBeChecked();
+  await expect(download).toHaveAttribute('href', `${accelerated}&raw=1`);
   await track.click();
   await expect(checkbox).toBeChecked();
+  await expect(download).toHaveAttribute('href', accelerated);
   await checkbox.focus();
   await checkbox.press('Space');
   await expect(checkbox).not.toBeChecked();
+  await page.reload();
+  await expect(checkbox).not.toBeChecked();
+  await expect(download).toHaveAttribute('href', `${accelerated}&raw=1`);
 });
 
 test('browser history closes the image preview together with its details', async ({ page }, info) => {

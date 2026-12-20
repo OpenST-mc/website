@@ -2,6 +2,7 @@
 // 1:1 port of apps/portal/scripts/logic.js (behaviour preserved).
 
 import { tagConfig } from './config.ts';
+import { getSafePath } from './content-url.js';
 import type { ArchiveDict } from '../contracts/types.ts';
 
 /**
@@ -183,21 +184,6 @@ export function calculateDynamicTags<T extends FilterableItem>(
     groups[cat] = narrowed;
   });
   return groups;
-}
-
-// Escape path segments before constructing archive links.
-/**
- * Encode path segments without changing their directory structure.
- */
-export function getSafePath(path: string | null | undefined): string {
-  if (!path) return '';
-  return (
-    path
-      .split('/')
-      // The preview server matches '+' only in its literal spelling.
-      .map((segment) => encodeURIComponent(segment).replaceAll('%2B', '+'))
-      .join('/')
-  );
 }
 
 // Build same-origin archive links beside the preview image, avoiding

@@ -44,7 +44,7 @@ export function DetailModal({
   const dialogRef = useDialog<HTMLDialogElement>(true, onClose, zoomOpen);
 
   const id = item.sub_id || item.id;
-  const downloadHref = id ? `/api/download?id=${encodeURIComponent(id)}` : '#';
+  const downloadHref = id ? `/api/download?id=${encodeURIComponent(id)}${useProxy ? '' : '&raw=1'}` : '#';
   // Key download counts by item ID to isolate late responses and item
   // changes.
   const [downloadState, setDownloadState] = useState<{ id: string | undefined; count: number | null }>(() => ({
