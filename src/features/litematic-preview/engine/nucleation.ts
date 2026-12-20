@@ -1,1 +1,1 @@
-export { MeshConfig, MeshResult, ResourcePack, Schematic } from 'nucleation';
+export { MeshConfig, MeshResult, ResourcePack, Schematic } from "nucleation";

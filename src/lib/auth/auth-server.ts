@@ -1,7 +1,7 @@
-import GitHub from '@auth/core/providers/github';
-import { Auth, type AuthConfig } from '@auth/core';
+import { Auth, type AuthConfig } from "@auth/core";
+import GitHub from "@auth/core/providers/github";
 
-import { hasRepoPush } from './admin-policy';
+import { hasRepoPush } from "./admin-policy";
 
 // Configure Auth.js for the explicit Vercel Edge authentication
 // routes.
@@ -14,15 +14,15 @@ import { hasRepoPush } from './admin-policy';
 export const authConfig: AuthConfig = {
   providers: [
     GitHub({
-      clientId: process.env.AUTH_GITHUB_ID ?? '',
-      clientSecret: process.env.AUTH_GITHUB_SECRET ?? '',
-      authorization: { params: { scope: 'read:user user:email public_repo' } },
+      clientId: process.env.AUTH_GITHUB_ID ?? "",
+      clientSecret: process.env.AUTH_GITHUB_SECRET ?? "",
+      authorization: { params: { scope: "read:user user:email public_repo" } },
     }),
   ],
   secret: process.env.AUTH_SECRET,
-  basePath: '/api/auth',
+  basePath: "/api/auth",
   trustHost: true,
-  session: { strategy: 'jwt' },
+  session: { strategy: "jwt" },
   callbacks: {
     async jwt({ token, account, profile }) {
       if (account?.access_token) {

@@ -1,2 +1,2 @@
 // Preserve the public /Extra-Function/litematic-preview URL.
-export default '/Extra-Function/litematic-preview';
+export default "/Extra-Function/litematic-preview";

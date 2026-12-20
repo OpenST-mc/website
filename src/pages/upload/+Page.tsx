@@ -1,1 +1,1 @@
-export { default } from '../../features/submission/SubmissionPage';
+export { default } from "../../features/submission/SubmissionPage";

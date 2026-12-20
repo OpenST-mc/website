@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { getSession } from '../../../lib/auth/auth';
-import type { Session, SessionUser } from '../../../lib/contracts/types';
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { getSession } from "../../../lib/auth/auth";
+import type { Session, SessionUser } from "../../../lib/contracts/types";
 
 /** Client session loading and authentication state. */
-export type SessionStatus = 'loading' | 'authenticated' | 'unauthenticated';
+export type SessionStatus = "loading" | "authenticated" | "unauthenticated";
 
 /** Session data and authentication actions for client consumers. */
 export interface UseSessionResult {
@@ -17,23 +18,23 @@ export interface UseSessionResult {
 /** Load client session data while ignoring stale request results. */
 export function useSession(): UseSessionResult {
   const [session, setSession] = useState<Session | null>(null);
-  const [status, setStatus] = useState<SessionStatus>('loading');
+  const [status, setStatus] = useState<SessionStatus>("loading");
   const requestId = useRef(0);
 
   const refresh = useCallback(() => {
     const id = ++requestId.current;
-    setStatus('loading');
+    setStatus("loading");
     getSession()
       .then((s) => {
         // Only the most recent request may update the session state.
         if (requestId.current !== id) return;
         setSession(s);
-        setStatus(s?.user ? 'authenticated' : 'unauthenticated');
+        setStatus(s?.user ? "authenticated" : "unauthenticated");
       })
       .catch(() => {
         if (requestId.current !== id) return;
         setSession(null);
-        setStatus('unauthenticated');
+        setStatus("unauthenticated");
       });
   }, []);
 

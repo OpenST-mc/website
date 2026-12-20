@@ -1,9 +1,10 @@
-import { getCatalogReadiness, useArchiveCatalog } from './hooks/useArchiveCatalog';
-import { useArchiveFavorites } from './hooks/useArchiveFavorites';
-import { ArchiveResults } from './components/ArchiveResults';
-import { useEffect, useMemo, useState } from 'react';
-import { useData } from 'vike-react/useData';
-import { categories } from '../../lib/archive/config';
+import { useEffect, useMemo, useState } from "react";
+import { useData } from "vike-react/useData";
+
+import { ErrorBoundary } from "../../components/feedback/ErrorBoundary";
+import { NavBar } from "../../components/layout/NavBar";
+import { ImageZoom } from "../../components/media/ImageZoom";
+import { categories } from "../../lib/archive/config";
 import {
   calculateDynamicTags,
   createSearchIndex,
@@ -11,19 +12,20 @@ import {
   getSafePath,
   getArchiveFileUrl,
   type SelectedTags,
-} from '../../lib/archive/logic';
-import type { ArchiveCardItem, ArchiveData, ArchiveItem } from '../../lib/contracts/types';
-import { parseSubIdFromSearch, toJsonLd } from '../../lib/contracts/schema';
-import { useSession } from '../auth/hooks/useSession';
-import { signIn, signOut } from '../../lib/auth/auth';
-import { NavBar } from '../../components/layout/NavBar';
-import { SideBar } from './components/SideBar';
-import { DetailModal } from './components/DetailModal';
-import { ImageZoom } from '../../components/media/ImageZoom';
-import { ErrorBoundary } from '../../components/feedback/ErrorBoundary';
-import { pageSize } from './constants';
-import '../../../css/ArchiveInput.css';
-import './archive.css';
+} from "../../lib/archive/logic";
+import { signIn, signOut } from "../../lib/auth/auth";
+import { parseSubIdFromSearch, toJsonLd } from "../../lib/contracts/schema";
+import type { ArchiveCardItem, ArchiveData, ArchiveItem } from "../../lib/contracts/types";
+import { useSession } from "../auth/hooks/useSession";
+import { ArchiveResults } from "./components/ArchiveResults";
+import { DetailModal } from "./components/DetailModal";
+import { SideBar } from "./components/SideBar";
+import { pageSize } from "./constants";
+import { getCatalogReadiness, useArchiveCatalog } from "./hooks/useArchiveCatalog";
+import { useArchiveFavorites } from "./hooks/useArchiveFavorites";
+
+import "../../../css/ArchiveInput.css";
+import "./archive.css";
 
 type DetailTarget = { subId: string; fromLink: boolean };
 
@@ -43,7 +45,7 @@ export default function Page() {
   const { user, isAdmin } = useSession();
 
   const { catalog, dictionary, retryLoad } = useArchiveCatalog();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<SelectedTags>(emptySelection);
   const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null);
   const [useProxy, setUseProxy] = useState(true);
@@ -52,10 +54,13 @@ export default function Page() {
   const [showOnlyFavs, setShowOnlyFavs] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const items = catalog === 'error' ? null : catalog;
+  const items = catalog === "error" ? null : catalog;
   const { favorites, favoriteIds, toggleFavorite } = useArchiveFavorites(items);
   const index = useMemo(
-    () => (items && dictionary && dictionary !== 'error' ? createSearchIndex(items, dictionary) : undefined),
+    () =>
+      items && dictionary && dictionary !== "error"
+        ? createSearchIndex(items, dictionary)
+        : undefined,
     [items, dictionary],
   );
 
@@ -67,21 +72,28 @@ export default function Page() {
 
   const fullFilteredList = useMemo(() => {
     let list = getFilteredList(items, searchQuery, selectedTags, index);
-    if (showOnlyFavs) list = list.filter((item) => favoriteIds.has(item.sub_id) || favoriteIds.has(item.id));
+    if (showOnlyFavs)
+      list = list.filter((item) => favoriteIds.has(item.sub_id) || favoriteIds.has(item.id));
     return list;
   }, [items, searchQuery, selectedTags, index, showOnlyFavs, favoriteIds]);
 
   const resultCount = items ? fullFilteredList.length : total;
   const totalPages = Math.max(1, Math.ceil(resultCount / pageSize));
-  const pagedList = items ? fullFilteredList.slice((currentPage - 1) * pageSize, currentPage * pageSize) : firstPage;
+  const pagedList = items
+    ? fullFilteredList.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    : firstPage;
   const dynamicTagGroups = useMemo(
     () =>
       items
         ? calculateDynamicTags(items, categories, selectedTags)
-        : Object.fromEntries(Object.entries(tagGroups).map(([category, tags]) => [category, new Set(tags)])),
+        : Object.fromEntries(
+            Object.entries(tagGroups).map(([category, tags]) => [category, new Set(tags)]),
+          ),
     [items, selectedTags, tagGroups],
   );
-  const detailItem = detailTarget ? items?.find((item) => item.sub_id === detailTarget.subId) : undefined;
+  const detailItem = detailTarget
+    ? items?.find((item) => item.sub_id === detailTarget.subId)
+    : undefined;
 
   // Handle stable sub-ID deep links and browser history navigation.
   useEffect(() => {
@@ -91,20 +103,20 @@ export default function Page() {
       setDetailTarget(subId ? { subId, fromLink: true } : null);
     };
     applyFromUrl();
-    window.addEventListener('popstate', applyFromUrl);
-    return () => window.removeEventListener('popstate', applyFromUrl);
+    window.addEventListener("popstate", applyFromUrl);
+    return () => window.removeEventListener("popstate", applyFromUrl);
   }, []);
 
   useEffect(() => {
-    const suffix = detailTarget?.fromLink ? 'OpenST 档案馆' : 'OpenST Archive';
-    document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : 'OpenST Archive';
+    const suffix = detailTarget?.fromLink ? "OpenST 档案馆" : "OpenST Archive";
+    document.title = detailItem?.name ? `${detailItem.name} - ${suffix}` : "OpenST Archive";
   }, [detailItem, detailTarget]);
 
   useEffect(() => {
     console.log(
-      '%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。',
-      'color: #333; font-size: 16px; font-weight: bold;',
-      'color: red; font-size: 14px;',
+      "%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。",
+      "color: #333; font-size: 16px; font-weight: bold;",
+      "color: red; font-size: 14px;",
     );
   }, []);
 
@@ -112,38 +124,45 @@ export default function Page() {
     setCurrentPage(1);
     setSelectedTags((prev) => {
       const list = prev[cat] ?? [];
-      return { ...prev, [cat]: list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag] };
+      return {
+        ...prev,
+        [cat]: list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag],
+      };
     });
   };
 
   const resetFilters = () => {
-    setSearchQuery('');
+    setSearchQuery("");
     setSelectedTags(emptySelection());
     setShowOnlyFavs(false);
     setCurrentPage(1);
     setSidebarOpen(false);
-    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   };
 
   const setPage = (p: number | string) => {
     const pageIdx = parseInt(String(p), 10);
     if (!Number.isNaN(pageIdx) && pageIdx >= 1 && pageIdx <= totalPages) {
       setCurrentPage(pageIdx);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const openDetail = (item: ArchiveCardItem) => {
     setDetailTarget({ subId: item.sub_id, fromLink: false });
     if (item.sub_id) {
-      window.history.pushState({ subId: item.sub_id }, '', `${window.location.pathname}?${item.sub_id}`);
+      window.history.pushState(
+        { subId: item.sub_id },
+        "",
+        `${window.location.pathname}?${item.sub_id}`,
+      );
     }
   };
 
   const closeDetail = () => {
     setZoomImage(null);
     setDetailTarget(null);
-    window.history.pushState({}, '', window.location.pathname);
+    window.history.pushState({}, "", window.location.pathname);
   };
 
   const openEdit = (item: ArchiveCardItem) => {
@@ -155,7 +174,11 @@ export default function Page() {
     const fileUrl = getArchiveFileUrl(item.preview, item.filename);
     // Use same-origin static content links; the preview hash requires
     // HTTP.
-    if (fileUrl) window.open(`/Extra-Function/litematic-preview#${window.location.origin}${fileUrl}`, '_blank');
+    if (fileUrl)
+      window.open(
+        `/Extra-Function/litematic-preview#${window.location.origin}${fileUrl}`,
+        "_blank",
+      );
   };
 
   const handleImageZoom = (url: string, name: string) => {
@@ -167,8 +190,8 @@ export default function Page() {
   };
 
   return (
-    <div className="bg-dark text-white overflow-hidden font-sans flex flex-col h-screen h-[100dvh] archive-page">
-      <div style={{ display: 'none' }} aria-hidden="true">
+    <div className="bg-dark archive-page flex h-[100dvh] h-screen flex-col overflow-hidden font-sans text-white">
+      <div style={{ display: "none" }} aria-hidden="true">
         <h1>OpenST 档案馆 - Minecraft 存储科技投影下载</h1>
         <p>汇集 1.16/1.21+ 版本最前沿的存储技术，包括全物品仓库、编码单片、自动打包机等。</p>
         <nav>
@@ -179,12 +202,12 @@ export default function Page() {
       <NavBar
         user={user}
         isAdmin={isAdmin}
-        onLogin={() => void signIn('github', '/archive')}
-        onLogout={() => void signOut('/archive')}
+        onLogin={() => void signIn("github", "/archive")}
+        onLogout={() => void signOut("/archive")}
         onOpenMenu={() => setSidebarOpen(true)}
       />
 
-      <div className="flex flex-1 overflow-hidden relative">
+      <div className="relative flex flex-1 overflow-hidden">
         <SideBar
           categories={categories}
           groups={dynamicTagGroups}
@@ -255,14 +278,14 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: toJsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'OpenST Archive',
-            url: 'https://openstmc.com',
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "OpenST Archive",
+            url: "https://openstmc.com",
             potentialAction: {
-              '@type': 'SearchAction',
-              target: 'https://openstmc.com/archive?search={search_term_string}',
-              'query-input': 'required name=search_term_string',
+              "@type": "SearchAction",
+              target: "https://openstmc.com/archive?search={search_term_string}",
+              "query-input": "required name=search_term_string",
             },
           }),
         }}

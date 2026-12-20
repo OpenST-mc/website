@@ -1,9 +1,11 @@
-import { defineConfig, lazyPlugins, type Connect, type Plugin } from "vite-plus";
-import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
-import vike from "vike/plugin";
-import path from "node:path";
 import fs from "node:fs";
+import path from "node:path";
+
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import vike from "vike/plugin";
+import { defineConfig, lazyPlugins, type Connect, type Plugin } from "vite-plus";
+
 import {
   viewerCacheControl,
   viewerEngineFiles,
@@ -27,8 +29,8 @@ const publicAliases: Record<string, string> = {
 
 // Preserve legacy font URLs using Fontsource package assets.
 const publicFontCompat: Record<string, string> = {
-  '/fonts/JetBrainsMono-Bold.woff2':
-    'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
+  "/fonts/JetBrainsMono-Bold.woff2":
+    "node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2",
 };
 
 const pageAliases: Record<string, string> = {
@@ -51,8 +53,10 @@ function viewerResources(root: string, dev = false): Connect.NextHandleFunction 
   return (req, res, next) => {
     const url = req.url;
     if (!url?.startsWith(viewerResourceUrl)) return next();
-    const [, version, name, query] = url.slice(viewerResourceUrl.length).match(versionedViewerResource) ?? [];
-    if (!version || !name || name.endsWith(".br") || !viewerEngineFiles.includes(name)) return next();
+    const [, version, name, query] =
+      url.slice(viewerResourceUrl.length).match(versionedViewerResource) ?? [];
+    if (!version || !name || name.endsWith(".br") || !viewerEngineFiles.includes(name))
+      return next();
 
     const file = path.join(directory, dev ? "" : version, name);
     if (dev) {
@@ -70,7 +74,9 @@ function viewerResources(root: string, dev = false): Connect.NextHandleFunction 
 
     res.setHeader("Content-Encoding", "br");
     res.setHeader("Content-Type", type);
-    fs.createReadStream(file + ".br").on("error", next).pipe(res);
+    fs.createReadStream(file + ".br")
+      .on("error", next)
+      .pipe(res);
   };
 }
 
@@ -398,8 +404,8 @@ export default defineConfig({
     sortTailwindcss: true,
   },
   test: {
-    environment: 'jsdom',
-    include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+    environment: "jsdom",
+    include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
   },
   plugins: lazyPlugins(() => [publicRoutes(), preactClient(), react(), tailwindcss(), vike()]),
   define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },

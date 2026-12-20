@@ -1,1 +1,1 @@
-export { default } from '../../features/admin/packer/ArchivePackerPage';
+export { default } from "../../features/admin/packer/ArchivePackerPage";

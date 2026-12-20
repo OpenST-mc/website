@@ -1,6 +1,12 @@
-import { useSyncExternalStore } from 'react';
-import { dismissNotice, getNotices, subscribeNotices, emptyNotices } from '../../lib/feedback/notify';
-import { noticeClasses, noticeKindStyles } from '../../lib/feedback/notice-styles';
+import { useSyncExternalStore } from "react";
+
+import { noticeClasses, noticeKindStyles } from "../../lib/feedback/notice-styles";
+import {
+  dismissNotice,
+  getNotices,
+  subscribeNotices,
+  emptyNotices,
+} from "../../lib/feedback/notify";
 
 // Mount notices in the wrapper; keep the SSG snapshot empty.
 /**
@@ -15,7 +21,7 @@ export function Toaster() {
       {notices.map((notice) => (
         <div
           key={notice.id}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
+          role={notice.kind === "error" ? "alert" : "status"}
           className={`${noticeClasses.notice} ${noticeKindStyles[notice.kind]}`}
         >
           <span className={noticeClasses.message}>{notice.message}</span>

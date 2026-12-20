@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import catalogUrl from '../../../../archive/data/database.json?url&no-inline';
-import dictionaryUrl from '../../../../assets/s2t/STCharacters.txt?url&no-inline';
-import type { ArchiveDict, ArchiveItem } from '../../../lib/contracts/types';
-import { parseDatabase, parseS2T } from '../../../lib/contracts/schema';
-import { fetchJson, httpFetch } from '../../../lib/http/http';
+import { useEffect, useState } from "react";
 
-type PendingData<T> = T | null | 'error';
+import catalogUrl from "../../../../archive/data/database.json?url&no-inline";
+import dictionaryUrl from "../../../../assets/s2t/STCharacters.txt?url&no-inline";
+import { parseDatabase, parseS2T } from "../../../lib/contracts/schema";
+import type { ArchiveDict, ArchiveItem } from "../../../lib/contracts/types";
+import { fetchJson, httpFetch } from "../../../lib/http/http";
+
+type PendingData<T> = T | null | "error";
 
 interface CatalogRequirements {
   search: string;
@@ -20,12 +21,12 @@ export function getCatalogReadiness(
   { search, hasFilters, page }: CatalogRequirements,
 ) {
   const query = search.trim().toLowerCase();
-  const needsDictionary = Boolean(query && !query.startsWith('#') && !query.includes('sub-'));
+  const needsDictionary = Boolean(query && !query.startsWith("#") && !query.includes("sub-"));
   const needsCatalog = Boolean(query || hasFilters || page > 1);
   return {
     needsCatalog,
     isLoading: (needsCatalog && catalog === null) || (needsDictionary && dictionary === null),
-    hasLoadError: catalog === 'error' || (needsDictionary && dictionary === 'error'),
+    hasLoadError: catalog === "error" || (needsDictionary && dictionary === "error"),
   };
 }
 
@@ -40,10 +41,10 @@ export function useArchiveCatalog() {
     const options = { signal: controller.signal, timeoutMs: 15_000 };
     void fetchJson(catalogUrl, options)
       .then(({ data, response }) => {
-        if (active) setCatalog(response.ok ? parseDatabase(data) : 'error');
+        if (active) setCatalog(response.ok ? parseDatabase(data) : "error");
       })
       .catch(() => {
-        if (active) setCatalog('error');
+        if (active) setCatalog("error");
       });
     void httpFetch(dictionaryUrl, options)
       .then((response) => {
@@ -54,7 +55,7 @@ export function useArchiveCatalog() {
         if (active) setDictionary(parseS2T(text));
       })
       .catch(() => {
-        if (active) setDictionary('error');
+        if (active) setDictionary("error");
       });
     return () => {
       active = false;

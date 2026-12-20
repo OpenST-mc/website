@@ -1,6 +1,6 @@
-import type { Config } from 'vike/types';
+import type { Config } from "vike/types";
 
 export default {
-  title: 'OpenST Archive',
+  title: "OpenST Archive",
   viewport: null,
 } satisfies Config;

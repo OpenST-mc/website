@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -18,7 +18,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('[ErrorBoundary]', error, info.componentStack);
+    console.error("[ErrorBoundary]", error, info.componentStack);
   }
 
   private readonly reset = (): void => {
@@ -28,14 +28,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   override render(): ReactNode {
     if (this.state.error) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-black text-gray-300 p-6">
-          <div className="text-center space-y-4">
+        <div className="flex min-h-screen items-center justify-center bg-black p-6 text-gray-300">
+          <div className="space-y-4 text-center">
             <h1 className="text-2xl font-bold text-white">页面渲染出错</h1>
-            <p className="text-sm text-gray-500 break-all">{this.state.error.message}</p>
+            <p className="text-sm break-all text-gray-500">{this.state.error.message}</p>
             <button
               type="button"
               onClick={this.reset}
-              className="px-4 py-2 bg-white text-black rounded hover:bg-gray-200 transition"
+              className="rounded bg-white px-4 py-2 text-black transition hover:bg-gray-200"
             >
               重试
             </button>

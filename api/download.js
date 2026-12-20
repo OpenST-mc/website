@@ -1,15 +1,17 @@
+import crypto from "node:crypto";
+
 // Count downloads before redirecting to the archive.
 // GET /api/download accepts a stable sub_id or submission folder
 // name.
 // Download counters use Upstash Redis.
 // （UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN）；
 // Missing Redis configuration must not prevent downloads.
-import { Redis } from '@upstash/redis';
-import crypto from 'node:crypto';
+import { Redis } from "@upstash/redis";
 
-import { archiveRevision, lookupItem, stableId } from '../data/function-index.js';
-const RAW_BASE = 'https://raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
-const PROXY_BASE = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/' + archiveRevision;
+import { archiveRevision, lookupItem, stableId } from "../data/function-index.js";
+const RAW_BASE = "https://raw.githubusercontent.com/OpenST-mc/archive/" + archiveRevision;
+const PROXY_BASE =
+  "https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/" + archiveRevision;
 
 let redisClient = null;
 
@@ -26,7 +28,7 @@ function getRedis() {
 
 function badRequest(res, message) {
   res.statusCode = 400;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.end(JSON.stringify({ error: message }));
 }
 
@@ -41,37 +43,39 @@ function hasUnsafeIdChar(id) {
 
 // Validate archive IDs to prevent path and Redis key injection.
 function sanitizeId(id) {
-  return typeof id === 'string' && id.length > 0 && id.length <= 200 && !hasUnsafeIdChar(id) ? id : null;
+  return typeof id === "string" && id.length > 0 && id.length <= 200 && !hasUnsafeIdChar(id)
+    ? id
+    : null;
 }
 
 export default async function handler(req, res) {
   const rawId = req.query.id;
   const id = sanitizeId(rawId);
-  if (!id) return badRequest(res, 'Invalid id');
+  if (!id) return badRequest(res, "Invalid id");
 
   const item = lookupItem(id);
   if (!item || !item.filename) {
     res.statusCode = 404;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    return res.end(JSON.stringify({ error: 'Archive not found' }));
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    return res.end(JSON.stringify({ error: "Archive not found" }));
   }
 
   // Content lives under category/id/file; downloads use
   // OpenST-mc/archive.
   const repoPath = [item.folderPath, item.filename]
-    .map((part) => String(part).split('/').map(encodeURIComponent).join('/'))
-    .join('/');
+    .map((part) => String(part).split("/").map(encodeURIComponent).join("/"))
+    .join("/");
   const target = `${PROXY_BASE}/${repoPath}`;
   const rawTarget = `${RAW_BASE}/${repoPath}`;
 
   // Skip unavailable Redis counters without blocking the download.
   const redis = getRedis();
-  if (redis && req.method === 'GET') {
+  if (redis && req.method === "GET") {
     try {
       const counterKey = `dl:${stableId(id)}`;
-      const forwarded = req.headers['x-forwarded-for'] || '';
-      const ip = String(forwarded).split(',')[0].trim() || 'unknown';
-      const ipHash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 24);
+      const forwarded = req.headers["x-forwarded-for"] || "";
+      const ip = String(forwarded).split(",")[0].trim() || "unknown";
+      const ipHash = crypto.createHash("sha256").update(ip).digest("hex").slice(0, 24);
 
       // Count each IP once per submission during a 24-hour window.
       const dedupKey = `dl:ip:${counterKey}:${ipHash}`;
@@ -82,17 +86,17 @@ export default async function handler(req, res) {
            return count
          end
          return 0`,
-        [dedupKey, counterKey, 'dl:total'],
+        [dedupKey, counterKey, "dl:total"],
         [],
       );
     } catch (e) {
-      console.error('Redis 计数失败:', e.message);
+      console.error("Redis 计数失败:", e.message);
     }
   }
 
   // The raw=1 option bypasses the CDN and links directly to GitHub.
   res.statusCode = 302;
-  res.setHeader('Location', req.query.raw ? rawTarget : target);
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader("Location", req.query.raw ? rawTarget : target);
+  res.setHeader("Cache-Control", "no-store");
   res.end();
 }

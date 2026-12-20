@@ -3,7 +3,7 @@
 // SSG.
 
 /** Notice severity used for appearance and display duration. */
-export type NoticeKind = 'info' | 'success' | 'error';
+export type NoticeKind = "info" | "success" | "error";
 
 /** Visible notification data shared by all notice renderers. */
 export interface Notice {

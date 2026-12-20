@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string;
@@ -12,16 +12,16 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   fieldClassName?: string;
 }
 
-const labelClassName = 'block text-xs font-bold text-white/60 mb-2';
+const labelClassName = "block text-xs font-bold text-white/60 mb-2";
 
 /** Keep input names visible after their placeholder disappears. */
 export function LabeledInput({ id, label, fieldClassName, ...input }: InputProps) {
   return (
-    <div className={`min-w-0 ${fieldClassName ?? ''}`}>
+    <div className={`min-w-0 ${fieldClassName ?? ""}`}>
       <label htmlFor={id} className={labelClassName}>
         {label}
       </label>
-      <input {...input} id={id} className={`min-w-0 w-full ${input.className ?? ''}`} />
+      <input {...input} id={id} className={`w-full min-w-0 ${input.className ?? ""}`} />
     </div>
   );
 }
@@ -29,11 +29,11 @@ export function LabeledInput({ id, label, fieldClassName, ...input }: InputProps
 /** Associate multiline input with a persistent visible label. */
 export function LabeledTextarea({ id, label, fieldClassName, ...input }: TextareaProps) {
   return (
-    <div className={`min-w-0 ${fieldClassName ?? ''}`}>
+    <div className={`min-w-0 ${fieldClassName ?? ""}`}>
       <label htmlFor={id} className={labelClassName}>
         {label}
       </label>
-      <textarea {...input} id={id} className={`min-w-0 w-full ${input.className ?? ''}`} />
+      <textarea {...input} id={id} className={`w-full min-w-0 ${input.className ?? ""}`} />
     </div>
   );
 }

@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
 const focusableSelector =
-  'a[href], button:not([disabled]), input:not([disabled]), ' +
-  'select:not([disabled]), textarea:not([disabled]), ' +
+  "a[href], button:not([disabled]), input:not([disabled]), " +
+  "select:not([disabled]), textarea:not([disabled]), " +
   '[tabindex]:not([tabindex="-1"])';
 
 interface DialogLayer {
@@ -30,19 +30,20 @@ export function useDialog<T extends HTMLElement>(
   useLayoutEffect(() => {
     if (!active) return;
     const container = ref.current;
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const layer: DialogLayer = { returnFocus: previouslyFocused };
     const dialog = container instanceof HTMLDialogElement ? container : null;
     if (dialog && !dialog.open) {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
     }
     dialogLayers.push(layer);
 
     const focusables = (): HTMLElement[] => {
       if (!container) return [];
       return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
-        (el) => el.tabIndex >= 0 && el.getAttribute('aria-hidden') !== 'true',
+        (el) => el.tabIndex >= 0 && el.getAttribute("aria-hidden") !== "true",
       );
     };
 
@@ -51,13 +52,13 @@ export function useDialog<T extends HTMLElement>(
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (dialogState.current.covered || dialogLayers.at(-1) !== layer) return;
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         dialogState.current.onClose();
         return;
       }
-      if (event.key !== 'Tab' || !container) return;
+      if (event.key !== "Tab" || !container) return;
       const list = focusables();
       if (list.length === 0) {
         event.preventDefault();
@@ -79,17 +80,17 @@ export function useDialog<T extends HTMLElement>(
       }
     };
 
-    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
       const index = dialogLayers.indexOf(layer);
       const above = dialogLayers[index + 1];
       // Hand off the return target before removing a covered layer.
       if (above && container?.contains(above.returnFocus)) above.returnFocus = layer.returnFocus;
       dialogLayers.splice(index, 1);
       if (dialog?.open) {
-        if (typeof dialog.close === 'function') dialog.close();
-        else dialog.removeAttribute('open');
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
       }
       if (!above && layer.returnFocus?.isConnected) layer.returnFocus.focus();
     };

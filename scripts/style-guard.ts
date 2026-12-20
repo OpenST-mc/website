@@ -1,7 +1,9 @@
-import ts from 'typescript';
-import { pathToFileURL } from 'node:url';
-import { collectSourceFiles, type SourceFile } from './source-files.ts';
-import { getSourceComments } from './source-comments.ts';
+import { pathToFileURL } from "node:url";
+
+import ts from "typescript";
+
+import { getSourceComments } from "./source-comments.ts";
+import { collectSourceFiles, type SourceFile } from "./source-files.ts";
 
 /** A source convention failure with an actionable location. */
 export interface StyleViolation {
@@ -18,12 +20,16 @@ function hasJsdoc(node: ts.Node): boolean {
 }
 
 function hasJsx(node: ts.Node): boolean {
-  if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)) return true;
+  if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node))
+    return true;
   return ts.forEachChild(node, hasJsx) ?? false;
 }
 
 function isAmbient(node: ts.Node): boolean {
-  if (ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((mod) => mod.kind === ts.SyntaxKind.DeclareKeyword)) {
+  if (
+    ts.canHaveModifiers(node) &&
+    ts.getModifiers(node)?.some((mod) => mod.kind === ts.SyntaxKind.DeclareKeyword)
+  ) {
     return true;
   }
   return node.parent ? isAmbient(node.parent) : false;
@@ -35,12 +41,17 @@ export function findStyleViolations(files: SourceFile[]): StyleViolation[] {
   for (const file of files) {
     const source = ts.createSourceFile(file.path, file.content, ts.ScriptTarget.Latest, true);
     const add = (offset: number, rule: string, message: string) => {
-      violations.push({ path: file.path, line: source.getLineAndCharacterOfPosition(offset).line + 1, rule, message });
+      violations.push({
+        path: file.path,
+        line: source.getLineAndCharacterOfPosition(offset).line + 1,
+        rule,
+        message,
+      });
     };
     const lines = file.content.split(/\r?\n/);
-    if (lines.at(-1) === '') lines.pop();
+    if (lines.at(-1) === "") lines.pop();
     if (lines.length > 800)
-      add(0, 'file-length', `${lines.length} lines; maximum is 800 including comments and blanks`);
+      add(0, "file-length", `${lines.length} lines; maximum is 800 including comments and blanks`);
 
     const typescript = /\.tsx?$/.test(file.path);
     const comments = getSourceComments(file);
@@ -53,33 +64,44 @@ export function findStyleViolations(files: SourceFile[]): StyleViolation[] {
     let offset = 0;
     for (const line of lines) {
       const onlyComment = comments.some(
-        (span) => span.start <= offset + line.search(/\S|$/) && span.end >= offset + line.trimEnd().length,
+        (span) =>
+          span.start <= offset + line.search(/\S|$/) && span.end >= offset + line.trimEnd().length,
       );
       if (typescript && Array.from(line).length > 120 && !onlyComment)
-        add(offset, 'line-length', 'Maximum line length is 120');
-      offset += line.length + (file.content[offset + line.length] === '\r' ? 2 : 1);
+        add(offset, "line-length", "Maximum line length is 120");
+      offset += line.length + (file.content[offset + line.length] === "\r" ? 2 : 1);
     }
     for (const comment of comments) {
-      if (/\p{Script=Han}/u.test(comment.text)) add(comment.start, 'comment-language', 'Write comments in English');
+      if (/\p{Script=Han}/u.test(comment.text))
+        add(comment.start, "comment-language", "Write comments in English");
       const commentLine = source.getLineAndCharacterOfPosition(comment.start).line;
-      const prefix = file.content.slice(source.getPositionOfLineAndCharacter(commentLine, 0), comment.start);
+      const prefix = file.content.slice(
+        source.getPositionOfLineAndCharacter(commentLine, 0),
+        comment.start,
+      );
       const indent = prefix.trim() ? 0 : prefix.length;
       comment.text.split(/\r?\n/).forEach((line, index) => {
         const width = (index === 0 ? indent : 0) + Array.from(line).length;
         const words = line
-          .replace(/^\s*(?:\/\/|\/\*\*?|\*|#)\s?/, '')
-          .replace(/\s*\*\/$/, '')
+          .replace(/^\s*(?:\/\/|\/\*\*?|\*|#)\s?/, "")
+          .replace(/\s*\*\/$/, "")
           .trim()
           .split(/\s+/);
         const unbreakable = words.length === 1 && Array.from(words[0]!).length > 70;
         if (width > 70 && !unbreakable) {
-          add(comment.start, 'comment-length', 'Wrap comments at 70 characters');
+          add(comment.start, "comment-length", "Wrap comments at 70 characters");
         }
       });
       const jsx = jsxComments.some((node) => node.pos <= comment.start && node.end >= comment.end);
       const directive = /^\/\*\s*(?:@vite-ignore|[#@]__PURE__)\s*\*\/$/.test(comment.text);
-      if (typescript && comment.text.startsWith('/*') && !comment.text.startsWith('/**') && !jsx && !directive) {
-        add(comment.start, 'comment-style', 'Use // for ordinary comments');
+      if (
+        typescript &&
+        comment.text.startsWith("/*") &&
+        !comment.text.startsWith("/**") &&
+        !jsx &&
+        !directive
+      ) {
+        add(comment.start, "comment-style", "Use // for ordinary comments");
       }
     }
     if (!typescript) continue;
@@ -95,14 +117,15 @@ export function findStyleViolations(files: SourceFile[]): StyleViolation[] {
         ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node) || ts.isParameter(node)
           ? node.name
           : undefined;
-      if (name && ts.isIdentifier(name) && !isAmbient(node) && name.text !== 'DEFAULT_DESC') {
+      if (name && ts.isIdentifier(name) && !isAmbient(node) && name.text !== "DEFAULT_DESC") {
         const component = /^[A-Z][a-zA-Z0-9]*$/.test(name.text) && hasJsx(node);
         if (!lowerCamelCase.test(name.text) && !component) {
-          add(name.getStart(source), 'naming', `Use lowerCamelCase for ${name.text}`);
+          add(name.getStart(source), "naming", `Use lowerCamelCase for ${name.text}`);
         }
       }
       const exported =
-        ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword);
+        ts.canHaveModifiers(node) &&
+        ts.getModifiers(node)?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword);
       if (
         exported &&
         (ts.isFunctionDeclaration(node) ||
@@ -113,8 +136,9 @@ export function findStyleViolations(files: SourceFile[]): StyleViolation[] {
           ts.isEnumDeclaration(node))
       ) {
         const documented =
-          hasJsdoc(node) || (ts.isFunctionDeclaration(node) && documentedOverloads.has(node.name?.text));
-        if (!documented) add(node.getStart(source), 'jsdoc', 'Document exported APIs with JSDoc');
+          hasJsdoc(node) ||
+          (ts.isFunctionDeclaration(node) && documentedOverloads.has(node.name?.text));
+        if (!documented) add(node.getStart(source), "jsdoc", "Document exported APIs with JSDoc");
       }
       ts.forEachChild(node, visit);
     };

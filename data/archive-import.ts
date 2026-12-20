@@ -1,5 +1,5 @@
 // Map and validate archive CI output without filesystem side effects.
-import { archiveImages } from '../src/lib/archive/archive-images.ts';
+import { archiveImages } from "../src/lib/archive/archive-images.ts";
 
 /** Archive CI metadata accepted by the site importer. */
 export interface ArchiveIndexEntry {
@@ -66,11 +66,14 @@ function fail(message: string): never {
 }
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((v) => typeof v === 'string');
+  return Array.isArray(value) && value.every((v) => typeof v === "string");
 }
 
 function isContentPath(value: string): boolean {
-  return value === '' || (value.startsWith('/content/') && !value.includes('..') && !value.includes('\\'));
+  return (
+    value === "" ||
+    (value.startsWith("/content/") && !value.includes("..") && !value.includes("\\"))
+  );
 }
 
 // Reject slashes, backslashes and control characters in path
@@ -84,51 +87,53 @@ function hasUnsafeSegmentChar(segment: string): boolean {
 }
 
 function assertSafeSegment(segment: string, label: string): void {
-  if (!segment || hasUnsafeSegmentChar(segment) || segment === '.' || segment === '..') {
+  if (!segment || hasUnsafeSegmentChar(segment) || segment === "." || segment === "..") {
     fail(`${label} 非法: ${JSON.stringify(segment)}`);
   }
 }
 
 function assertSafeCategory(category: string, label: string): void {
-  if (category === '') return;
-  for (const segment of category.split('/')) assertSafeSegment(segment, label);
+  if (category === "") return;
+  for (const segment of category.split("/")) assertSafeSegment(segment, label);
 }
 
 /**
  * Recognize stable archive IDs, including historical two-part IDs.
  */
 export function isSubId(value: unknown): value is string {
-  return typeof value === 'string' && subIdRe.test(value);
+  return typeof value === "string" && subIdRe.test(value);
 }
 
 /** Validate the archive index; fail builds on schema drift. */
 export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
-  if (!Array.isArray(raw)) fail('content/data/index.json 不是数组');
+  if (!Array.isArray(raw)) fail("content/data/index.json 不是数组");
 
   return raw.map((value, index) => {
     const label = `content/data/index.json 第 ${index + 1} 条`;
-    if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`${label} 不是对象`);
+    if (!value || typeof value !== "object" || Array.isArray(value)) fail(`${label} 不是对象`);
     const o = value as Record<string, unknown>;
 
     if (!isSubId(o.id)) fail(`${label} 稳定 id 非法: ${String(o.id)}`);
-    if (typeof o.name !== 'string') fail(`${label} name 必须是字符串`);
-    if (typeof o.author !== 'string') fail(`${label} author 必须是字符串`);
+    if (typeof o.name !== "string") fail(`${label} name 必须是字符串`);
+    if (typeof o.author !== "string") fail(`${label} author 必须是字符串`);
     if (!isStringArray(o.tags)) fail(`${label} tags 必须是字符串数组`);
-    if (typeof o.description !== 'string') fail(`${label} description 必须是字符串`);
-    if (typeof o.category !== 'string') fail(`${label} category 必须是字符串`);
-    if (typeof o.preview !== 'string') fail(`${label} preview 必须是字符串`);
-    if (typeof o.thumb !== 'string') fail(`${label} thumb 必须是字符串`);
-    if (typeof o.filename !== 'string') fail(`${label} filename 必须是字符串`);
-    if (o.sha256 !== undefined && typeof o.sha256 !== 'string') fail(`${label} sha256 必须是字符串`);
+    if (typeof o.description !== "string") fail(`${label} description 必须是字符串`);
+    if (typeof o.category !== "string") fail(`${label} category 必须是字符串`);
+    if (typeof o.preview !== "string") fail(`${label} preview 必须是字符串`);
+    if (typeof o.thumb !== "string") fail(`${label} thumb 必须是字符串`);
+    if (typeof o.filename !== "string") fail(`${label} filename 必须是字符串`);
+    if (o.sha256 !== undefined && typeof o.sha256 !== "string")
+      fail(`${label} sha256 必须是字符串`);
 
     assertSafeCategory(o.category, `${label} category`);
-    if (o.filename && hasUnsafeSegmentChar(o.filename)) fail(`${label} filename 非法: ${o.filename}`);
+    if (o.filename && hasUnsafeSegmentChar(o.filename))
+      fail(`${label} filename 非法: ${o.filename}`);
     if (!isContentPath(o.preview)) fail(`${label} preview 必须是 /content/ 下的路径: ${o.preview}`);
     if (!isContentPath(o.thumb)) fail(`${label} thumb 必须是 /content/ 下的路径: ${o.thumb}`);
-    for (const field of ['original', 'responsive'] as const) {
+    for (const field of ["original", "responsive"] as const) {
       const value = o[field];
-      if (value !== undefined && (typeof value !== 'string' || !value || !isContentPath(value))) {
-        const invalidPath = typeof value === 'string' ? value : JSON.stringify(value);
+      if (value !== undefined && (typeof value !== "string" || !value || !isContentPath(value))) {
+        const invalidPath = typeof value === "string" ? value : JSON.stringify(value);
         fail(`${label} ${field} 必须是 /content/ 下的路径: ${invalidPath}`);
       }
     }
@@ -142,10 +147,10 @@ export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
       category: o.category,
       preview: o.preview,
       thumb: o.thumb,
-      ...(typeof o.original === 'string' ? { original: o.original } : {}),
-      ...(typeof o.responsive === 'string' ? { responsive: o.responsive } : {}),
+      ...(typeof o.original === "string" ? { original: o.original } : {}),
+      ...(typeof o.responsive === "string" ? { responsive: o.responsive } : {}),
       filename: o.filename,
-      ...(typeof o.sha256 === 'string' ? { sha256: o.sha256 } : {}),
+      ...(typeof o.sha256 === "string" ? { sha256: o.sha256 } : {}),
     };
   });
 }
@@ -154,24 +159,26 @@ export function parseArchiveIndex(raw: unknown): ArchiveIndexEntry[] {
  * Validate the Worker lookup table at content/_meta/index-by-id.json.
  */
 export function parseMetaIndex(raw: unknown): Map<string, MetaIndexEntry> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    fail('content/_meta/index-by-id.json 不是对象');
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    fail("content/_meta/index-by-id.json 不是对象");
   }
 
   const out = new Map<string, MetaIndexEntry>();
   for (const [id, value] of Object.entries(raw)) {
     if (!isSubId(id)) fail(`content/_meta/index-by-id.json 稳定 id 非法: ${String(id)}`);
-    if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`_meta 条目不是对象: ${id}`);
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      fail(`_meta 条目不是对象: ${id}`);
     const o = value as Record<string, unknown>;
-    if (typeof o.name !== 'string') fail(`_meta 条目 name 非法: ${id}`);
-    if (typeof o.category !== 'string') fail(`_meta 条目 category 非法: ${id}`);
+    if (typeof o.name !== "string") fail(`_meta 条目 name 非法: ${id}`);
+    if (typeof o.category !== "string") fail(`_meta 条目 category 非法: ${id}`);
     if (!isStringArray(o.files)) fail(`_meta 条目 files 必须是字符串数组: ${id}`);
-    if (o.sha256 !== undefined && typeof o.sha256 !== 'string') fail(`_meta 条目 sha256 非法: ${id}`);
+    if (o.sha256 !== undefined && typeof o.sha256 !== "string")
+      fail(`_meta 条目 sha256 非法: ${id}`);
     out.set(id, {
       name: o.name,
       category: o.category,
       files: o.files,
-      ...(typeof o.sha256 === 'string' ? { sha256: o.sha256 } : {}),
+      ...(typeof o.sha256 === "string" ? { sha256: o.sha256 } : {}),
     });
   }
   return out;
@@ -196,7 +203,9 @@ export function buildFolderMap(records: FolderRecord[]): Map<string, FolderLocat
 }
 
 function contentBase(location: FolderLocation): string {
-  return location.category ? `/content/${location.category}/${location.folder}` : `/content/${location.folder}`;
+  return location.category
+    ? `/content/${location.category}/${location.folder}`
+    : `/content/${location.folder}`;
 }
 
 /**
@@ -204,12 +213,15 @@ function contentBase(location: FolderLocation): string {
  * Folder IDs serve downloads, editing and favorites; stable sub-IDs
  * serve deep links and sharing.
  */
-export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<string, FolderLocation>): ArchiveItem[] {
+export function mapArchiveDatabase(
+  index: ArchiveIndexEntry[],
+  folders: Map<string, FolderLocation>,
+): ArchiveItem[] {
   if (folders.size > index.length) {
     const known = new Set(index.map((entry) => entry.id));
     const extra = [...folders.keys()].filter((id) => !known.has(id));
     fail(
-      `content/_meta 中存在未进入 data/index.json 的稿件: ${extra.join(', ') || `${folders.size} vs ${index.length}`}`,
+      `content/_meta 中存在未进入 data/index.json 的稿件: ${extra.join(", ") || `${folders.size} vs ${index.length}`}`,
     );
   }
 
@@ -240,12 +252,14 @@ export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<stri
     return {
       id: location.folder,
       name: entry.name,
-      author: entry.author || 'Unknown',
+      author: entry.author || "Unknown",
       tags: entry.tags,
       description: entry.description,
       category: entry.category,
       preview: entry.preview,
-      display: entry.responsive ? `${entry.responsive}/${archiveImages.detail.large}.webp` : entry.preview,
+      display: entry.responsive
+        ? `${entry.responsive}/${archiveImages.detail.large}.webp`
+        : entry.preview,
       thumb: entry.thumb,
       ...(entry.original ? { original: entry.original } : {}),
       ...(entry.responsive ? { responsive: entry.responsive } : {}),
@@ -258,9 +272,14 @@ export function mapArchiveDatabase(index: ArchiveIndexEntry[], folders: Map<stri
 /**
  * Cross-check the archive index against its stable-ID lookup table.
  */
-export function verifyMetaIndex(index: ArchiveIndexEntry[], meta: Map<string, MetaIndexEntry>): void {
+export function verifyMetaIndex(
+  index: ArchiveIndexEntry[],
+  meta: Map<string, MetaIndexEntry>,
+): void {
   if (meta.size !== index.length) {
-    fail(`content/_meta/index-by-id.json 与 data/index.json 数量不一致: ${meta.size} vs ${index.length}`);
+    fail(
+      `content/_meta/index-by-id.json 与 data/index.json 数量不一致: ${meta.size} vs ${index.length}`,
+    );
   }
 
   const ids = new Set(index.map((entry) => entry.id));

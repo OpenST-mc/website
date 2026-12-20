@@ -1,1 +1,1 @@
-export { default } from '../../features/health/HealthPage';
+export { default } from "../../features/health/HealthPage";

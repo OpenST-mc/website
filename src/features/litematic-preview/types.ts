@@ -1,7 +1,7 @@
 // Share minimal typed boundaries with deepslate and the WebGL
 // renderer.
 // Keep these imperative preview models independent of React state.
-import type { Identifier } from 'deepslate';
+import type { Identifier } from "deepslate";
 
 /** Typed NBT payload shared across decoding operations. */
 export interface NbtTag {

@@ -1,8 +1,8 @@
 // Pure archive filtering/narrowing logic, framework-agnostic.
 // 1:1 port of apps/portal/scripts/logic.js (behaviour preserved).
 
-import { tagConfig } from './config.ts';
-import type { ArchiveDict } from '../contracts/types.ts';
+import type { ArchiveDict } from "../contracts/types.ts";
+import { tagConfig } from "./config.ts";
 
 /**
  * Minimum fields for filtering; see ArchiveItem for the full model.
@@ -23,7 +23,7 @@ type NormalizeFn = (value: string) => string;
 
 function getSearchFields(item: FilterableItem, normalize: NormalizeFn) {
   return {
-    text: [item.name ?? '', item.author ?? '', item.description ?? ''].map(normalize),
+    text: [item.name ?? "", item.author ?? "", item.description ?? ""].map(normalize),
     tags: (item.tags ?? []).map((tag) => tag.toLowerCase()),
     subId: item.sub_id?.toLowerCase(),
   };
@@ -43,8 +43,11 @@ export function createSearchIndex(items: FilterableItem[], dict: ArchiveDict): S
   }
 
   const normalize = (value: string) =>
-    Array.from(value.toLowerCase().trim(), (char) => variants.get(char) ?? char).join('');
-  return { normalize, fields: new Map(items.map((item) => [item, getSearchFields(item, normalize)])) };
+    Array.from(value.toLowerCase().trim(), (char) => variants.get(char) ?? char).join("");
+  return {
+    normalize,
+    fields: new Map(items.map((item) => [item, getSearchFields(item, normalize)])),
+  };
 }
 
 function requiredTagGroups(selected: SelectedTags): string[][] {
@@ -76,7 +79,7 @@ export function getFilteredList<T extends FilterableItem>(
 ): T[] {
   if (!data) return [];
 
-  const query = search ? search.toLowerCase().trim() : '';
+  const query = search ? search.toLowerCase().trim() : "";
 
   // Detect active filters before choosing the fast path.
   const activeTags = Object.entries(selected).filter(([, tags]) => tags?.length);
@@ -88,15 +91,15 @@ export function getFilteredList<T extends FilterableItem>(
   }
 
   // Staff searches resolve an exact submission directly.
-  if (query.includes('sub-')) {
+  if (query.includes("sub-")) {
     return data.filter((item) => {
       const subId = index?.fields.get(item)?.subId ?? item.sub_id?.toLowerCase();
-      return typeof subId === 'string' && subId.includes(query);
+      return typeof subId === "string" && subId.includes(query);
     });
   }
 
-  const tagQuery = query.startsWith('#') ? query.slice(1) : null;
-  const normQuery = tagQuery === null ? (index?.normalize(query) ?? query) : '';
+  const tagQuery = query.startsWith("#") ? query.slice(1) : null;
+  const normQuery = tagQuery === null ? (index?.normalize(query) ?? query) : "";
   const required = requiredTagGroups(selected);
 
   // Apply ordinary category and search filtering otherwise.
@@ -118,7 +121,10 @@ export function getFilteredList<T extends FilterableItem>(
 
     // Use fuzzy matching for ordinary search text.
     const fields = index?.fields.get(item) ?? getSearchFields(item, (value) => value.toLowerCase());
-    return fields.text.some((field) => field.includes(normQuery)) || fields.tags.some((tag) => tag.includes(query));
+    return (
+      fields.text.some((field) => field.includes(normQuery)) ||
+      fields.tags.some((tag) => tag.includes(query))
+    );
   });
 }
 
@@ -190,23 +196,26 @@ export function calculateDynamicTags<T extends FilterableItem>(
  * Encode path segments without changing their directory structure.
  */
 export function getSafePath(path: string | null | undefined): string {
-  if (!path) return '';
+  if (!path) return "";
   return (
     path
-      .split('/')
+      .split("/")
       // The preview server matches '+' only in its literal spelling.
-      .map((segment) => encodeURIComponent(segment).replaceAll('%2B', '+'))
-      .join('/')
+      .map((segment) => encodeURIComponent(segment).replaceAll("%2B", "+"))
+      .join("/")
   );
 }
 
 // Build same-origin archive links beside the preview image, avoiding
 // redirects and cross-origin dependencies.
 /** Resolve a same-origin download beside the submission preview. */
-export function getArchiveFileUrl(preview: string | null | undefined, filename: string | null | undefined): string {
-  if (!preview || !filename) return '';
-  const slash = preview.lastIndexOf('/');
-  const dir = slash > 0 ? preview.slice(0, slash) : '';
-  if (!dir.startsWith('/content/')) return '';
+export function getArchiveFileUrl(
+  preview: string | null | undefined,
+  filename: string | null | undefined,
+): string {
+  if (!preview || !filename) return "";
+  const slash = preview.lastIndexOf("/");
+  const dir = slash > 0 ? preview.slice(0, slash) : "";
+  if (!dir.startsWith("/content/")) return "";
   return getSafePath(`${dir}/${filename}`);
 }

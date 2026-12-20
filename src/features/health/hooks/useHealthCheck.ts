@@ -1,16 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { readJsonSafe } from '../../../lib/http/http';
-import { notify } from '../../../lib/feedback/notify';
-import { parseHealthExtra } from '../../../lib/contracts/schema';
+import { useCallback, useEffect, useRef, useState } from "react";
 
-const portalUrl = '/';
-const apiHealthUrl = 'https://api.openstmc.com/health';
-const cdnHealthUrl = 'https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/main/README.md';
+import { parseHealthExtra } from "../../../lib/contracts/schema";
+import { notify } from "../../../lib/feedback/notify";
+import { readJsonSafe } from "../../../lib/http/http";
+
+const portalUrl = "/";
+const apiHealthUrl = "https://api.openstmc.com/health";
+const cdnHealthUrl =
+  "https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/main/README.md";
 
 /** Availability state of one probed endpoint. */
-export type EndpointStatus = 'unknown' | 'unverified' | 'online' | 'offline';
+export type EndpointStatus = "unknown" | "unverified" | "online" | "offline";
 /** Combined service state displayed by the health page. */
-export type OverallStatus = 'loading' | 'unverified' | 'operational' | 'partial_outage' | 'major_outage' | 'offline';
+export type OverallStatus =
+  | "loading"
+  | "unverified"
+  | "operational"
+  | "partial_outage"
+  | "major_outage"
+  | "offline";
 
 /** Latest result and latency for a health endpoint. */
 export interface EndpointState {
@@ -26,19 +34,19 @@ export interface HealthData {
 }
 
 const initial: HealthData = {
-  portal: { status: 'unknown', ping: null },
-  api: { status: 'unknown', ping: null },
-  cdn: { status: 'unknown', ping: null },
+  portal: { status: "unknown", ping: null },
+  api: { status: "unknown", ping: null },
+  cdn: { status: "unknown", ping: null },
 };
 
-const offlineEndpoint: EndpointState = { status: 'offline', ping: null };
+const offlineEndpoint: EndpointState = { status: "offline", ping: null };
 
-async function probe(url: string, signal: AbortSignal): Promise<HealthData['api']> {
+async function probe(url: string, signal: AbortSignal): Promise<HealthData["api"]> {
   const start = Date.now();
   const options: RequestInit = {
-    method: url === apiHealthUrl ? 'GET' : 'HEAD',
-    cache: 'no-store',
-    redirect: 'error',
+    method: url === apiHealthUrl ? "GET" : "HEAD",
+    cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
   };
 
@@ -47,13 +55,13 @@ async function probe(url: string, signal: AbortSignal): Promise<HealthData['api'
       if (url !== cdnHealthUrl || !(error instanceof TypeError)) throw error;
       // CDN error pages can omit CORS headers. Keep opaque responses
       // unverified; no-cors requests must allow redirects.
-      return fetch(url, { ...options, mode: 'no-cors', redirect: 'follow' });
+      return fetch(url, { ...options, mode: "no-cors", redirect: "follow" });
     });
-    if (response.type === 'opaque') return { status: 'unverified', ping: null };
+    if (response.type === "opaque") return { status: "unverified", ping: null };
     if (!response.ok) return offlineEndpoint;
     const ping = Date.now() - start;
     const extra = url === apiHealthUrl ? parseHealthExtra(await readJsonSafe(response)) : {};
-    return { status: 'online', ping, ...extra };
+    return { status: "online", ping, ...extra };
   } catch {
     return offlineEndpoint;
   }
@@ -72,7 +80,7 @@ export interface HealthCheck {
 /** Poll service availability and expose refresh and debug actions. */
 export function useHealthCheck(): HealthCheck {
   const [data, setData] = useState<HealthData>(initial);
-  const [overall, setOverall] = useState<OverallStatus>('loading');
+  const [overall, setOverall] = useState<OverallStatus>("loading");
   const inFlight = useRef<AbortController | null>(null);
 
   const check = useCallback(async () => {
@@ -81,9 +89,9 @@ export function useHealthCheck(): HealthCheck {
     inFlight.current = controller;
     const signal = controller.signal;
     try {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
         setData({ portal: offlineEndpoint, api: offlineEndpoint, cdn: offlineEndpoint });
-        setOverall('offline');
+        setOverall("offline");
         return;
       }
 
@@ -96,10 +104,10 @@ export function useHealthCheck(): HealthCheck {
       setData({ portal, api, cdn });
 
       const statuses = [portal.status, api.status, cdn.status];
-      if (statuses.every((status) => status === 'offline')) setOverall('major_outage');
-      else if (statuses.includes('offline')) setOverall('partial_outage');
-      else if (statuses.includes('unverified')) setOverall('unverified');
-      else setOverall('operational');
+      if (statuses.every((status) => status === "offline")) setOverall("major_outage");
+      else if (statuses.includes("offline")) setOverall("partial_outage");
+      else if (statuses.includes("unverified")) setOverall("unverified");
+      else setOverall("operational");
     } finally {
       if (inFlight.current === controller) inFlight.current = null;
     }
@@ -118,21 +126,21 @@ export function useHealthCheck(): HealthCheck {
   const copyDebug = useCallback(() => {
     const d = data;
     const statusText = (endpoint: EndpointState) =>
-      endpoint.status === 'online' ? `${endpoint.ping}ms` : endpoint.status;
+      endpoint.status === "online" ? `${endpoint.ping}ms` : endpoint.status;
     const info = [
-      'OpenST Status Report',
-      '---',
+      "OpenST Status Report",
+      "---",
       `Portal: ${statusText(d.portal)}`,
       `API: ${statusText(d.api)}`,
       `CDN: ${statusText(d.cdn)}`,
-      `Node: ${d.api.region || 'Unknown'}`,
-      `Upstream: ${d.api.upstream || 'Unknown'}`,
+      `Node: ${d.api.region || "Unknown"}`,
+      `Upstream: ${d.api.upstream || "Unknown"}`,
       `Time: ${new Date().toISOString()}`,
-    ].join('\n');
+    ].join("\n");
     navigator.clipboard
       .writeText(info)
-      .then(() => notify('success', '诊断信息已复制到剪贴板'))
-      .catch(() => notify('error', '复制失败，请检查浏览器剪贴板权限'));
+      .then(() => notify("success", "诊断信息已复制到剪贴板"))
+      .catch(() => notify("error", "复制失败，请检查浏览器剪贴板权限"));
   }, [data]);
 
   return { data, overall, refresh: () => void check(), copyDebug };

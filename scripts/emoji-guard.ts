@@ -1,7 +1,8 @@
-import { pathToFileURL } from 'node:url';
-import { collectSourceFiles, type SourceFile } from './source-files.ts';
+import { pathToFileURL } from "node:url";
 
-export type { SourceFile } from './source-files.ts';
+import { collectSourceFiles, type SourceFile } from "./source-files.ts";
+
+export type { SourceFile } from "./source-files.ts";
 
 /** An emoji occurrence outside the allowed input default. */
 export interface EmojiViolation {

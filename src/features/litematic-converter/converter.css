@@ -11,7 +11,7 @@ html:has(.converter-page),
 body:has(.converter-page) {
   background: #0c0c0c;
   color: #d1d1d6;
-  font-family: -apple-system, 'SF Pro Display', 'PingFang SC', sans-serif;
+  font-family: -apple-system, "SF Pro Display", "PingFang SC", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 

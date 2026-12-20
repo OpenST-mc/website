@@ -1,8 +1,8 @@
-import { mapConcurrent } from './concurrency.ts';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { execFileSync } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import {
   buildFolderMap,
   mapArchiveDatabase,
@@ -10,18 +10,19 @@ import {
   parseMetaIndex,
   verifyMetaIndex,
   type FolderRecord,
-} from './archive-import.ts';
+} from "./archive-import.ts";
+import { mapConcurrent } from "./concurrency.ts";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const contentDir = path.join(root, 'content');
-const indexFile = path.join(contentDir, 'data/index.json');
-const metaIndexFile = path.join(contentDir, '_meta/index-by-id.json');
-const outputFile = path.join(root, 'archive/data/database.json');
-const reserved = new Set(['scripts', 'data', '_meta', 'docs', 'node_modules']);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const contentDir = path.join(root, "content");
+const indexFile = path.join(contentDir, "data/index.json");
+const metaIndexFile = path.join(contentDir, "_meta/index-by-id.json");
+const outputFile = path.join(root, "archive/data/database.json");
+const reserved = new Set(["scripts", "data", "_meta", "docs", "node_modules"]);
 
 async function readJson(file: string): Promise<unknown> {
   try {
-    return JSON.parse(await fs.readFile(file, 'utf-8'));
+    return JSON.parse(await fs.readFile(file, "utf-8"));
   } catch (error) {
     throw new Error(`读取失败 ${path.relative(root, file)}: ${(error as Error).message}`);
   }
@@ -29,7 +30,7 @@ async function readJson(file: string): Promise<unknown> {
 
 function parentOf(rel: string): string {
   const dir = path.posix.dirname(rel);
-  return dir === '.' ? '' : dir;
+  return dir === "." ? "" : dir;
 }
 
 // Archive CI writes stable sub-IDs into each folder's .meta.json.
@@ -39,24 +40,32 @@ async function scanFolder(rel: string): Promise<{ records: FolderRecord[]; child
   const entries = await fs.readdir(abs, { withFileTypes: true }).catch(() => null);
   if (!entries) return { records: [], children: [] };
 
-  if (entries.some((entry) => entry.isFile() && entry.name === '.meta.json')) {
-    const raw = await readJson(path.join(abs, '.meta.json'));
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-      throw new Error(`.meta.json 不是对象: ${rel || '.'}`);
+  if (entries.some((entry) => entry.isFile() && entry.name === ".meta.json")) {
+    const raw = await readJson(path.join(abs, ".meta.json"));
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new Error(`.meta.json 不是对象: ${rel || "."}`);
     }
     const id = (raw as Record<string, unknown>).id;
-    if (typeof id !== 'string' || !id) throw new Error(`.meta.json 缺少稳定 id: ${rel || '.'}`);
-    return { records: [{ id, category: parentOf(rel), folder: path.posix.basename(rel) }], children: [] };
+    if (typeof id !== "string" || !id) throw new Error(`.meta.json 缺少稳定 id: ${rel || "."}`);
+    return {
+      records: [{ id, category: parentOf(rel), folder: path.posix.basename(rel) }],
+      children: [],
+    };
   }
 
   const children = entries
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && (rel !== '' || !reserved.has(entry.name)))
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.name.startsWith(".") &&
+        (rel !== "" || !reserved.has(entry.name)),
+    )
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((entry) => (rel ? `${rel}/${entry.name}` : entry.name));
   return { records: [], children };
 }
 
-async function collectFolderRecords(paths = ['']): Promise<FolderRecord[]> {
+async function collectFolderRecords(paths = [""]): Promise<FolderRecord[]> {
   const groups = await mapConcurrent(paths, 8, scanFolder);
   const records = groups.flatMap((group) => group.records);
   const children = groups.flatMap((group) => group.children);
@@ -64,14 +73,14 @@ async function collectFolderRecords(paths = ['']): Promise<FolderRecord[]> {
 }
 
 async function build(): Promise<void> {
-  console.log('正在导入 archive CI 数据库（content/data/index.json）...');
-  console.time('导入耗时');
+  console.log("正在导入 archive CI 数据库（content/data/index.json）...");
+  console.time("导入耗时");
 
-  const manifestFile = path.join(contentDir, 'data/release.json');
+  const manifestFile = path.join(contentDir, "data/release.json");
   const hasManifest = await fs.stat(manifestFile).then(
     () => true,
     (error) => {
-      if (error.code === 'ENOENT') return false;
+      if (error.code === "ENOENT") return false;
       throw error;
     },
   );
@@ -90,7 +99,9 @@ async function build(): Promise<void> {
     : await collectFolderRecords();
   if (!hasManifest) verifyMetaIndex(index, parseMetaIndex(await readJson(metaIndexFile)));
   const database = mapArchiveDatabase(index, buildFolderMap(records));
-  const revision = execFileSync('git', ['-C', contentDir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const revision = execFileSync("git", ["-C", contentDir, "rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
   const aliases: Record<string, string> = Object.create(null);
   const items = Object.fromEntries(
     database.map((item, i) => {
@@ -102,8 +113,8 @@ async function build(): Promise<void> {
         {
           name,
           description: description
-            .replace(/[#*`>!-]/g, '')
-            .replace(/\s+/g, ' ')
+            .replace(/[#*`>!-]/g, "")
+            .replace(/\s+/g, " ")
             .trim()
             .slice(0, 150),
           preview,
@@ -114,15 +125,18 @@ async function build(): Promise<void> {
     }),
   );
   await fs.mkdir(path.dirname(outputFile), { recursive: true });
-  await fs.writeFile(path.join(root, 'data/function-index.json'), JSON.stringify({ revision, aliases, items }));
+  await fs.writeFile(
+    path.join(root, "data/function-index.json"),
+    JSON.stringify({ revision, aliases, items }),
+  );
 
   await fs.writeFile(outputFile, JSON.stringify(database, null, 4));
 
   console.log(`导入成功：${database.length} 个稿件（sub-id 由 archive CI/CD 维护）`);
-  console.timeEnd('导入耗时');
+  console.timeEnd("导入耗时");
 }
 
 build().catch((error: unknown) => {
-  console.error('错误:', (error as Error).message);
+  console.error("错误:", (error as Error).message);
   process.exit(1);
 });

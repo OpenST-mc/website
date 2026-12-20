@@ -1,23 +1,23 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices } from "@playwright/test";
 
 // Run smoke and compatibility tests against built SSG pages.
 // Run pnpm run build first; preview requires existing build output.
 const port = 3000;
 
 export default defineConfig({
-  testDir: 'e2e',
+  testDir: "e2e",
   timeout: 30_000,
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: `http://localhost:${port}`,
-    trace: 'on-first-retry',
+    trace: "on-first-retry",
   },
   webServer: {
-    command: 'pnpm exec vike preview',
+    command: "pnpm exec vike preview",
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

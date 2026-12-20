@@ -1,16 +1,16 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, "..");
 
 const CONFIG = {
-  BASE_URL: 'https://openstmc.com/',
-  DATABASE_PATH: path.join(root, 'archive/data/database.json'),
-  SITEMAP_PATH: path.join(root, 'sitemap.xml'),
-  ROBOTS_PATH: path.join(root, 'robots.txt'),
+  BASE_URL: "https://openstmc.com/",
+  DATABASE_PATH: path.join(root, "archive/data/database.json"),
+  SITEMAP_PATH: path.join(root, "sitemap.xml"),
+  ROBOTS_PATH: path.join(root, "robots.txt"),
 };
 
 // Use ISO 8601 timestamps in sitemap metadata.
@@ -25,11 +25,11 @@ function formatFullDate(dateStr) {
 }
 
 async function generate() {
-  console.log('正在生成 Sitemap & Robots...');
+  console.log("正在生成 Sitemap & Robots...");
 
   try {
     // Load the generated archive database for dynamic URLs.
-    const rawData = await fs.readFile(CONFIG.DATABASE_PATH, 'utf-8');
+    const rawData = await fs.readFile(CONFIG.DATABASE_PATH, "utf-8");
     const database = JSON.parse(rawData);
     const now = formatFullDate();
 
@@ -46,7 +46,7 @@ async function generate() {
     <priority>0.80</priority>
   </url>`;
       })
-      .join('\n');
+      .join("\n");
 
     // Emit a complete XML document for strict sitemap parsers.
     // Keep the XML declaration at the very start of the file.
@@ -82,14 +82,14 @@ Sitemap: ${CONFIG.BASE_URL}sitemap.xml
 `;
     await fs.writeFile(CONFIG.ROBOTS_PATH, robotsContent);
 
-    console.log('------------------------------------');
+    console.log("------------------------------------");
     console.log(`成功！已生成 ${database.length + 2} 条链接`);
     console.log(`当前域名: ${CONFIG.BASE_URL}`);
     console.log(`站点地图: ${CONFIG.SITEMAP_PATH}`);
     console.log(`机器人文件: ${CONFIG.ROBOTS_PATH}`);
-    console.log('------------------------------------');
+    console.log("------------------------------------");
   } catch (err) {
-    console.error('生成失败:', err.message);
+    console.error("生成失败:", err.message);
     process.exit(1);
   }
 }

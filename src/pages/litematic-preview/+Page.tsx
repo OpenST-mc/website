@@ -1,1 +1,1 @@
-export { default } from '../../features/litematic-preview/PreviewPage';
+export { default } from "../../features/litematic-preview/PreviewPage";

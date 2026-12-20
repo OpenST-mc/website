@@ -1,5 +1,5 @@
 // Share GitHub sessions, archive lookup caching and file cleanup.
-import { sha256Hex } from './crypto.js';
+import { sha256Hex } from "./crypto.js";
 
 const SESSION_CACHE_TTL = 600;
 
@@ -23,8 +23,8 @@ export async function writeSessionCache(tokenHash, payload) {
       sessionCacheKey(tokenHash),
       new Response(JSON.stringify(payload), {
         headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': `public, max-age=${SESSION_CACHE_TTL}`,
+          "Content-Type": "application/json",
+          "Cache-Control": `public, max-age=${SESSION_CACHE_TTL}`,
         },
       }),
     );
@@ -42,18 +42,21 @@ export async function resolveSession(token, ghRepo) {
 
   // Fetch user data and repository permissions concurrently.
   const [userRes, repoRes] = await Promise.all([
-    fetch('https://api.github.com/user', {
-      headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
+    fetch("https://api.github.com/user", {
+      headers: { Authorization: `token ${token}`, "User-Agent": "OpenST-Portal" },
     }),
     fetch(`https://api.github.com/repos/${ghRepo}`, {
-      headers: { Authorization: `token ${token}`, 'User-Agent': 'OpenST-Portal' },
+      headers: { Authorization: `token ${token}`, "User-Agent": "OpenST-Portal" },
     }),
   ]);
 
   // Do not cache invalid tokens.
   if (!userRes.ok) return null;
 
-  const [userData, repoData] = await Promise.all([userRes.json(), repoRes.ok ? repoRes.json() : Promise.resolve(null)]);
+  const [userData, repoData] = await Promise.all([
+    userRes.json(),
+    repoRes.ok ? repoRes.json() : Promise.resolve(null),
+  ]);
 
   const payload = {
     user: {
@@ -74,15 +77,15 @@ export async function resolveReleaseItem(repo, revision, key) {
   let response = await fetch(`${base}/release.json`);
   const legacy = response.status === 404;
   if (legacy) response = await fetch(`${base}/index.json`);
-  if (!response.ok) throw new Error('Archive index unavailable');
+  if (!response.ok) throw new Error("Archive index unavailable");
   const entries = (await response.json()).map((entry) => {
     if (!legacy) return entry;
     const folderPath = entry.preview
-      ?.replace(/^\/content\//, '')
-      .split('/')
+      ?.replace(/^\/content\//, "")
+      .split("/")
       .slice(0, -1)
-      .join('/');
-    return { ...entry, folderPath, aliases: [folderPath?.split('/').pop()] };
+      .join("/");
+    return { ...entry, folderPath, aliases: [folderPath?.split("/").pop()] };
   });
   const stable = entries.find((entry) => entry.id === key);
   const matches = stable ? [stable] : entries.filter((entry) => entry.aliases.includes(key));

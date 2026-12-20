@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { notify } from '../../lib/feedback/notify';
+import { useEffect, useMemo, useState } from "react";
+
+import { notify } from "../../lib/feedback/notify";
 
 interface MarkdownPreviewProps {
   markdown: string;
@@ -11,14 +12,17 @@ export function MarkdownPreview({ markdown, breaks = false }: MarkdownPreviewPro
   const [renderMarkdown, setRenderMarkdown] = useState<((text: string) => string) | null>(null);
   useEffect(() => {
     let active = true;
-    Promise.all([import('marked'), import('dompurify')])
+    Promise.all([import("marked"), import("dompurify")])
       .then(([{ marked }, { default: DOMPurify }]) => {
         if (active) {
-          setRenderMarkdown(() => (text: string) => DOMPurify.sanitize(marked.parse(text, { async: false, breaks })));
+          setRenderMarkdown(
+            () => (text: string) =>
+              DOMPurify.sanitize(marked.parse(text, { async: false, breaks })),
+          );
         }
       })
       .catch(() => {
-        if (active) notify('error', '无法加载 Markdown 预览，请刷新页面后重试');
+        if (active) notify("error", "无法加载 Markdown 预览，请刷新页面后重试");
       });
     return () => {
       active = false;

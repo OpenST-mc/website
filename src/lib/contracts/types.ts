@@ -34,7 +34,7 @@ export interface ArchiveDict {
 /** Fields injected into archive cards at build time. */
 export type ArchiveCardItem = Pick<
   ArchiveItem,
-  'id' | 'name' | 'author' | 'tags' | 'preview' | 'thumb' | 'responsive' | 'sub_id'
+  "id" | "name" | "author" | "tags" | "preview" | "thumb" | "responsive" | "sub_id"
 >;
 
 /**

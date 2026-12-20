@@ -1,4 +1,4 @@
-import { decode, type JWT } from '@auth/core/jwt';
+import { decode, type JWT } from "@auth/core/jwt";
 
 // Decode session JWTs on Edge for the administrator and Issue
 // proxies.
@@ -8,11 +8,11 @@ export interface SessionToken extends JWT {
   isAdmin?: boolean;
 }
 
-const sessionCookies = ['__Secure-authjs.session-token', 'authjs.session-token'];
+const sessionCookies = ["__Secure-authjs.session-token", "authjs.session-token"];
 
 function readCookie(header: string, name: string): string | null {
   for (const part of header.split(/;\s*/)) {
-    const eq = part.indexOf('=');
+    const eq = part.indexOf("=");
     if (eq > 0 && part.slice(0, eq) === name) return decodeURIComponent(part.slice(eq + 1));
   }
   return null;
@@ -22,7 +22,7 @@ function readCookie(header: string, name: string): string | null {
 export async function readEdgeSession(request: Request): Promise<SessionToken | null> {
   const secret = process.env.AUTH_SECRET;
   if (!secret) return null;
-  const header = request.headers.get('cookie') ?? '';
+  const header = request.headers.get("cookie") ?? "";
   for (const name of sessionCookies) {
     const raw = readCookie(header, name);
     if (!raw) continue;

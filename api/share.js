@@ -1,13 +1,13 @@
-import { lookupItem } from '../data/function-index.js';
+import { lookupItem } from "../data/function-index.js";
 // Use meta refresh because the global CSP forbids inline scripts.
 function redirectTo(res, url) {
   const safeUrl = String(url)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-  res.setHeader('Content-Type', 'text/html');
-  res.setHeader('Cache-Control', 'no-store');
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  res.setHeader("Content-Type", "text/html");
+  res.setHeader("Cache-Control", "no-store");
   res.send(`<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="refresh" content="0;url=${safeUrl}">
@@ -18,35 +18,37 @@ function redirectTo(res, url) {
 
 export default async function handler(req, res) {
   const queryKeys = Object.keys(req.query);
-  const subId = req.query.id || queryKeys.find((k) => k.startsWith('sub-'));
+  const subId = req.query.id || queryKeys.find((k) => k.startsWith("sub-"));
 
   // Allow stable sub-IDs and historical two-part IDs; reject
   // injection.
-  const safeSubId = typeof subId === 'string' && /^sub-\d+(-\d+)?$/.test(subId) ? subId : null;
+  const safeSubId = typeof subId === "string" && /^sub-\d+(-\d+)?$/.test(subId) ? subId : null;
 
   if (!safeSubId) {
-    return redirectTo(res, 'https://openstmc.com/archive');
+    return redirectTo(res, "https://openstmc.com/archive");
   }
 
   try {
     const item = lookupItem(safeSubId);
 
     if (!item) {
-      return redirectTo(res, 'https://openstmc.com/archive');
+      return redirectTo(res, "https://openstmc.com/archive");
     }
 
     // Escape HTML entities to prevent attribute and script injection.
     const escapeHtml = (s) =>
-      String(s ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 
     const title = `${escapeHtml(item.name)} - OpenST Archive`;
     const desc = escapeHtml(item.description);
-    const image = escapeHtml(`https://openstmc.com/${String(item.preview || '').replace(/^\//, '')}`);
+    const image = escapeHtml(
+      `https://openstmc.com/${String(item.preview || "").replace(/^\//, "")}`,
+    );
     const finalUrl = escapeHtml(`https://openstmc.com/archive?${safeSubId}`);
 
     const html = `<!DOCTYPE html>
@@ -83,10 +85,10 @@ export default async function handler(req, res) {
 </body>
 </html>`;
 
-    res.setHeader('Content-Type', 'text/html');
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
+    res.setHeader("Content-Type", "text/html");
+    res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate");
     res.send(html);
   } catch {
-    return redirectTo(res, 'https://openstmc.com/archive');
+    return redirectTo(res, "https://openstmc.com/archive");
   }
 }

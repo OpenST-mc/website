@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { expect, it } from 'vite-plus/test';
-import { mapConcurrent } from '../../data/concurrency.ts';
+import { expect, it } from "vite-plus/test";
 
-it('bounds concurrent work while retaining the input order', async () => {
+import { mapConcurrent } from "../../data/concurrency.ts";
+
+it("bounds concurrent work while retaining the input order", async () => {
   let active = 0;
   let maximum = 0;
   const result = await mapConcurrent([3, 2, 1, 0], 2, async (value) => {
@@ -16,10 +17,10 @@ it('bounds concurrent work while retaining the input order', async () => {
   expect(maximum).toBe(2);
 });
 
-it('propagates read failures rather than silently dropping items', async () => {
+it("propagates read failures rather than silently dropping items", async () => {
   await expect(
     mapConcurrent([1], 2, async () => {
-      throw new Error('unreadable');
+      throw new Error("unreadable");
     }),
-  ).rejects.toThrow('unreadable');
+  ).rejects.toThrow("unreadable");
 });

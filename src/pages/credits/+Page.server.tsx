@@ -1,10 +1,13 @@
-import { createRequire } from 'node:module';
-import createDOMPurify, { type WindowLike } from 'dompurify';
-import { marked } from 'marked';
-import creditsMd from '../../content/credits.md?raw';
-import './credits.css';
+import { createRequire } from "node:module";
 
-const { JSDOM } = createRequire(import.meta.url)('jsdom') as {
+import createDOMPurify, { type WindowLike } from "dompurify";
+import { marked } from "marked";
+
+import creditsMd from "../../content/credits.md?raw";
+
+import "./credits.css";
+
+const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
   JSDOM: new () => { window: WindowLike & { close(): void } };
 };
 
@@ -33,7 +36,8 @@ export default function Page() {
         id="credits-wrap"
         className="markdown-body"
         dangerouslySetInnerHTML={{
-          __html: creditsHtml + '<a href="https://openstmc.com" class="back-home">BACK TO ARCHIVE</a>',
+          __html:
+            creditsHtml + '<a href="https://openstmc.com" class="back-home">BACK TO ARCHIVE</a>',
         }}
       />
     </div>

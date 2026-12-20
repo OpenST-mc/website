@@ -1,5 +1,6 @@
-import { useLayoutEffect } from 'react';
-import { useDialog } from '../../hooks/useDialog';
+import { useLayoutEffect } from "react";
+
+import { useDialog } from "../../hooks/useDialog";
 
 interface ImageZoomProps {
   url: string;
@@ -12,7 +13,7 @@ export function ImageZoom({ url, name, onClose }: ImageZoomProps) {
   const dialogRef = useDialog<HTMLDialogElement>(true, onClose);
   useLayoutEffect(() => {
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
     };
@@ -28,8 +29,8 @@ export function ImageZoom({ url, name, onClose }: ImageZoomProps) {
         onClose();
       }}
       className={
-        'fixed inset-0 z-[200] m-0 h-full w-full max-h-none max-w-none border-0 p-0 ' +
-        'open:flex flex-col items-center justify-center bg-black/90 backdrop-blur-xl text-white'
+        "fixed inset-0 z-[200] m-0 h-full max-h-none w-full max-w-none border-0 p-0 " +
+        "flex-col items-center justify-center bg-black/90 text-white backdrop-blur-xl open:flex"
       }
     >
       <button
@@ -43,19 +44,19 @@ export function ImageZoom({ url, name, onClose }: ImageZoomProps) {
         type="button"
         onClick={onClose}
         aria-label="关闭"
-        className="absolute top-6 right-6 text-white/50 hover:text-brand transition-colors p-2"
+        className="hover:text-brand absolute top-6 right-6 p-2 text-white/50 transition-colors"
       >
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path d="M6 18L18 6M6 6l12 12" strokeWidth="2.5" />
         </svg>
       </button>
-      <div className="relative max-w-[95vw] max-h-[85vh] flex flex-col items-center select-none">
+      <div className="relative flex max-h-[85vh] max-w-[95vw] flex-col items-center select-none">
         <img
           src={url}
           alt={name}
-          className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl border border-white/5"
+          className="max-h-[80vh] max-w-full rounded-lg border border-white/5 object-contain shadow-2xl"
         />
-        <div className="mt-6 px-4 py-1.5 bg-brand/10 border border-brand/20 rounded-full backdrop-blur-md">
+        <div className="bg-brand/10 border-brand/20 mt-6 rounded-full border px-4 py-1.5 backdrop-blur-md">
           <span className="text-brand font-mono text-xs">{name}</span>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import catalogUrl from '../../../archive/data/database.json?url&no-inline';
+import catalogUrl from "../../../archive/data/database.json?url&no-inline";
 
 // Preserve the archive page's legacy SEO and stylesheet metadata.
 /** Provide canonical metadata and assets for the archive page. */

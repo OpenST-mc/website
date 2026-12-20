@@ -1,9 +1,10 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
-import type { ArchiveCardItem, ArchiveItem } from '../../../lib/contracts/types';
-import { parseFavoriteIds } from '../../../lib/contracts/schema';
+import { useMemo, useState, useSyncExternalStore } from "react";
 
-const favsKey = 'openst_favs';
-const changedEvent = 'openst-favorites-changed';
+import { parseFavoriteIds } from "../../../lib/contracts/schema";
+import type { ArchiveCardItem, ArchiveItem } from "../../../lib/contracts/types";
+
+const favsKey = "openst_favs";
+const changedEvent = "openst-favorites-changed";
 const emptyFavorites: string[] = [];
 const serverSnapshot = () => emptyFavorites;
 
@@ -20,7 +21,7 @@ function createFavoritesStore() {
     if (raw !== serialized) {
       serialized = raw;
       try {
-        snapshot = parseFavoriteIds(JSON.parse(raw || '[]'));
+        snapshot = parseFavoriteIds(JSON.parse(raw || "[]"));
       } catch {
         snapshot = [];
       }
@@ -28,10 +29,10 @@ function createFavoritesStore() {
     return snapshot;
   };
   const subscribe = (listener: () => void) => {
-    window.addEventListener('storage', listener);
+    window.addEventListener("storage", listener);
     window.addEventListener(changedEvent, listener);
     return () => {
-      window.removeEventListener('storage', listener);
+      window.removeEventListener("storage", listener);
       window.removeEventListener(changedEvent, listener);
     };
   };

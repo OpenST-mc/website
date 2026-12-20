@@ -61,7 +61,7 @@ html:has(.admin-tools-page)::-webkit-scrollbar-thumb:hover,
   padding-left: 1.5rem;
   margin: 1rem 0;
 }
-.admin-tools-page .markdown-body input[type='checkbox'] {
+.admin-tools-page .markdown-body input[type="checkbox"] {
   accent-color: #40b5ad;
   width: 1rem;
   height: 1rem;

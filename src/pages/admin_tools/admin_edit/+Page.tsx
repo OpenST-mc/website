@@ -1,1 +1,1 @@
-export { default } from '../../../features/admin/editor/ArchiveEditorPage';
+export { default } from "../../../features/admin/editor/ArchiveEditorPage";

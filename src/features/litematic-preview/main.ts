@@ -1,7 +1,7 @@
-import type { LitematicEngine } from './engine/viewer';
-import type { ViewerMessage } from './engine/mesh-worker';
-import { hideLoading } from './ui/loading';
-import { notify } from '../../lib/feedback/notify';
+import { notify } from "../../lib/feedback/notify";
+import type { ViewerMessage } from "./engine/mesh-worker";
+import type { LitematicEngine } from "./engine/viewer";
+import { hideLoading } from "./ui/loading";
 
 declare const VIEWER_ENGINE_VERSION: string;
 
@@ -26,19 +26,23 @@ export function clearPreview(): void {
 export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<void> {
   clearPreview();
   const current = generation;
-  const panel = document.getElementById('main-content');
+  const panel = document.getElementById("main-content");
   try {
-    if (file instanceof File && !file.name.toLowerCase().endsWith('.litematic'))
-      throw new Error('请选择 .litematic 文件，压缩包请先解压');
-    const viewerReady = import('./engine/viewer').then(({ LitematicEngine }) => {
+    if (file instanceof File && !file.name.toLowerCase().endsWith(".litematic"))
+      throw new Error("请选择 .litematic 文件，压缩包请先解压");
+    const viewerReady = import("./engine/viewer").then(({ LitematicEngine }) => {
       if (generation !== current) return null;
-      engine = new LitematicEngine('viewer');
-      engine.mirrorMode = document.querySelector<HTMLInputElement>('#mirror-toggle')?.checked ?? false;
+      engine = new LitematicEngine("viewer");
+      engine.mirrorMode =
+        document.querySelector<HTMLInputElement>("#mirror-toggle")?.checked ?? false;
       return engine;
     });
-    worker = new Worker(`/Extra-Function/litematic-preview/resource/${VIEWER_ENGINE_VERSION}/mesh-worker.js`, {
-      type: 'module',
-    });
+    worker = new Worker(
+      `/Extra-Function/litematic-preview/resource/${VIEWER_ENGINE_VERSION}/mesh-worker.js`,
+      {
+        type: "module",
+      },
+    );
     const task = worker;
     await new Promise<void>((resolve, reject) => {
       viewerReady.catch(reject);
@@ -50,18 +54,18 @@ export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<vo
             const view = await viewerReady;
             if (!view || generation !== current) return;
             switch (data.kind) {
-              case 'bounds':
+              case "bounds":
                 view.frame(data.min, data.max);
                 createRangeSliders(data.max[1]! - data.min[1]! + 1, data.min[1]!);
                 createMaterialsList(data.counts);
                 break;
-              case 'layer':
+              case "layer":
                 await view.addLayer(data.y, data.layer);
                 break;
-              case 'done':
+              case "done":
                 resolve();
                 break;
-              case 'error':
+              case "error":
                 throw new Error(data.message);
             }
           })
@@ -77,14 +81,14 @@ export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<vo
     task.terminate();
     worker = null;
     (await viewerReady)?.requestRender();
-    if (panel) panel.style.display = 'none';
-    document.getElementById('cancel-preview-btn')?.classList.remove('hidden');
+    if (panel) panel.style.display = "none";
+    document.getElementById("cancel-preview-btn")?.classList.remove("hidden");
   } catch (error) {
     if (generation !== current) return;
     clearPreview();
-    if (panel) panel.style.display = 'flex';
-    panel?.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
-    notify('error', error instanceof Error ? `无法预览：${error.message}` : '文件解析失败');
+    if (panel) panel.style.display = "flex";
+    panel?.classList.remove("opacity-0", "pointer-events-none", "scale-95");
+    notify("error", error instanceof Error ? `无法预览：${error.message}` : "文件解析失败");
   } finally {
     if (generation === current || !engine) hideLoading();
   }
@@ -92,18 +96,18 @@ export async function loadAndProcessFile(file: Blob | Promise<Blob>): Promise<vo
 
 /** Render uploaded material names as text with their block counts. */
 export function createMaterialsList(blockCounts: Record<string, number>): void {
-  const materialList = document.getElementById('settings-material-list');
+  const materialList = document.getElementById("settings-material-list");
   if (!materialList) return;
 
   const totalBlocks = Object.values(blockCounts).reduce(function (a, b) {
     return a + b;
   }, 0);
 
-  const header = document.createElement('div');
-  header.className = 'text-xs font-mono text-white/70 uppercase tracking-wider mb-2';
-  header.innerText = 'Material List (' + totalBlocks + ' blocks)';
+  const header = document.createElement("div");
+  header.className = "text-xs font-mono text-white/70 uppercase tracking-wider mb-2";
+  header.innerText = "Material List (" + totalBlocks + " blocks)";
 
-  materialList.innerHTML = '';
+  materialList.innerHTML = "";
   materialList.appendChild(header);
 
   Object.entries(blockCounts)
@@ -113,39 +117,39 @@ export function createMaterialsList(blockCounts: Record<string, number>): void {
     .forEach(function (entry) {
       const key = entry[0];
       const val = entry[1];
-      const item = document.createElement('div');
-      item.className = 'count-item flex justify-between items-center group';
+      const item = document.createElement("div");
+      item.className = "count-item flex justify-between items-center group";
       // Material names come from uploads; use textContent to prevent
       // HTML injection.
-      const nameSpan = document.createElement('span');
-      nameSpan.className = 'opacity-70 group-hover:opacity-100 transition-opacity';
-      nameSpan.textContent = key.replace('minecraft:', '');
-      const countSpan = document.createElement('span');
-      countSpan.className = 'font-mono text-[#40B5AD]';
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "opacity-70 group-hover:opacity-100 transition-opacity";
+      nameSpan.textContent = key.replace("minecraft:", "");
+      const countSpan = document.createElement("span");
+      countSpan.className = "font-mono text-[#40B5AD]";
       countSpan.textContent = String(val);
       item.append(nameSpan, countSpan);
       materialList.appendChild(item);
     });
 
-  const downloadBtn = document.createElement('button');
-  downloadBtn.textContent = '下载 CSV';
+  const downloadBtn = document.createElement("button");
+  downloadBtn.textContent = "下载 CSV";
   downloadBtn.className =
-    'w-full mt-2 py-1.5 border border-[#40B5AD]/30 hover:bg-[#40B5AD]/10 ' +
-    'text-[#40B5AD] transition-all rounded text-xs font-mono uppercase';
+    "w-full mt-2 py-1.5 border border-[#40B5AD]/30 hover:bg-[#40B5AD]/10 " +
+    "text-[#40B5AD] transition-all rounded text-xs font-mono uppercase";
   downloadBtn.onclick = function () {
     const csv = Object.entries(blockCounts)
       .sort(function (a, b) {
         return b[1] - a[1];
       })
       .map(function (e) {
-        return e[0] + ',' + e[1];
+        return e[0] + "," + e[1];
       })
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'material_list.csv';
+    a.download = "material_list.csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   };
@@ -154,37 +158,38 @@ export function createMaterialsList(blockCounts: Record<string, number>): void {
 
 /** Bind the visible layer range to the active preview engine. */
 export function createRangeSliders(maxHeight: number, base: number): void {
-  const slidersDiv = document.getElementById('settings-sliders');
+  const slidersDiv = document.getElementById("settings-sliders");
   if (!slidersDiv) return;
 
-  slidersDiv.innerHTML = '';
+  slidersDiv.innerHTML = "";
 
   const createStyling = (el: HTMLInputElement) => {
-    el.className = 'w-full accent-[#40B5AD] bg-white/10 h-1 rounded-lg appearance-none cursor-pointer';
+    el.className =
+      "w-full accent-[#40B5AD] bg-white/10 h-1 rounded-lg appearance-none cursor-pointer";
   };
 
-  const minLabel = document.createElement('label');
-  minLabel.className = 'text-[10px] font-mono text-white/60 uppercase';
-  minLabel.textContent = 'Height Min';
-  minLabel.htmlFor = 'preview-height-min';
+  const minLabel = document.createElement("label");
+  minLabel.className = "text-[10px] font-mono text-white/60 uppercase";
+  minLabel.textContent = "Height Min";
+  minLabel.htmlFor = "preview-height-min";
 
-  const minSlider = document.createElement('input');
-  minSlider.type = 'range';
+  const minSlider = document.createElement("input");
+  minSlider.type = "range";
   minSlider.id = minLabel.htmlFor;
-  minSlider.min = '0';
+  minSlider.min = "0";
   minSlider.max = String(maxHeight);
-  minSlider.value = '0';
+  minSlider.value = "0";
   createStyling(minSlider);
 
-  const maxLabel = document.createElement('label');
-  maxLabel.className = 'text-[10px] font-mono text-white/60 uppercase mt-2';
-  maxLabel.textContent = 'Height Max';
-  maxLabel.htmlFor = 'preview-height-max';
+  const maxLabel = document.createElement("label");
+  maxLabel.className = "text-[10px] font-mono text-white/60 uppercase mt-2";
+  maxLabel.textContent = "Height Max";
+  maxLabel.htmlFor = "preview-height-max";
 
-  const maxSlider = document.createElement('input');
-  maxSlider.type = 'range';
+  const maxSlider = document.createElement("input");
+  maxSlider.type = "range";
   maxSlider.id = maxLabel.htmlFor;
-  maxSlider.min = '0';
+  maxSlider.min = "0";
   maxSlider.max = String(maxHeight);
   maxSlider.value = String(maxHeight);
   createStyling(maxSlider);

@@ -1,8 +1,9 @@
-import { stableId } from '../data/function-index.js';
 // Read download counts for one submission or the entire archive.
 // GET /api/stats accepts a stable sub_id, folder name or total.
 // Return count: null without Redis so the UI can hide the counter.
-import { Redis } from '@upstash/redis';
+import { Redis } from "@upstash/redis";
+
+import { stableId } from "../data/function-index.js";
 
 let redisClient = null;
 
@@ -29,14 +30,16 @@ function hasUnsafeIdChar(id) {
 export default async function handler(req, res) {
   const rawId = req.query.id;
   const id =
-    typeof rawId === 'string' && rawId.length > 0 && rawId.length <= 200 && !hasUnsafeIdChar(rawId) ? rawId : null;
+    typeof rawId === "string" && rawId.length > 0 && rawId.length <= 200 && !hasUnsafeIdChar(rawId)
+      ? rawId
+      : null;
 
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
 
   if (!id) {
     res.statusCode = 400;
-    return res.end(JSON.stringify({ error: 'Invalid id' }));
+    return res.end(JSON.stringify({ error: "Invalid id" }));
   }
 
   const redis = getRedis();
@@ -45,11 +48,11 @@ export default async function handler(req, res) {
   }
 
   try {
-    const canonical = id === 'total' ? id : stableId(id);
+    const canonical = id === "total" ? id : stableId(id);
     const value = canonical ? await redis.get(`dl:${canonical}`) : 0;
     return res.end(JSON.stringify({ id, count: value == null ? 0 : Number(value) }));
   } catch (e) {
-    console.error('Redis 查询失败:', e.message);
+    console.error("Redis 查询失败:", e.message);
     return res.end(JSON.stringify({ id, count: null }));
   }
 }

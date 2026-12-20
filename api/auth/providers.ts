@@ -1,7 +1,7 @@
-import { authHandler } from '../../src/lib/auth/auth-server';
+import { authHandler } from "../../src/lib/auth/auth-server";
 
 // Explicit Auth.js route for /api/auth/providers.
 /** Run this endpoint on the Vercel Edge runtime. */
-export const config = { runtime: 'edge' as const };
+export const config = { runtime: "edge" as const };
 
 export default authHandler;

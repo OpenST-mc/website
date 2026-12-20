@@ -1,11 +1,12 @@
-import { useEffect, useId, useState } from 'react';
-import { fetchJson, HttpError } from '../../../lib/http/http';
-import { parseDownloadStats } from '../../../lib/contracts/schema';
-import { notify } from '../../../lib/feedback/notify';
-import { useDialog } from '../../../hooks/useDialog';
-import type { ArchiveItem } from '../../../lib/contracts/types';
-import { ArchivePicture } from './ArchivePicture';
-import { MarkdownDescription } from '../../../components/markdown/MarkdownDescription';
+import { useEffect, useId, useState } from "react";
+
+import { MarkdownDescription } from "../../../components/markdown/MarkdownDescription";
+import { useDialog } from "../../../hooks/useDialog";
+import { parseDownloadStats } from "../../../lib/contracts/schema";
+import type { ArchiveItem } from "../../../lib/contracts/types";
+import { notify } from "../../../lib/feedback/notify";
+import { fetchJson, HttpError } from "../../../lib/http/http";
+import { ArchivePicture } from "./ArchivePicture";
 
 interface DetailModalProps {
   item: ArchiveItem;
@@ -44,10 +45,13 @@ export function DetailModal({
   const dialogRef = useDialog<HTMLDialogElement>(true, onClose, zoomOpen);
 
   const id = item.sub_id || item.id;
-  const downloadHref = id ? `/api/download?id=${encodeURIComponent(id)}` : '#';
+  const downloadHref = id ? `/api/download?id=${encodeURIComponent(id)}` : "#";
   // Key download counts by item ID to isolate late responses and item
   // changes.
-  const [downloadState, setDownloadState] = useState<{ id: string | undefined; count: number | null }>(() => ({
+  const [downloadState, setDownloadState] = useState<{
+    id: string | undefined;
+    count: number | null;
+  }>(() => ({
     id,
     count: null,
   }));
@@ -68,8 +72,8 @@ export function DetailModal({
       .catch((error: unknown) => {
         // Failed statistics must not block downloads; ignore
         // cancellation.
-        if (error instanceof HttpError && error.code === 'aborted') return;
-        console.warn('[stats] 下载计数获取失败', error);
+        if (error instanceof HttpError && error.code === "aborted") return;
+        console.warn("[stats] 下载计数获取失败", error);
       });
     return () => controller.abort();
   }, [id]);
@@ -78,8 +82,8 @@ export function DetailModal({
     if (!item.sub_id) return;
     navigator.clipboard
       .writeText(`https://openstmc.com/api/share?${item.sub_id}`)
-      .then(() => notify('success', '直链已复制到剪贴板'))
-      .catch(() => notify('error', '复制失败，请检查浏览器剪贴板权限'));
+      .then(() => notify("success", "直链已复制到剪贴板"))
+      .catch(() => notify("error", "复制失败，请检查浏览器剪贴板权限"));
   };
 
   return (
@@ -91,16 +95,22 @@ export function DetailModal({
         onClose();
       }}
       className={
-        'fixed inset-0 z-[100] m-0 h-full w-full max-h-none max-w-none border-0 bg-black/95 backdrop-blur-md ' +
-        'open:flex items-center justify-center p-0 md:p-6 detail-modal-container'
+        "fixed inset-0 z-[100] m-0 h-full max-h-none w-full max-w-none border-0 bg-black/95 backdrop-blur-md " +
+        "detail-modal-container items-center justify-center p-0 open:flex md:p-6"
       }
     >
-      <button type="button" tabIndex={-1} aria-label="收起稿件详情" onClick={onClose} className="absolute inset-0" />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="收起稿件详情"
+        onClick={onClose}
+        className="absolute inset-0"
+      />
       <div
         className={
-          'bg-[#1a1a1a] w-full max-w-6xl md:rounded-[2rem] shadow-2xl overflow-hidden ' +
-          'relative z-10 flex flex-col md:flex-row h-full md:h-auto md:max-h-[90vh] ' +
-          'border border-white/5'
+          "w-full max-w-6xl overflow-hidden bg-[#1a1a1a] shadow-2xl md:rounded-[2rem] " +
+          "relative z-10 flex h-full flex-col md:h-auto md:max-h-[90vh] md:flex-row " +
+          "border border-white/5"
         }
       >
         {isAdmin ? (
@@ -109,9 +119,9 @@ export function DetailModal({
               type="button"
               onClick={onEdit}
               className={
-                'bg-brand/20 hover:bg-brand text-brand hover:text-black px-4 py-2 ' +
-                'rounded-full text-xs font-bold transition-all border border-brand/20 ' +
-                'backdrop-blur-md flex items-center gap-2'
+                "bg-brand/20 hover:bg-brand text-brand px-4 py-2 hover:text-black " +
+                "border-brand/20 rounded-full border text-xs font-bold transition-all " +
+                "flex items-center gap-2 backdrop-blur-md"
               }
             >
               编辑稿件
@@ -124,12 +134,12 @@ export function DetailModal({
           onClick={onClose}
           aria-label="关闭"
           className={
-            'absolute top-6 right-6 z-30 bg-black/50 hover:bg-brand text-white w-10 ' +
-            'h-10 rounded-full flex items-center justify-center transition-all group'
+            "hover:bg-brand absolute top-6 right-6 z-30 w-10 bg-black/50 text-white " +
+            "group flex h-10 items-center justify-center rounded-full transition-all"
           }
         >
           <svg
-            className="w-6 h-6 group-hover:rotate-90 transition-transform"
+            className="h-6 w-6 transition-transform group-hover:rotate-90"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -138,12 +148,12 @@ export function DetailModal({
           </svg>
         </button>
 
-        <div className="flex flex-col md:flex-row w-full overflow-y-auto md:overflow-visible">
+        <div className="flex w-full flex-col overflow-y-auto md:flex-row md:overflow-visible">
           <div
             className={
-              'w-full md:w-3/5 bg-black/20 flex items-center justify-center border-b ' +
-              'md:border-b-0 md:border-r border-white/5 p-4 md:p-10 md:sticky md:top-0 ' +
-              'h-auto md:h-[90vh]'
+              "flex w-full items-center justify-center border-b bg-black/20 md:w-3/5 " +
+              "border-white/5 p-4 md:sticky md:top-0 md:border-r md:border-b-0 md:p-10 " +
+              "h-auto md:h-[90vh]"
             }
           >
             {previewSrc && !previewFailed ? (
@@ -157,13 +167,13 @@ export function DetailModal({
                 aria-label={`放大预览图：${item.name}`}
                 onClick={() => onImageZoom(item.original || item.preview || previewSrc, item.name)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     e.currentTarget.click();
                   }
                 }}
                 onError={() => setPreviewFailure({ src: previewSrc, failed: true })}
-                className="w-full h-auto md:max-h-full object-contain rounded-xl shadow-2xl cursor-zoom-in"
+                className="h-auto w-full cursor-zoom-in rounded-xl object-contain shadow-2xl md:max-h-full"
               />
             ) : (
               <div className="text-sm text-gray-400 italic">预览图暂不可用</div>
@@ -172,17 +182,19 @@ export function DetailModal({
 
           <div
             className={
-              'w-full md:w-2/5 p-8 md:p-10 flex flex-col gap-8 bg-[#1a1a1a] ' +
-              'md:overflow-y-auto md:h-[90vh] text-gray-400'
+              "flex w-full flex-col gap-8 bg-[#1a1a1a] p-8 md:w-2/5 md:p-10 " +
+              "text-gray-400 md:h-[90vh] md:overflow-y-auto"
             }
           >
             <div>
-              <div className="text-brand text-xs font-bold tracking-[0.2em] uppercase mb-2">Archive Detail</div>
-              <h2 id={titleId} className="text-3xl font-bold text-white leading-tight">
+              <div className="text-brand mb-2 text-xs font-bold tracking-[0.2em] uppercase">
+                Archive Detail
+              </div>
+              <h2 id={titleId} className="text-3xl leading-tight font-bold text-white">
                 {item.name}
               </h2>
 
-              <div className="flex flex-col gap-3 mt-4">
+              <div className="mt-4 flex flex-col gap-3">
                 <p className="text-lg text-gray-200">by {item.author}</p>
 
                 <button
@@ -190,13 +202,15 @@ export function DetailModal({
                   onClick={copyPermalink}
                   title="点击复制直链"
                   className={
-                    'group self-start flex items-center gap-2 bg-white/5 hover:bg-brand/10 ' +
-                    'border border-white/5 hover:border-brand/30 px-3 py-1.5 rounded-xl ' +
-                    'cursor-pointer transition-all active:scale-95'
+                    "group hover:bg-brand/10 flex items-center gap-2 self-start bg-white/5 " +
+                    "hover:border-brand/30 rounded-xl border border-white/5 px-3 py-1.5 " +
+                    "cursor-pointer transition-all active:scale-95"
                   }
                 >
-                  <span className="text-[10px] text-gray-500 font-mono tracking-tighter uppercase">ID:</span>
-                  <span className="text-xs font-mono text-gray-400 group-hover:text-brand transition-colors">
+                  <span className="font-mono text-[10px] tracking-tighter text-gray-500 uppercase">
+                    ID:
+                  </span>
+                  <span className="group-hover:text-brand font-mono text-xs text-gray-400 transition-colors">
                     {item.sub_id}
                   </span>
                 </button>
@@ -208,8 +222,8 @@ export function DetailModal({
                 <span
                   key={t}
                   className={
-                    'text-[12px] bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 ' +
-                    'text-gray-300 font-bold hover:border-brand/30 transition-colors'
+                    "rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[12px] " +
+                    "hover:border-brand/30 font-bold text-gray-300 transition-colors"
                   }
                 >
                   {t}
@@ -218,22 +232,22 @@ export function DetailModal({
             </div>
 
             <div className="flex-1">
-              <h4 className="text-[10px] text-brand font-bold mb-3 uppercase tracking-widest opacity-80">
+              <h4 className="text-brand mb-3 text-[10px] font-bold tracking-widest uppercase opacity-80">
                 Description
               </h4>
               <MarkdownDescription markdown={item.description} onImageZoom={onImageZoom} />
             </div>
 
-            <div className="pt-6 pb-10 mt-auto flex flex-col gap-4">
-              {item.filename && item.filename.endsWith('.litematic') ? (
+            <div className="mt-auto flex flex-col gap-4 pt-6 pb-10">
+              {item.filename && item.filename.endsWith(".litematic") ? (
                 <button
                   type="button"
                   onClick={on3DPreview}
                   className={
-                    'group relative overflow-hidden bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 ' +
-                    'border border-[#F59E0B]/30 text-[#F59E0B] text-center py-3 rounded-2xl ' +
-                    'text-sm font-bold flex items-center justify-center gap-3 transition-all ' +
-                    'active:scale-[0.97]'
+                    "group relative overflow-hidden bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 " +
+                    "rounded-2xl border border-[#F59E0B]/30 py-3 text-center text-[#F59E0B] " +
+                    "flex items-center justify-center gap-3 text-sm font-bold transition-all " +
+                    "active:scale-[0.97]"
                   }
                 >
                   投影预览
@@ -243,13 +257,13 @@ export function DetailModal({
               <label
                 htmlFor={proxyId}
                 className={
-                  'flex items-center justify-between px-4 py-3 bg-white/5 rounded-2xl border ' +
-                  'border-white/5 hover:border-white/10 transition-colors cursor-pointer'
+                  "flex items-center justify-between rounded-2xl border bg-white/5 px-4 py-3 " +
+                  "cursor-pointer border-white/5 transition-colors hover:border-white/10"
                 }
               >
                 <span className="flex items-center gap-3 text-left">
-                  <span className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-brand">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <span className="bg-brand/10 text-brand flex h-8 w-8 items-center justify-center rounded-full">
+                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M13 10V3L4 14H11V21L20 10H13Z" />
                     </svg>
                   </span>
@@ -257,25 +271,27 @@ export function DetailModal({
                     <span id={`${proxyId}-label`} className="text-xs font-bold text-gray-200">
                       GitHub 下载加速
                     </span>
-                    <span className="text-[10px] text-gray-500 font-medium">如果下载速度慢请开启</span>
+                    <span className="text-[10px] font-medium text-gray-500">
+                      如果下载速度慢请开启
+                    </span>
                   </span>
                 </span>
-                <span className="relative inline-flex items-center cursor-pointer">
+                <span className="relative inline-flex cursor-pointer items-center">
                   <input
                     id={proxyId}
                     aria-labelledby={`${proxyId}-label`}
                     type="checkbox"
                     checked={useProxy}
                     onChange={(e) => onToggleProxy(e.target.checked)}
-                    className="sr-only peer"
+                    className="peer sr-only"
                   />
                   <span
                     className={
-                      'w-11 h-6 bg-white/10 rounded-full peer peer-checked:after:translate-x-full ' +
-                      "peer-checked:after:border-white after:content-[''] after:absolute " +
-                      'after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-full ' +
-                      'after:h-5 after:w-5 after:transition-all peer-checked:bg-brand ' +
-                      'peer-checked:after:bg-black'
+                      "peer h-6 w-11 rounded-full bg-white/10 peer-checked:after:translate-x-full " +
+                      "after:absolute after:content-[''] peer-checked:after:border-white " +
+                      "after:top-[2px] after:left-[2px] after:rounded-full after:bg-gray-400 " +
+                      "peer-checked:bg-brand after:h-5 after:w-5 after:transition-all " +
+                      "peer-checked:after:bg-black"
                     }
                   />
                 </span>
@@ -285,15 +301,17 @@ export function DetailModal({
                 <a
                   href={downloadHref}
                   className={
-                    'bg-brand hover:brightness-110 text-black text-center py-4 rounded-2xl ' +
-                    'text-lg font-bold flex items-center justify-center gap-3 transition-all ' +
-                    'active:scale-[0.97] shadow-xl shadow-brand/20'
+                    "bg-brand rounded-2xl py-4 text-center text-black hover:brightness-110 " +
+                    "flex items-center justify-center gap-3 text-lg font-bold transition-all " +
+                    "shadow-brand/20 shadow-xl active:scale-[0.97]"
                   }
                 >
                   下载文件
                 </a>
                 {downloadCount !== null ? (
-                  <span className="text-center text-[10px] text-gray-500 font-mono">已下载 {downloadCount} 次</span>
+                  <span className="text-center font-mono text-[10px] text-gray-500">
+                    已下载 {downloadCount} 次
+                  </span>
                 ) : null}
               </div>
             </div>

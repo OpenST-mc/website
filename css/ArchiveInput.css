@@ -1,4 +1,4 @@
-@import 'tailwindcss' source(none);
+@import "tailwindcss" source(none);
 
 /* Scan the React archive, upload, admin and extra tool pages. */
 @source "../src";
@@ -9,7 +9,8 @@
    * appearance.
    */
   --font-sans:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji";
   --color-brand: #40b5ad;
   --color-dark: #1f2223;
   --color-panel: #2a2c2d;

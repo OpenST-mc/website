@@ -1,25 +1,26 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from "./viewer-assets.ts";
 
 // SSG emits HTML and hashed assets into dist/client.
 // Copy public directories there to preserve their published URLs.
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const out = path.join(root, 'dist', 'client');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const out = path.join(root, "dist", "client");
 
-const dirs = ['archive', 'assets', 'content', 'vendor', 'webfonts'];
+const dirs = ["archive", "assets", "content", "vendor", "webfonts"];
 // Preserve the legacy font URL using the Fontsource package.
 const compatFonts = [
   {
-    from: 'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
-    to: 'assets/fonts/JetBrainsMono-Bold.woff2',
+    from: "node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2",
+    to: "assets/fonts/JetBrainsMono-Bold.woff2",
   },
 ];
 // Vike generates index.html and 404.html; never overwrite them.
-const files = ['robots.txt', 'sitemap.xml'];
+const files = ["robots.txt", "sitemap.xml"];
 
-const skipDotGit = (src: string) => !path.basename(src).startsWith('.git');
+const skipDotGit = (src: string) => !path.basename(src).startsWith(".git");
 
 let dirCount = 0;
 for (const rel of dirs) {
@@ -54,7 +55,7 @@ for (const { from, to } of compatFonts) {
   fileCount++;
 }
 
-const required = [path.join(out, 'index.html'), path.join(out, '404.html')];
+const required = [path.join(out, "index.html"), path.join(out, "404.html")];
 for (const f of required) {
   if (!fs.existsSync(f)) {
     console.error(`[build-static] 缺少必需产物: ${path.relative(root, f)}`);

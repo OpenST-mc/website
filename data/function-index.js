@@ -1,4 +1,4 @@
-import index from './function-index.json' with { type: 'json' };
+import index from "./function-index.json" with { type: "json" };
 
 export const archiveRevision = index.revision;
 

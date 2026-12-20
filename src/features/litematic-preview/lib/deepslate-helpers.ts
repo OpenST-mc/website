@@ -1,7 +1,7 @@
+import type { DeepslateResources, Litematic, StructurePlacement } from "../types";
 // Load deepslate resources and build structures from litematic data,
 // preserving the legacy preview module's behavior.
-import { iterateRegionBlocks } from './litematic-utils';
-import type { DeepslateResources, Litematic, StructurePlacement } from '../types';
+import { iterateRegionBlocks } from "./litematic-utils";
 
 function upperPowerOfTwo(x: number): number {
   x -= 1;
@@ -25,31 +25,33 @@ export function getDeepslateResources(): DeepslateResources | null {
 // Taken from Deepslate examples
 /** Load the vendor resource bundle once for preview consumers. */
 export function loadDeepslateResources(textureImage: HTMLImageElement): DeepslateResources {
-  console.log('loading resources...');
+  console.log("loading resources...");
   const blockDefinitions: Record<string, unknown> = {};
   Object.keys(assets.blockstates).forEach((id) => {
     const definition = assets.blockstates[id];
     if (definition === undefined) return;
-    blockDefinitions['minecraft:' + id] = deepslate.BlockDefinition.fromJson(definition);
+    blockDefinitions["minecraft:" + id] = deepslate.BlockDefinition.fromJson(definition);
   });
 
   const blockModels: Record<string, ReturnType<typeof deepslate.BlockModel.fromJson>> = {};
   Object.keys(assets.models).forEach((id) => {
     const model = assets.models[id];
     if (model === undefined) return;
-    blockModels['minecraft:' + id] = deepslate.BlockModel.fromJson(model);
+    blockModels["minecraft:" + id] = deepslate.BlockModel.fromJson(model);
   });
-  Object.values(blockModels).forEach((m) => m.flatten({ getBlockModel: (id) => blockModels[id.toString()] ?? null }));
+  Object.values(blockModels).forEach((m) =>
+    m.flatten({ getBlockModel: (id) => blockModels[id.toString()] ?? null }),
+  );
 
-  const atlasCanvas = document.createElement('canvas');
+  const atlasCanvas = document.createElement("canvas");
   const atlasSize = upperPowerOfTwo(
     textureImage.width >= textureImage.height ? textureImage.width : textureImage.height,
   );
   atlasCanvas.width = textureImage.width;
   atlasCanvas.height = textureImage.height;
 
-  const atlasCtx = atlasCanvas.getContext('2d');
-  if (!atlasCtx) throw new Error('Cannot create atlas canvas context');
+  const atlasCtx = atlasCanvas.getContext("2d");
+  if (!atlasCtx) throw new Error("Cannot create atlas canvas context");
   atlasCtx.drawImage(textureImage, 0, 0);
 
   const atlasData = atlasCtx.getImageData(0, 0, atlasSize, atlasSize);
@@ -60,8 +62,13 @@ export function loadDeepslateResources(textureImage: HTMLImageElement): Deepslat
     const texture = assets.textures[id];
     if (!texture) return;
     const [u, v, du, dv] = texture;
-    const dv2 = du !== dv && id.startsWith('block/') ? du : dv;
-    idMap['minecraft:' + id] = [u / atlasSize, v / atlasSize, (u + du) / atlasSize, (v + dv2) / atlasSize];
+    const dv2 = du !== dv && id.startsWith("block/") ? du : dv;
+    idMap["minecraft:" + id] = [
+      u / atlasSize,
+      v / atlasSize,
+      (u + du) / atlasSize,
+      (v + dv2) / atlasSize,
+    ];
   });
 
   const textureAtlas = new deepslate.TextureAtlas(atlasData, idMap);
@@ -99,12 +106,16 @@ export function loadDeepslateResources(textureImage: HTMLImageElement): Deepslat
 }
 
 /** Build deepslate structures while respecting region offsets. */
-export function structuresFromLitematic(litematic: Litematic, yMin = 0, yMax = -1): StructurePlacement[] {
+export function structuresFromLitematic(
+  litematic: Litematic,
+  yMin = 0,
+  yMax = -1,
+): StructurePlacement[] {
   const regions = litematic.regions;
   const result: StructurePlacement[] = [];
   let totalBlocks = 0;
 
-  console.log('Building blocks from', regions.length, 'regions...');
+  console.log("Building blocks from", regions.length, "regions...");
 
   for (const r of regions) {
     const blockPalette = r.blockPalette;
@@ -118,7 +129,7 @@ export function structuresFromLitematic(litematic: Litematic, yMin = 0, yMax = -
 
     iterateRegionBlocks(r, yMin, effYMax, (x, y, z, blockID) => {
       if (blockID >= blockPalette.length) {
-        structure.addBlock([x, y, z], 'minecraft:cake');
+        structure.addBlock([x, y, z], "minecraft:cake");
         return;
       }
       const blockInfo = blockPalette[blockID]!;
@@ -133,7 +144,7 @@ export function structuresFromLitematic(litematic: Litematic, yMin = 0, yMax = -
 
     result.push({ structure, position: pos });
   }
-  console.log('Done!', totalBlocks, ' blocks created across', regions.length, 'regions');
+  console.log("Done!", totalBlocks, " blocks created across", regions.length, "regions");
 
   return result;
 }

@@ -30,7 +30,7 @@
 @media (pointer: coarse) {
   @supports (-webkit-touch-callout: none) {
     .archive-page #main-content::after {
-      content: '';
+      content: "";
       display: block;
       height: calc(env(safe-area-inset-bottom, 20px) + 120px);
       width: 100%;
@@ -117,7 +117,7 @@
   margin: 1rem 0;
 }
 
-.archive-page .markdown-body input[type='checkbox'] {
+.archive-page .markdown-body input[type="checkbox"] {
   accent-color: #40b5ad;
   width: 1rem;
   height: 1rem;

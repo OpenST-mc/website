@@ -5,18 +5,18 @@ interface Star {
   s: number;
 }
 
-const portal = document.getElementById('portal')!;
+const portal = document.getElementById("portal")!;
 portal.addEventListener(
-  'click',
+  "click",
   () => {
-    portal.style.opacity = '0';
+    portal.style.opacity = "0";
     window.setTimeout(() => portal.remove(), 1000);
   },
   { once: true },
 );
 
 function startStarfield(canvas: HTMLCanvasElement): void {
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext("2d");
   if (!ctx) return;
   let stars: Star[] = [];
   let width: number;
@@ -40,7 +40,7 @@ function startStarfield(canvas: HTMLCanvasElement): void {
   };
 
   const animate = () => {
-    ctx.fillStyle = '#000';
+    ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, width, height);
 
     for (const star of stars) {
@@ -63,7 +63,7 @@ function startStarfield(canvas: HTMLCanvasElement): void {
 
   initStars();
   animate();
-  window.addEventListener('resize', initStars);
+  window.addEventListener("resize", initStars);
 }
 
-startStarfield(document.querySelector<HTMLCanvasElement>('#starfield')!);
+startStarfield(document.querySelector<HTMLCanvasElement>("#starfield")!);

@@ -1,29 +1,35 @@
-import type { ArchiveItem, ArchiveDict, Session, SessionUser, WorkerUploadResponse } from './types.ts';
+import type {
+  ArchiveItem,
+  ArchiveDict,
+  Session,
+  SessionUser,
+  WorkerUploadResponse,
+} from "./types.ts";
 
 // Validate runtime data without adding schema dependencies.
 
 function isStringArray(v: unknown): v is string[] {
-  return Array.isArray(v) && v.every((x) => typeof x === 'string');
+  return Array.isArray(v) && v.every((x) => typeof x === "string");
 }
 
 /** Recognize the required fields of a site archive entry. */
 export function isArchiveItem(v: unknown): v is ArchiveItem {
-  if (!v || typeof v !== 'object') return false;
+  if (!v || typeof v !== "object") return false;
   const o = v as Record<string, unknown>;
   return (
-    typeof o.id === 'string' &&
-    typeof o.name === 'string' &&
-    typeof o.author === 'string' &&
+    typeof o.id === "string" &&
+    typeof o.name === "string" &&
+    typeof o.author === "string" &&
     isStringArray(o.tags) &&
-    typeof o.description === 'string' &&
-    typeof o.category === 'string' &&
-    typeof o.preview === 'string' &&
-    (o.display === undefined || typeof o.display === 'string') &&
-    (o.thumb === undefined || typeof o.thumb === 'string') &&
-    (o.original === undefined || typeof o.original === 'string') &&
-    (o.responsive === undefined || typeof o.responsive === 'string') &&
-    typeof o.filename === 'string' &&
-    typeof o.sub_id === 'string'
+    typeof o.description === "string" &&
+    typeof o.category === "string" &&
+    typeof o.preview === "string" &&
+    (o.display === undefined || typeof o.display === "string") &&
+    (o.thumb === undefined || typeof o.thumb === "string") &&
+    (o.original === undefined || typeof o.original === "string") &&
+    (o.responsive === undefined || typeof o.responsive === "string") &&
+    typeof o.filename === "string" &&
+    typeof o.sub_id === "string"
   );
 }
 
@@ -33,13 +39,13 @@ export function isArchiveItem(v: unknown): v is ArchiveItem {
  */
 export function parseDatabase(raw: unknown): ArchiveItem[] {
   if (!Array.isArray(raw)) {
-    console.warn('[schema] database.json 不是数组，已忽略');
+    console.warn("[schema] database.json 不是数组，已忽略");
     return [];
   }
   const out: ArchiveItem[] = [];
   for (const item of raw) {
     if (isArchiveItem(item)) out.push(item);
-    else console.warn('[schema] 跳过畸形稿件条目');
+    else console.warn("[schema] 跳过畸形稿件条目");
   }
   return out;
 }
@@ -49,7 +55,7 @@ export function parseS2T(text: string): ArchiveDict {
   const s: string[] = [];
   const t: string[] = [];
   text.split(/\r?\n/).forEach((line) => {
-    if (!line || line.startsWith('#')) return;
+    if (!line || line.startsWith("#")) return;
     const parts = line.trim().split(/\s+/);
     if (parts.length >= 2) {
       parts.slice(1).forEach((simple) => {
@@ -64,9 +70,9 @@ export function parseS2T(text: string): ArchiveDict {
 function parseSessionUser(raw: unknown): SessionUser {
   const o = raw as Record<string, unknown>;
   return {
-    name: typeof o.name === 'string' ? o.name : null,
-    email: typeof o.email === 'string' ? o.email : null,
-    image: typeof o.image === 'string' ? o.image : null,
+    name: typeof o.name === "string" ? o.name : null,
+    email: typeof o.email === "string" ? o.email : null,
+    image: typeof o.image === "string" ? o.image : null,
     isAdmin: o.isAdmin === true,
   };
 }
@@ -77,12 +83,12 @@ function parseSessionUser(raw: unknown): SessionUser {
  */
 export function parseSession(raw: unknown): Session | null {
   if (raw === null || raw === undefined) return null;
-  if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  if (o.user !== undefined && o.user !== null && typeof o.user !== 'object') return null;
+  if (o.user !== undefined && o.user !== null && typeof o.user !== "object") return null;
   return {
     user: o.user ? parseSessionUser(o.user) : undefined,
-    expires: typeof o.expires === 'string' ? o.expires : undefined,
+    expires: typeof o.expires === "string" ? o.expires : undefined,
   };
 }
 
@@ -93,7 +99,7 @@ const subIdRe = /^sub-\d+(-\d+)?$/;
  * Recognize stable archive IDs, including historical two-part IDs.
  */
 export function isSubId(v: unknown): v is string {
-  return typeof v === 'string' && subIdRe.test(v);
+  return typeof v === "string" && subIdRe.test(v);
 }
 
 /**
@@ -101,7 +107,7 @@ export function isSubId(v: unknown): v is string {
  * input.
  */
 export function parseSubIdFromSearch(search: string): string | null {
-  const qs = search.startsWith('?') ? search.slice(1) : search;
+  const qs = search.startsWith("?") ? search.slice(1) : search;
   return isSubId(qs) ? qs : null;
 }
 
@@ -115,7 +121,7 @@ const hasControlChars = (v: string): boolean => {
 
 /** Reject empty, oversized or control-character query parameters. */
 export function sanitizeQueryParam(raw: string | null, maxLen = 128): string | null {
-  if (typeof raw !== 'string' || raw.length === 0 || raw.length > maxLen) return null;
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > maxLen) return null;
   if (hasControlChars(raw)) return null;
   return raw;
 }
@@ -125,7 +131,7 @@ function safeHttpsUrl(v: string): string | null {
   if (hasControlChars(v)) return null;
   try {
     const u = new URL(v);
-    return u.protocol === 'https:' ? u.href : null;
+    return u.protocol === "https:" ? u.href : null;
   } catch {
     return null;
   }
@@ -137,7 +143,7 @@ function safeHttpsUrl(v: string): string | null {
  * filePath.
  */
 export function parseWorkerUpload(raw: unknown): WorkerUploadResponse | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   const out: WorkerUploadResponse = {};
   if (o.success !== undefined) {
@@ -145,13 +151,13 @@ export function parseWorkerUpload(raw: unknown): WorkerUploadResponse | null {
     out.success = true;
   }
   if (o.downloadUrl !== undefined) {
-    if (typeof o.downloadUrl !== 'string') return null;
+    if (typeof o.downloadUrl !== "string") return null;
     if (hasControlChars(o.downloadUrl)) return null;
     const url = safeHttpsUrl(o.downloadUrl);
     if (url) out.downloadUrl = url;
   }
   if (o.filePath !== undefined) {
-    if (typeof o.filePath !== 'string') return null;
+    if (typeof o.filePath !== "string") return null;
     if (hasControlChars(o.filePath)) return null;
     out.filePath = o.filePath;
   }
@@ -168,18 +174,18 @@ export interface UploadToken {
 
 /** Read valid short-lived upload credentials or return null. */
 export function parseUploadToken(raw: unknown): UploadToken | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  if (typeof o.token !== 'string' || o.token.length === 0) return null;
-  if (typeof o.login !== 'string' || o.login.length === 0) return null;
+  if (typeof o.token !== "string" || o.token.length === 0) return null;
+  if (typeof o.login !== "string" || o.login.length === 0) return null;
   return { token: o.token, login: o.login };
 }
 
 /** Accept only finite, nonnegative download counters. */
 export function parseDownloadStats(raw: unknown): number | null {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== "object") return null;
   const count = (raw as Record<string, unknown>).count;
-  if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return null;
+  if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return null;
   return count;
 }
 
@@ -191,11 +197,11 @@ export interface HealthExtra {
 
 /** Retain optional string health metadata from unknown responses. */
 export function parseHealthExtra(raw: unknown): HealthExtra {
-  if (!raw || typeof raw !== 'object') return {};
+  if (!raw || typeof raw !== "object") return {};
   const o = raw as Record<string, unknown>;
   return {
-    region: typeof o.region === 'string' ? o.region : undefined,
-    upstream: typeof o.upstream === 'string' ? o.upstream : undefined,
+    region: typeof o.region === "string" ? o.region : undefined,
+    upstream: typeof o.upstream === "string" ? o.upstream : undefined,
   };
 }
 
@@ -205,21 +211,21 @@ export function parseHealthExtra(raw: unknown): HealthExtra {
  */
 export function parseFavoriteIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((v): v is string => typeof v === 'string');
+  return raw.filter((v): v is string => typeof v === "string");
 }
 
 /** Allow only GitHub HTTPS links for submission Issue redirects. */
 export function sanitizeGithubUrl(raw: unknown): string {
-  if (typeof raw !== 'string') return '';
+  if (typeof raw !== "string") return "";
   const safe = safeHttpsUrl(raw);
-  if (!safe) return '';
+  if (!safe) return "";
   const host = new URL(safe).hostname;
-  return host === 'github.com' || host.endsWith('.github.com') ? safe : '';
+  return host === "github.com" || host.endsWith(".github.com") ? safe : "";
 }
 
 /**
  * Escape less-than signs so JSON-LD cannot close its script element.
  */
 export function toJsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
