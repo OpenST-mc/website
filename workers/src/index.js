@@ -2,8 +2,10 @@
 import { getConfig } from './lib/config.js';
 import { verifyWorkerProxy } from './lib/crypto.js';
 import { getCORSHeaders, handleCORS } from './lib/http.js';
+import { withUploadSlot } from './lib/upload-slot.js';
 import { handleCheckAdmin, handleExchangeToken, handleLogout, handleSession } from './routes/auth.js';
 import { handleAdmin } from './routes/admin.js';
+import { handleTemporaryDownload } from './routes/temporary.js';
 import {
   handleArchiveUpload,
   handleDownload,
@@ -52,6 +54,10 @@ async function route(request, env, ctx) {
   // Load secrets from the environment rather than source code.
   const config = getConfig(env);
 
+  if (url.pathname.startsWith('/tmp/submissions/')) {
+    return handleTemporaryDownload({ request, env, url });
+  }
+
   // Verify service signatures from the authenticated site proxy.
   let proxy = null;
   if (url.pathname.startsWith('/api/admin/') || url.pathname === '/api/submit-issue') {
@@ -93,7 +99,7 @@ async function route(request, env, ctx) {
     request.method === 'POST' &&
     (url.pathname === '/api/archive-upload' || url.pathname === '/api/archive-upload/')
   ) {
-    return handleArchiveUpload({ request, env, url, config });
+    return withUploadSlot(request, () => handleArchiveUpload({ request, env, url }));
   }
 
   // Resolve download targets dynamically through the relay.
@@ -113,7 +119,7 @@ async function route(request, env, ctx) {
 
   // Handle Wiki submissions separately from archive submissions.
   if (url.pathname === '/api/wiki/submit-archive' && request.method === 'POST') {
-    return handleWikiSubmit({ request, url, config });
+    return withUploadSlot(request, () => handleWikiSubmit({ request, env, url }));
   }
 
   return new Response('OpenST Hub Online', { headers: getCORSHeaders(request) });

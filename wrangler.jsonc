@@ -16,6 +16,12 @@
     "ARCHIVE_REPO": "OpenST-mc/archive",
     "BLACKLIST_ASNS": "132203,133478",
   },
+  "r2_buckets": [
+    {
+      "binding": "SUBMISSION_BUCKET",
+      "bucket_name": "openst",
+    },
+  ],
   "routes": [
     {
       "pattern": "api.openstmc.com",

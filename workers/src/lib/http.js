@@ -14,7 +14,7 @@ export function getCORSHeaders(request) {
 
   return {
     'Access-Control-Allow-Origin': headerOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-openst-upload-token, x-openst-upload-user',
     'Access-Control-Allow-Credentials': 'true',
   };

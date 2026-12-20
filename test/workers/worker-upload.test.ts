@@ -1,17 +1,18 @@
 // @vitest-environment node
-import { pathToFileURL } from 'node:url';
 import { encode } from '@auth/core/jwt';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import issue from '../../api/submit-issue.ts';
 import uploadToken from '../../api/upload-token.ts';
 import { signUploadToken } from '../../src/lib/auth/proxy-sign.ts';
+import { TestBucket } from '../helpers/r2.ts';
+import { worker } from '../helpers/worker.ts';
 
-const workerUrl = pathToFileURL(`${process.cwd()}/workers/src/index.js`).href;
-const { default: worker } = (await import(/* @vite-ignore */ workerUrl)) as {
-  default: { fetch(request: Request, env: Record<string, string>): Promise<Response> };
+const env = {
+  WORKER_PROXY_SECRET: 'test-secret',
+  BOT_TOKEN: 'test-bot',
+  CHAT_ID: 'test-chat',
+  SUBMISSION_BUCKET: new TestBucket(),
 };
-
-const env = { WORKER_PROXY_SECRET: 'test-secret', BOT_TOKEN: 'test-bot', CHAT_ID: 'test-chat' };
 const origin = 'https://openstmc.com';
 const mib = 1024 * 1024;
 
@@ -45,27 +46,25 @@ async function upload(
   return worker.fetch(new Request(`https://api.openstmc.com${path}`, init), env);
 }
 
-function mockRelay(failure?: string) {
+function mockRelay() {
   const relay = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/user')) {
       expect(new Headers(init?.headers).get('authorization')).toBe('token fixture');
       return Response.json({ login: 'octocat' });
     }
-    if (url.startsWith('https://api.github.com/')) return Response.json({ number: 42 });
-    const method = new URL(url).pathname.split('/').pop();
-    const caption = init?.body instanceof FormData && init.body.get('caption');
-    if (typeof caption === 'string' && caption.startsWith('Wiki')) expect(caption).toContain('贡献者: @octocat');
-    if (failure === 'network' && method === 'sendDocument') throw new TypeError('Telegram unreachable');
-    if (failure === 'invalid response' && method === 'sendDocument') return new Response('bad gateway');
-    if (method === failure) return Response.json({ ok: false });
-    if (method === 'getFile') return Response.json({ ok: true, result: { file_id: 'archive-id' } });
-    return Response.json({ ok: true, result: { document: { file_id: 'archive-id' } } });
+    if (url.startsWith('https://api.github.com/')) {
+      return Response.json({ number: 42, html_url: 'https://github.com/OpenST-mc/Submissions/issues/42' });
+    }
+    throw new Error(`Unexpected external request: ${url}`);
   });
   vi.stubGlobal('fetch', relay);
   return relay;
 }
 
 describe('Worker archive uploads', () => {
+  beforeEach(() => {
+    env.SUBMISSION_BUCKET = new TestBucket();
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -96,7 +95,9 @@ describe('Worker archive uploads', () => {
     const relayResult = await upload('/api/archive-upload', 1, undefined, auth.json());
     expect(relayResult.status).toBe(200);
     await expect(relayResult.json()).resolves.toMatchObject({
-      downloadUrl: 'https://api.openstmc.com/dl/archive-id?fn=Archive_Test%20archive.zip',
+      downloadUrl: expect.stringMatching(/^https:\/\/api.openstmc.com\/tmp\/submissions\/.+\/archive.zip$/),
+      previewUrl: expect.stringMatching(/\/preview.png$/),
+      expiresAt: expect.any(String),
     });
   });
 
@@ -116,36 +117,36 @@ describe('Worker archive uploads', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe(origin);
   });
 
-  it.each(['/api/archive-upload', '/api/wiki/submit-archive'])(
-    'accepts a zip over 20MB at %s without a download link',
-    async (path) => {
-      const relay = mockRelay();
-      const response = await upload(path, 20 * mib + 1);
-      expect(response.status).toBe(200);
-      const expected = path === '/api/archive-upload' ? { success: true } : { success: true, issueNumber: 42 };
-      await expect(response.json()).resolves.toEqual(expected);
-      expect(relay.mock.calls.map(([url]) => url)).not.toEqual(
-        expect.arrayContaining([expect.stringContaining('/getFile')]),
-      );
-      if (path === '/api/wiki/submit-archive') {
-        const body = relay.mock.calls.find(([url]) => url.endsWith('/issues'))?.[1]?.body;
-        if (typeof body !== 'string') throw new Error('Expected a Wiki issue JSON body');
-        expect(JSON.parse(body)).toMatchObject({
-          body: expect.stringContaining('请在 Telegram 审核群下载存档。'),
-          labels: ['wiki'],
-        });
-      }
-    },
-  );
+  it.each(['/api/archive-upload', '/api/wiki/submit-archive'])('accepts a zip over 20MB at %s', async (path) => {
+    const relay = mockRelay();
+    const response = await upload(path, 20 * mib + 1);
+    expect(response.status).toBe(200);
+    const expected = path === '/api/archive-upload' ? { success: true } : { success: true, issueNumber: 42 };
+    await expect(response.json()).resolves.toMatchObject(expected);
+    if (path === '/api/archive-upload') {
+      expect(env.SUBMISSION_BUCKET.objects.size).toBe(2);
+      expect(relay.mock.calls).toHaveLength(0);
+    }
+    expect(relay.mock.calls.map(([url]) => url)).not.toEqual(
+      expect.arrayContaining([expect.stringContaining('/getFile')]),
+    );
+    if (path === '/api/wiki/submit-archive') {
+      const body = relay.mock.calls.find(([url]) => url.endsWith('/issues'))?.[1]?.body;
+      if (typeof body !== 'string') throw new Error('Expected a Wiki issue JSON body');
+      expect(JSON.parse(body)).toMatchObject({
+        body: expect.stringContaining('临时文件保留 7 天'),
+        labels: ['wiki'],
+      });
+    }
+  });
 
-  it.each(['sendPhoto', 'sendDocument', 'getFile', 'network', 'invalid response'])(
-    'returns a CORS error when the Telegram relay fails: %s',
-    async (failure) => {
-      mockRelay(failure);
-      const response = await upload('/api/archive-upload', 1);
-      expect(response.status).toBe(502);
-      expect(response.headers.get('access-control-allow-origin')).toBe(origin);
-      await expect(response.json()).resolves.toEqual({ error: 'Telegram Relay Failed' });
-    },
-  );
+  it.each([1, 2])('returns a CORS error when R2 write %i fails', async (failure) => {
+    const relay = mockRelay();
+    env.SUBMISSION_BUCKET.failWriteAt = failure;
+    const response = await upload('/api/archive-upload', 1);
+    expect(response.status).toBe(502);
+    expect(response.headers.get('access-control-allow-origin')).toBe(origin);
+    await expect(response.json()).resolves.toEqual({ error: 'Temporary storage write failed' });
+    expect(relay.mock.calls).toHaveLength(0);
+  });
 });
