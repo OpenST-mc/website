@@ -2,6 +2,7 @@ import { defineConfig, lazyPlugins, type Connect, type Plugin } from "vite-plus"
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import vike from "vike/plugin";
+import { downloadMiddleware } from './scripts/download-middleware.ts';
 import path from "node:path";
 import fs from "node:fs";
 import {
@@ -124,10 +125,12 @@ function publicRoutes(): Plugin {
     name: "public-routes",
     enforce: "pre",
     configureServer({ middlewares }) {
+      middlewares.use(downloadMiddleware(rootDir, path.join(rootDir, 'content/.cache/litematic/downloads/assets')));
       middlewares.use(viewerResources(rootDir, true));
       middlewares.use(publicRewrites(true));
     },
     configurePreviewServer({ middlewares }) {
+      middlewares.use(downloadMiddleware(rootDir, path.join(outDir, 'archive-downloads')));
       middlewares.use(viewerResources(outDir));
       middlewares.use(publicRewrites(false));
     },
@@ -398,6 +401,8 @@ export default defineConfig({
     sortTailwindcss: true,
   },
   test: {
+    globalSetup: ['test/setup-archive.ts'],
+    maxWorkers: 4,
     environment: 'jsdom',
     include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
   },

@@ -1,9 +1,19 @@
 {
-  "buildCommand": "git submodule update --init --recursive && pnpm run build",
+  "buildCommand": "git submodule update --init --recursive && bash scripts/build-vercel.sh",
   "outputDirectory": "dist/client",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [
+    {
+      "source": "/downloads/:sha([a-f0-9]{64})/:filename",
+      "headers": [
+        { "key": "Content-Type", "value": "application/octet-stream" },
+        { "key": "Content-Disposition", "value": "attachment; filename*=UTF-8'':filename" },
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },
+        { "key": "X-Content-SHA256", "value": ":sha" },
+        { "key": "ETag", "value": "\":sha\"" }
+      ]
+    },
     {
       "source": "/Extra-Function/litematic-preview/resource/:version(v-[a-f0-9]{16})/:file(mesh-worker\\.js|models\\.zip|nucleation\\.wasm)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
@@ -109,6 +119,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/downloads/:sha([a-f0-9]{64})/:filename", "destination": "/archive-downloads/:sha" },
     {
       "source": "/Extra-Function/litematic-preview/resource/:version(v-[a-f0-9]{16})/:file(models\\.zip|nucleation\\.wasm)",
       "has": [{ "type": "header", "key": "accept-encoding", "value": "(?:.*,)?\\s*br\\s*(?:,.*)?" }],

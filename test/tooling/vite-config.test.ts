@@ -15,7 +15,9 @@ describe('Vite configuration metadata', () => {
     try {
       copyFileSync(path.join(root, 'vite.config.ts'), path.join(fixture, 'vite.config.ts'));
       mkdirSync(path.join(fixture, 'scripts'));
-      copyFileSync(path.join(root, 'scripts/viewer-assets.ts'), path.join(fixture, 'scripts/viewer-assets.ts'));
+      for (const name of ['viewer-assets.ts', 'download-middleware.ts']) {
+        copyFileSync(path.join(root, 'scripts', name), path.join(fixture, 'scripts', name));
+      }
 
       const config = await resolveConfigFromFile(path.join(fixture, 'vite.config.ts'));
 

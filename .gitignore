@@ -67,4 +67,6 @@ temp-opencode/
 /data/skills/
 
 /data/function-index.json
+/data/litematic-downloads.json
 .vitest/
+.cache/
