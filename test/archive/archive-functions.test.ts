@@ -32,6 +32,16 @@ it('serves share metadata without fetching the live database', async () => {
   const res = response();
   await share({ query: { id: item.sub_id } }, res);
   expect(res.send.mock.calls[0]?.[0]).toContain('og:title');
+  expect(res.send.mock.calls[0]?.[0]).toContain(`content="0;url=https://openstmc.com/archive?${item.sub_id}"`);
+});
+
+it('redirects malformed share IDs to the archive without reflecting them', async () => {
+  const res = response();
+  const id = 'sub-1"><script>alert(1)</script>';
+  await share({ query: { id } }, res);
+  const html = res.send.mock.calls[0]?.[0];
+  expect(html).toContain('content="0;url=https://openstmc.com/archive"');
+  expect(html).not.toContain(id);
 });
 
 it('redirects aliases and stable IDs to the deployed archive commit, including raw downloads', async () => {
