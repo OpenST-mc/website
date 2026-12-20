@@ -15,8 +15,7 @@ import type { SessionUser } from '../../../lib/contracts/types';
 import type { SessionStatus } from '../../auth/hooks/useSession';
 const workerUrl = 'https://api.openstmc.com';
 
-// Input default descriptions are the sole emoji exception.
-const DEFAULT_DESC =
+const defaultDescription =
   '### 🚀 机器概览（示例）\n- **核心功能**: \n- **适用版本**: Java 1.20.x\n\n### 📖 使用说明\n1. ' +
   '在非原版特性端使用时，请先测试机器能否正常工作后再进行实装\n2. 说明2\n\n> 提示：本机器支持横向堆叠。';
 
@@ -32,7 +31,7 @@ export function useSubmission(user: SessionUser | null | undefined, status: Sess
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [contact, setContact] = useState('');
-  const [desc, setDesc] = useState(DEFAULT_DESC);
+  const [desc, setDesc] = useState(defaultDescription);
   const [tags, setTags] = useState<string[]>([]);
   const selectedTags = useMemo(() => new Set(tags), [tags]);
   const [previewFile, setPreviewFile] = useState<File | null>(null);

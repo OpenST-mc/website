@@ -1,7 +1,7 @@
 import { MarkdownPreview } from '../../../components/markdown/MarkdownPreview';
 import { LabeledInput, LabeledTextarea } from '../../../components/forms/FormFields';
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { DEFAULT_DESC, buildInfoJson, flattenTagConfig, sanitizeZipName } from '../../../lib/files/packer';
+import { defaultDescription, buildInfoJson, flattenTagConfig, sanitizeZipName } from '../../../lib/files/packer';
 import { notify } from '../../../lib/feedback/notify';
 import { downloadFile } from '../../../lib/files/download';
 import { previewAccept, validatePreviewFile, validateUploadFile } from '../../../lib/files/upload';
@@ -22,7 +22,7 @@ export default function Page() {
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-  const [desc, setDesc] = useState(DEFAULT_DESC);
+  const [desc, setDesc] = useState(defaultDescription);
   const [isProcessing, setIsProcessing] = useState(false);
   const previewInputRef = useRef<HTMLInputElement>(null);
   const litematicInputRef = useRef<HTMLInputElement>(null);
@@ -66,7 +66,7 @@ export default function Page() {
     setName('');
     setAuthor('');
     setTags([]);
-    setDesc(DEFAULT_DESC);
+    setDesc(defaultDescription);
     setPreviewFile(null);
     setLitematicFile(null);
     if (previewInputRef.current) previewInputRef.current.value = '';

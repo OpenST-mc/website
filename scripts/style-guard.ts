@@ -95,7 +95,7 @@ export function findStyleViolations(files: SourceFile[]): StyleViolation[] {
         ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node) || ts.isParameter(node)
           ? node.name
           : undefined;
-      if (name && ts.isIdentifier(name) && !isAmbient(node) && name.text !== 'DEFAULT_DESC') {
+      if (name && ts.isIdentifier(name) && !isAmbient(node)) {
         const component = /^[A-Z][a-zA-Z0-9]*$/.test(name.text) && hasJsx(node);
         if (!lowerCamelCase.test(name.text) && !component) {
           add(name.getStart(source), 'naming', `Use lowerCamelCase for ${name.text}`);
