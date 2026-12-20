@@ -1,0 +1,391 @@
+{
+  "ruleId": "bf96945b700e45b28df57ba601fa993d",
+  "ruleName": "block-1",
+  "rulesetId": "ca0ca48783f541d89b9503a9a08c433d",
+  "change": "Append method- and filename-scoped temporary-download exclusion; original expression preserved",
+  "savedExpressionReadBack": {
+    "originalPreserved": true,
+    "exactExpectedAppend": true
+  },
+  "otherRuleActionsAndOrderPreserved": true,
+  "before": {
+    "stage": "before",
+    "checkedAt": "2026-12-20T21:21:43.752Z",
+    "origin": "https://api.openstmc.com",
+    "results": [
+      {
+        "name": "GET archive.zip",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 200,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c01ee727b8-VIE",
+        "bytes": 5374,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 200\n"
+      },
+      {
+        "name": "HEAD archive.zip",
+        "method": "HEAD",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 200,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c08801babc-VIE",
+        "bytes": 0,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 200\n"
+      },
+      {
+        "name": "GET preview.png",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+        "expected": 200,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c0c870dcf8-VIE",
+        "bytes": 5367,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 200\n"
+      },
+      {
+        "name": "HEAD preview.png",
+        "method": "HEAD",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+        "expected": 200,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c11941c2ed-VIE",
+        "bytes": 0,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 200\n"
+      },
+      {
+        "name": "GET expired object",
+        "method": "GET",
+        "path": "/tmp/submissions/72d097a0-879a-4734-b170-8b7cbfbfe8f4/archive.zip",
+        "expected": 410,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c17a870d50-VIE",
+        "bytes": 5369,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 410\n"
+      },
+      {
+        "name": "HEAD expired object",
+        "method": "HEAD",
+        "path": "/tmp/submissions/72d097a0-879a-4734-b170-8b7cbfbfe8f4/archive.zip",
+        "expected": 410,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c1cdf65ba5-VIE",
+        "bytes": 0,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 410\n"
+      },
+      {
+        "name": "missing preview.jpg",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.jpg",
+        "expected": 410,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c21e839c23-VIE",
+        "bytes": 5369,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 410\n"
+      },
+      {
+        "name": "missing preview.jpeg",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.jpeg",
+        "expected": 410,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c26876c2b9-VIE",
+        "bytes": 5377,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 410\n"
+      },
+      {
+        "name": "missing preview.webp",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.webp",
+        "expected": 410,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c29c183ec1-VIE",
+        "bytes": 5372,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 410\n"
+      },
+      {
+        "name": "download preflight",
+        "method": "OPTIONS",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 200,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c30a105bb8-VIE",
+        "bytes": 5460,
+        "passed": false,
+        "error": "Expected values to be strictly equal:\n\n403 !== 200\n"
+      },
+      {
+        "name": "unrelated path remains challenged",
+        "method": "GET",
+        "path": "/__r2-waf-control__",
+        "expected": 403,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c37fccd8dc-VIE",
+        "bytes": 5177,
+        "passed": true
+      },
+      {
+        "name": "other temporary filename remains challenged",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/notes.txt",
+        "expected": 403,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c3ca309088-VIE",
+        "bytes": 5359,
+        "passed": true
+      },
+      {
+        "name": "POST download remains challenged",
+        "method": "POST",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 403,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c41a69c026-VIE",
+        "bytes": 5416,
+        "passed": true
+      },
+      {
+        "name": "nested sensitive path remains blocked",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/.git/archive.zip",
+        "expected": 403,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b2c48e065b21-VIE",
+        "bytes": 5392,
+        "passed": true
+      },
+      {
+        "name": "upload authorization remains required",
+        "method": "POST",
+        "path": "/api/archive-upload",
+        "expected": 401,
+        "status": 401,
+        "mitigated": null,
+        "ray": "a6d1b2c4ede95aaf-VIE",
+        "bytes": 12,
+        "passed": true
+      },
+      {
+        "name": "health",
+        "method": "GET",
+        "path": "/health",
+        "expected": 200,
+        "status": 200,
+        "mitigated": null,
+        "ray": "a6d1b2c57fc00388-VIE",
+        "bytes": 98,
+        "passed": true
+      }
+    ]
+  },
+  "after": {
+    "stage": "after",
+    "checkedAt": "2026-12-20T21:22:49.969Z",
+    "origin": "https://api.openstmc.com",
+    "results": [
+      {
+        "name": "GET archive.zip",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 200,
+        "status": 200,
+        "mitigated": null,
+        "ray": "a6d1b447a9615814-VIE",
+        "bytes": 318,
+        "byteEqualityWithDeployedWorker": true,
+        "passed": true
+      },
+      {
+        "name": "HEAD archive.zip",
+        "method": "HEAD",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 200,
+        "status": 200,
+        "mitigated": null,
+        "ray": "a6d1b44bfbc85814-VIE",
+        "bytes": 0,
+        "byteEqualityWithDeployedWorker": true,
+        "passed": true
+      },
+      {
+        "name": "GET preview.png",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+        "expected": 200,
+        "status": 200,
+        "mitigated": null,
+        "ray": "a6d1b44ffb935a9b-VIE",
+        "bytes": 68,
+        "byteEqualityWithDeployedWorker": true,
+        "passed": true
+      },
+      {
+        "name": "HEAD preview.png",
+        "method": "HEAD",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+        "expected": 200,
+        "status": 200,
+        "mitigated": null,
+        "ray": "a6d1b4543e185a9b-VIE",
+        "bytes": 0,
+        "byteEqualityWithDeployedWorker": true,
+        "passed": true
+      },
+      {
+        "name": "GET expired object",
+        "method": "GET",
+        "path": "/tmp/submissions/72d097a0-879a-4734-b170-8b7cbfbfe8f4/archive.zip",
+        "expected": 410,
+        "status": 410,
+        "mitigated": null,
+        "ray": "a6d1b4584c5d98db-VIE",
+        "bytes": 49,
+        "passed": true
+      },
+      {
+        "name": "HEAD expired object",
+        "method": "HEAD",
+        "path": "/tmp/submissions/72d097a0-879a-4734-b170-8b7cbfbfe8f4/archive.zip",
+        "expected": 410,
+        "status": 410,
+        "mitigated": null,
+        "ray": "a6d1b45a4d0d51d5-VIE",
+        "bytes": 0,
+        "passed": true
+      },
+      {
+        "name": "missing preview.jpg",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.jpg",
+        "expected": 410,
+        "status": 410,
+        "mitigated": null,
+        "ray": "a6d1b45c180e98db-VIE",
+        "bytes": 49,
+        "passed": true
+      },
+      {
+        "name": "missing preview.jpeg",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.jpeg",
+        "expected": 410,
+        "status": 410,
+        "mitigated": null,
+        "ray": "a6d1b45e1bc2e34f-VIE",
+        "bytes": 49,
+        "passed": true
+      },
+      {
+        "name": "missing preview.webp",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.webp",
+        "expected": 410,
+        "status": 410,
+        "mitigated": null,
+        "ray": "a6d1b45feb9498db-VIE",
+        "bytes": 49,
+        "passed": true
+      },
+      {
+        "name": "download preflight",
+        "method": "OPTIONS",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 200,
+        "status": 200,
+        "mitigated": null,
+        "ray": "a6d1b461dcc4e34f-VIE",
+        "bytes": 0,
+        "passed": true
+      },
+      {
+        "name": "unrelated path remains challenged",
+        "method": "GET",
+        "path": "/__r2-waf-control__",
+        "expected": 403,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b4620a7a98db-VIE",
+        "bytes": 5167,
+        "passed": true
+      },
+      {
+        "name": "other temporary filename remains challenged",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/notes.txt",
+        "expected": 403,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b4625e5386a9-VIE",
+        "bytes": 5356,
+        "passed": true
+      },
+      {
+        "name": "POST download remains challenged",
+        "method": "POST",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+        "expected": 403,
+        "status": 403,
+        "mitigated": "challenge",
+        "ray": "a6d1b462aa0fcd5a-VIE",
+        "bytes": 5410,
+        "passed": true
+      },
+      {
+        "name": "nested sensitive path remains blocked",
+        "method": "GET",
+        "path": "/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/.git/archive.zip",
+        "expected": 403,
+        "status": 403,
+        "mitigated": null,
+        "ray": "a6d1b462fb555b9b-VIE",
+        "bytes": 5660,
+        "passed": true
+      },
+      {
+        "name": "upload authorization remains required",
+        "method": "POST",
+        "path": "/api/archive-upload",
+        "expected": 401,
+        "status": 401,
+        "mitigated": null,
+        "ray": "a6d1b4632b755b9b-VIE",
+        "bytes": 12,
+        "passed": true
+      },
+      {
+        "name": "health",
+        "method": "GET",
+        "path": "/health",
+        "expected": 200,
+        "status": 200,
+        "mitigated": null,
+        "ray": "a6d1b463583fe34f-VIE",
+        "bytes": 98,
+        "passed": true
+      }
+    ]
+  }
+}

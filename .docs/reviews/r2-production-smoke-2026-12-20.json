@@ -1,0 +1,81 @@
+{
+  "startedAt": "2026-12-20T21:02:19.139Z",
+  "origin": "https://openst-api.weizhihan3.workers.dev",
+  "checks": [
+    {
+      "name": "production health",
+      "status": 200
+    },
+    {
+      "name": "new production download route",
+      "status": 410
+    },
+    {
+      "name": "real R2 upload through production storage helper",
+      "downloadUrl": "https://openst-api.weizhihan3.workers.dev/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+      "previewUrl": "https://openst-api.weizhihan3.workers.dev/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+      "expiresAt": "2026-12-27T21:02:23.024Z",
+      "archiveBytes": 318,
+      "previewBytes": 68
+    },
+    {
+      "name": "real R2 and production GET/HEAD byte equality",
+      "url": "https://openst-api.weizhihan3.workers.dev/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+      "status": 200,
+      "bytes": 318,
+      "contentType": "application/zip"
+    },
+    {
+      "name": "real R2 and production GET/HEAD byte equality",
+      "url": "https://openst-api.weizhihan3.workers.dev/tmp/submissions/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+      "status": 200,
+      "bytes": 68,
+      "contentType": "image/png"
+    },
+    {
+      "name": "production rejects an expired object still present in R2",
+      "method": "GET",
+      "status": 410
+    },
+    {
+      "name": "production rejects an expired object still present in R2",
+      "method": "HEAD",
+      "status": 410
+    },
+    {
+      "name": "production upload rejects missing authorization",
+      "status": 401
+    },
+    {
+      "name": "production upload preflight",
+      "status": 200
+    },
+    {
+      "name": "authenticated production HTTP upload",
+      "skipped": true,
+      "reason": "Existing production credential not provided locally"
+    }
+  ],
+  "objects": [
+    "submissions/tmp/aa94f98e-9fc8-4077-8f79-21bfd42875d2/archive.zip",
+    "submissions/tmp/aa94f98e-9fc8-4077-8f79-21bfd42875d2/preview.png",
+    "submissions/tmp/72d097a0-879a-4734-b170-8b7cbfbfe8f4/archive.zip"
+  ],
+  "authenticatedHttpUpload": "not tested: user explicitly deferred providing existing credentials",
+  "completedAt": "2026-12-20T21:02:28.301Z",
+  "result": "passed",
+  "customDomainBrowser": {
+    "preview": "Browser displayed preview.png (1x1) after automatic Cloudflare verification",
+    "zipDownload": "passed",
+    "bytes": 318,
+    "exactMatchWithR2Download": true,
+    "archiveContent": "verified"
+  },
+  "customDomainAutomatedHttp": {
+    "status": 403,
+    "mitigated": "challenge",
+    "firewallChanged": false
+  },
+  "deployedVersion": "0c557b4c-14ac-4f56-8213-96c427dd011b",
+  "deploymentId": "3a481531-254a-41cd-add7-ed2ee9d883e0"
+}
