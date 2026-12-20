@@ -412,7 +412,10 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
   },
-  plugins: lazyPlugins(() => [publicRoutes(), preactClient(), react(), tailwindcss(), vike()]),
+  // The download manifest is generated during Vitest global setup.
+  plugins: lazyPlugins(() =>
+    process.env.VITEST ? [react()] : [publicRoutes(), preactClient(), react(), tailwindcss(), vike()],
+  ),
   define: { VIEWER_ENGINE_VERSION: JSON.stringify(viewerVersion) },
   resolve: {
     alias: Object.entries(publicAliases).map(([pub, phys]) => ({
