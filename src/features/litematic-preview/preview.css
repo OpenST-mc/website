@@ -65,7 +65,7 @@ body:has(.preview-page) {
   height: 100%;
   width: 0;
   position: fixed;
-  z-index: 100;
+  z-index: 210;
   top: 0;
   right: 0;
   background: rgba(10, 10, 10, 0.95);
