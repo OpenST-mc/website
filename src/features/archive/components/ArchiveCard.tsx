@@ -50,7 +50,9 @@ export function ArchiveCard({ item, priority, isAdmin, isFav, onOpen, onEdit, on
         className={
           'absolute top-4 left-4 z-10 p-2.5 rounded-xl bg-black/20 backdrop-blur-md ' +
           'border border-white/5 transition hover:scale-110 active:scale-90 ' +
-          (isFav ? 'opacity-100 bg-brand/10 border-brand/20' : 'opacity-0 group-hover:opacity-100')
+          (isFav
+            ? 'opacity-100 bg-brand/10 border-brand/20'
+            : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100')
         }
       >
         <svg

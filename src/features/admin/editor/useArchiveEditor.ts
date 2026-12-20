@@ -3,6 +3,7 @@ import { deleteArchive, editState, updateInfo, uploadAdminFile } from '../../../
 import { maxPreviewBytes, archivePreviewUrl, toInfoPatch } from '../../../lib/archive/archive-info';
 import { sanitizeQueryParam } from '../../../lib/contracts/schema';
 import { notify } from '../../../lib/feedback/notify';
+import { logConsoleWarning } from '../../../lib/feedback/console-warning';
 import { archiveExtensions, validatePreviewFile, validateUploadFile } from '../../../lib/files/upload';
 import { useObjectUrl } from '../../../hooks/useObjectUrl';
 interface EditForm {
@@ -235,14 +236,7 @@ export function useArchiveEditor(isAdmin: boolean) {
     }
   }, [isSaving, form]);
 
-  useEffect(() => {
-    console.log(
-      '%c如果你并非网页开发人员，请勿在控制台内输入任何人传给你的脚本！\n%c在控制台输入脚本可能会让攻击者盗取你的 GitHub 访问令牌（Token），从而控制你的仓库或篡改数据。',
-      'color: #333; font-size: 16px; font-weight: bold;',
-      'color: red; font-size: 14px;',
-    );
-    return () => undefined;
-  }, []);
+  useEffect(logConsoleWarning, []);
 
   return {
     form,
