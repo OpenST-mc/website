@@ -1,4 +1,6 @@
 import { lookupItem } from '../data/function-index.js';
+import { getSafePath } from '../src/lib/archive/content-url.js';
+
 // Use meta refresh because the global CSP forbids inline scripts.
 function redirectTo(res, url) {
   const safeUrl = String(url)
@@ -46,7 +48,7 @@ export default async function handler(req, res) {
 
     const title = `${escapeHtml(item.name)} - OpenST Archive`;
     const desc = escapeHtml(item.description);
-    const image = escapeHtml(`https://openstmc.com/${String(item.preview || '').replace(/^\//, '')}`);
+    const image = escapeHtml(`https://openstmc.com${getSafePath(item.preview) || '/'}`);
     const finalUrl = escapeHtml(`https://openstmc.com/archive?${safeSubId}`);
 
     const html = `<!DOCTYPE html>

@@ -3,7 +3,7 @@
 // from .meta.json and filesystem state. Limit edits to manual fields
 // so build snapshots cannot overwrite derived metadata.
 
-import { getSafePath } from './logic.ts';
+import { getSafePath } from './content-url.js';
 
 /** Manually editable info.json fields. */
 export interface ArchiveInfoPatch {
@@ -52,11 +52,7 @@ export function archivePreviewUrl(preview: string): string {
     }
   })();
   if (decoded.startsWith('/content/')) return getSafePath(decoded);
-  const encoded = `/${decoded
-    .replace(/^\/+/, '')
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/')}`;
+  const encoded = getSafePath(`/${decoded.replace(/^\/+/, '')}`);
 
   return `https://cdn.jsdelivr.net/gh/OpenST-mc/archive@main${encoded}`;
 }

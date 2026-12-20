@@ -80,6 +80,17 @@ const rewritePageAlias: Connect.NextHandleFunction = (req, _res, next) => {
   next();
 };
 
+const normalizeContentPath: Connect.NextHandleFunction = (req, _res, next) => {
+  const url = req.url ?? '';
+  const pathname = url.split('?')[0] ?? '';
+  if (pathname.startsWith('/content/')) {
+    // Vite's static server leaves %2B encoded when looking up files.
+    // See serve-encoded-plus-in-content-paths.adr.md.
+    req.url = pathname.replace(/%2b/gi, '+') + url.slice(pathname.length);
+  }
+  next();
+};
+
 // Mirror production public-path rewrites during development.
 // Leave extensionless page requests to Vike routing.
 function devPublicRewrites(): Plugin {
@@ -90,6 +101,7 @@ function devPublicRewrites(): Plugin {
     configureServer(server) {
       server.middlewares.use(viewerResources(rootDir, true));
       server.middlewares.use(rewritePageAlias);
+      server.middlewares.use(normalizeContentPath);
       server.middlewares.use((req, res, next) => {
         const raw = req.url ?? '';
         const pathname = raw.split('?')[0] ?? '';
@@ -153,6 +165,7 @@ function publicRewritesPreview(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use(viewerResources(outDir));
       server.middlewares.use(rewritePageAlias);
+      server.middlewares.use(normalizeContentPath);
       server.middlewares.use(handle);
     },
   };

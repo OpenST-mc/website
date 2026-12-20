@@ -1,5 +1,5 @@
 import type { ArchiveCardItem } from '../../../lib/contracts/types';
-import { getSafePath } from '../../../lib/archive/logic';
+import { getSafePath } from '../../../lib/archive/content-url.js';
 import { ArchiveCard } from './ArchiveCard';
 import { MaterialIcon } from '../../../components/icons/MaterialIcon';
 import { StatusPanel } from '../../../components/feedback/StatusPanel';
