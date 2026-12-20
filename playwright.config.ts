@@ -12,6 +12,19 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
+    launchOptions: {
+      args: [
+        '--enable-unsafe-webgpu',
+        ...(process.platform === 'linux'
+          ? [
+              '--enable-features=Vulkan',
+              '--use-vulkan=swiftshader',
+              '--use-angle=swiftshader',
+              '--disable-gpu-watchdog',
+            ]
+          : []),
+      ],
+    },
   },
   webServer: {
     command: 'pnpm exec vike preview',
