@@ -337,7 +337,7 @@ function SubmissionSuccess({ submission }: SubmissionProps) {
     </div>
   );
 }
-// Render the authenticated form and its upload states.
+/** Render the authenticated form and its upload states. */
 export function SubmissionView({ submission }: SubmissionProps) {
   const { status, loggedIn, step } = submission;
   return (
