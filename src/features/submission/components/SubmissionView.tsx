@@ -309,9 +309,7 @@ function SubmissionSuccess({ submission }: SubmissionProps) {
       </div>
       <h3 className="text-2xl font-bold text-white">投递成功！</h3>
       <div className="max-w-sm mx-auto p-6 bg-white/5 rounded-2xl border border-white/10">
-        <p className="text-sm text-gray-400 leading-relaxed">
-          作品已登记，我们将在7-14天内完成审核！
-        </p>
+        <p className="text-sm text-gray-400 leading-relaxed">作品已登记，我们将在7-14天内完成审核！</p>
       </div>
       {githubIssueUrl ? (
         <a
