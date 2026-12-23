@@ -66,6 +66,7 @@
     "marked": "^18.4.1",
     "material-icons": "^1.13.14",
     "pako": "^3.0.3",
+    "playwright-core": "1.66.1",
     "react-doctor": "0.9.23",
     "sharp": "0.35.6",
     "tailwindcss": "^4.3.5",
