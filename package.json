@@ -31,7 +31,7 @@
   "dependencies": {
     "@auth/core": "0.41.3",
     "@upstash/redis": "^1.41.1",
-    "nucleation": "0.17.0",
+    "nucleation": "0.18.0",
     "preact": "11.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -44,7 +44,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@fontsource/jetbrains-mono": "5.3.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
@@ -66,6 +66,7 @@
     "marked": "^18.4.1",
     "material-icons": "^1.13.14",
     "pako": "^3.0.3",
+    "playwright-core": "1.66.1",
     "react-doctor": "0.9.23",
     "sharp": "0.35.6",
     "tailwindcss": "^4.3.5",
@@ -73,7 +74,7 @@
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   },
   "packageManager": "pnpm@12.29.0"
 }
