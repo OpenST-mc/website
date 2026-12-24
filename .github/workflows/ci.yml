@@ -26,6 +26,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
 
@@ -41,6 +42,9 @@ jobs:
           runtime: node@26
           cache: true
           require-lockfile: true
+
+      - name: Generate archive data for type checking and tests
+        run: node data/build.ts
 
       - name: Type check
         run: pnpm run check:types
@@ -71,6 +75,7 @@ jobs:
       - name: Checkout (with content submodule)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
 
