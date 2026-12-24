@@ -57,6 +57,10 @@ for attempt in 1 2 3; do
     git -C content switch --detach "$release_sha"
   fi
 
+  # Validate the archive checkout that this attempt will stage.
+  ARCHIVE_REVISION=$(git -C content rev-parse HEAD)
+  export ARCHIVE_REVISION
+
   pnpm install --frozen-lockfile
   pnpm run build
 
