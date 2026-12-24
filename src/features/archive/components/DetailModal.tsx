@@ -5,6 +5,7 @@ import { notify } from '../../../lib/feedback/notify';
 import { useDialog } from '../../../hooks/useDialog';
 import type { ArchiveItem } from '../../../lib/contracts/types';
 import { ArchivePicture } from './ArchivePicture';
+import { ArchiveHistory } from './ArchiveHistory';
 import { MarkdownDescription } from '../../../components/markdown/MarkdownDescription';
 
 interface DetailModalProps {
@@ -223,6 +224,8 @@ export function DetailModal({
               </h4>
               <MarkdownDescription markdown={item.description} onImageZoom={onImageZoom} />
             </div>
+
+            {id ? <ArchiveHistory key={id} subId={id} useProxy={useProxy} /> : null}
 
             <div className="pt-6 pb-10 mt-auto flex flex-col gap-4">
               {item.filename && item.filename.endsWith('.litematic') ? (
