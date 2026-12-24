@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, refactor/react-ssg]
+    branches: [main, dev, refactor/react-ssg]
   pull_request:
   workflow_dispatch:
 
