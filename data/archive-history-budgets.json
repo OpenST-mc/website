@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "micro": {
+    "samples": 3,
+    "aMilliseconds": 3000,
+    "bMilliseconds": 6000,
+    "maximumSampleMultiplier": 2,
+    "timeGrowthMultiplier": 3,
+    "timeGrowthAllowanceMilliseconds": 250,
+    "indexGrowthMultiplier": 3,
+    "indexGrowthAllowanceBytes": 4096,
+    "a": { "commits": 64, "manuscripts": 128, "merges": 8, "stateChanges": 256, "metadataBytes": 2097152 },
+    "b": { "commits": 128, "manuscripts": 256, "merges": 16, "stateChanges": 512, "metadataBytes": 4194304 }
+  },
+  "real": { "coldMilliseconds": 10000, "warmMilliseconds": 3000 },
+  "groupMemoryBytes": 536870912,
+  "privateIndexBytes": 8388608,
+  "queryBytes": 524288,
+  "gitProcesses": 12,
+  "deployment": {
+    "netGrowthBytes": 12582912,
+    "functionBytes": 200000000,
+    "platformLimitFraction": 0.8
+  }
+}

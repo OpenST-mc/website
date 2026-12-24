@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vite-plus/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import path from 'node:path';
+import { preparedArchiveSource } from '../../scripts/prepare-archive.ts';
 import { downloadMiddleware } from '../../scripts/download-middleware.ts';
 import type { DownloadManifest } from '../../data/download-contract.js';
 
@@ -12,7 +12,7 @@ const manifest: DownloadManifest = JSON.parse(readFileSync('data/litematic-downl
 const database: { sub_id: string; id: string; category: string; filename: string }[] = JSON.parse(
   readFileSync('archive/data/database.json', 'utf8'),
 );
-const server = createServer(downloadMiddleware(root, path.join(root, 'content/.cache/litematic/downloads/assets')));
+const server = createServer(downloadMiddleware(root, preparedArchiveSource(root).downloadsDir));
 let origin = '';
 
 beforeAll(async () => {

@@ -12,6 +12,9 @@ export type OriginalDownload =
   | { status: 200; url: string; filename: string; sha256: string; size: number }
   | { status: 400 | 404; error: string };
 
+/** Check original paths at build and HTTP boundaries. */
+export declare function safeProjectionPath(value: string): boolean;
+
 /** Resolve exact published revisions without a raw-blob fallback. */
 export declare function resolveOriginalDownload(
   manifest: DownloadManifest,

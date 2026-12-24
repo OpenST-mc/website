@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { archiveImages } from '../src/lib/archive/archive-images.ts';
+import { verifyHistoryPublication } from './prepare-archive-history.ts';
 import {
   viewerEngineFiles,
   viewerEngineVersion,
@@ -221,6 +222,8 @@ for (const source of requiredImmutableSources) {
   const cache = entry?.headers?.find((h) => h.key.toLowerCase() === 'cache-control')?.value ?? '';
   if (!cache.includes('immutable')) fail(`vercel.json 缺少 immutable 缓存头: ${source}`);
 }
+
+failures.push(...verifyHistoryPublication(root, out));
 
 if (failures.length > 0) {
   console.error('[check-build] 失败:');

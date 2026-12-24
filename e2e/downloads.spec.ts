@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import type { DownloadManifest } from '../data/download-contract.ts';
+import type { DownloadManifest } from '../data/download-contract.js';
 
 const manifest: DownloadManifest = JSON.parse(readFileSync('data/litematic-downloads.json', 'utf8'));
 const current = manifest.trees[manifest.revisions[manifest.revision]!]!;

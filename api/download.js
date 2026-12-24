@@ -26,17 +26,17 @@ function getRedis() {
   return redisClient;
 }
 
-function fail(res, status, message) {
+function fail(req, res, status, message) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify({ error: message }));
+  res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ error: message }));
 }
 
 // Reject slashes, backslashes and control characters in archive IDs.
 function hasUnsafeIdChar(id) {
   for (let i = 0; i < id.length; i += 1) {
     const code = id.charCodeAt(i);
-    if (code === 0x2f || code === 0x5c || code <= 0x1f) return true;
+    if (code === 0x2f || code === 0x5c || code <= 0x1f || code === 0x7f) return true;
   }
   return false;
 }
@@ -49,12 +49,57 @@ function sanitizeId(id) {
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
-    return fail(res, 405, 'Method not allowed');
+    return fail(req, res, 405, 'Method not allowed');
+  }
+  if (req.query.id !== undefined && req.query.path !== undefined) {
+    return fail(req, res, 400, 'Choose an id or a path');
+  }
+  if (req.query.id !== undefined && req.query.rev !== undefined) {
+    const id = sanitizeId(req.query.id);
+    const revision = req.query.rev;
+    if (!id || typeof revision !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision)) {
+      return fail(req, res, 400, 'Invalid historical id or revision');
+    }
+    const canonicalId = stableId(id);
+    if (!canonicalId) return fail(req, res, 404, 'Archive not found');
+    // Keep history loading out of current-download initialization.
+    // Missing history must not disable latest downloads.
+    try {
+      const { resolveHistoryDownload } = await import('../data/history-download-contract.js');
+      const result = await resolveHistoryDownload(archiveRevision, canonicalId, revision);
+      if (result.status === 'invalidGeneration') return fail(req, res, 503, 'History unavailable');
+      if (result.status === 'absent') return fail(req, res, 404, 'Archive revision not found');
+      const historical = result.file;
+      let target;
+      if (historical.filename.toLowerCase().endsWith('.litematic')) {
+        const original = resolveOriginalDownload(downloads, revision, historical.path);
+        if (
+          downloads.revision !== archiveRevision ||
+          original.status !== 200 ||
+          original.sha256 !== historical.sha256 ||
+          original.size !== historical.size
+        ) {
+          return fail(req, res, 503, 'History unavailable');
+        }
+        target = original.url;
+      } else {
+        const encodedPath = historical.path.split('/').map(encodeURIComponent).join('/');
+        const rawTarget = `https://raw.githubusercontent.com/OpenST-mc/archive/${revision}/${encodedPath}`;
+        target = req.query.raw
+          ? rawTarget
+          : `https://cdn.openstmc.com/https:/raw.githubusercontent.com/OpenST-mc/archive/${revision}/${encodedPath}`;
+      }
+      res.statusCode = 302;
+      res.setHeader('Location', target);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end();
+    } catch {
+      return fail(req, res, 503, 'History unavailable');
+    }
   }
   if (req.query.rev !== undefined || req.query.path !== undefined) {
-    if (req.query.id !== undefined) return fail(res, 400, 'Choose current or historical download');
     const file = resolveOriginalDownload(downloads, req.query.rev, req.query.path);
-    if (file.status !== 200) return fail(res, file.status, file.error);
+    if (file.status !== 200) return fail(req, res, file.status, file.error);
     res.statusCode = 302;
     res.setHeader('Location', file.url);
     res.setHeader('Cache-Control', 'no-store');
@@ -62,13 +107,11 @@ export default async function handler(req, res) {
   }
   const rawId = req.query.id;
   const id = sanitizeId(rawId);
-  if (!id) return fail(res, 400, 'Invalid id');
+  if (!id) return fail(req, res, 400, 'Invalid id');
 
   const item = lookupItem(id);
   if (!item || !item.filename) {
-    res.statusCode = 404;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    return res.end(JSON.stringify({ error: 'Archive not found' }));
+    return fail(req, res, 404, 'Archive not found');
   }
 
   // Content lives under category/id/file; downloads use
@@ -80,7 +123,7 @@ export default async function handler(req, res) {
   let rawTarget = `${RAW_BASE}/${repoPath}`;
   if (item.filename.toLowerCase().endsWith('.litematic')) {
     const file = resolveOriginalDownload(downloads, archiveRevision, `${item.folderPath}/${item.filename}`);
-    if (file.status !== 200) return fail(res, file.status, file.error);
+    if (file.status !== 200) return fail(req, res, file.status, file.error);
     target = file.url;
     rawTarget = file.url;
   }

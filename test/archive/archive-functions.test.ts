@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { preparedArchiveSource } from '../../scripts/prepare-archive.ts';
 import type { ArchiveItem } from '../../src/lib/contracts/types';
 
 const database: ArchiveItem[] = JSON.parse(readFileSync('archive/data/database.json', 'utf8'));
@@ -77,7 +78,7 @@ it.each([
   vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
   vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
   const entry = database.find((record) => record.sub_id === subId)!;
-  const revision = execFileSync('git', ['-C', 'content', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const revision = preparedArchiveSource(process.cwd()).revision;
   for (const id of [entry.id, subId]) {
     for (const raw of ['', '1']) {
       const res = response();

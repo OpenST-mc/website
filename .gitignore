@@ -68,5 +68,10 @@ temp-opencode/
 
 /data/function-index.json
 /data/litematic-downloads.json
+/data/archive-source.json
+/data/archive-history-downloads.json
+/data/archive-history-generation.json
+/archive/data/history/
+/.vercel/
 .vitest/
 .cache/

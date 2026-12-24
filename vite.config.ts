@@ -2,7 +2,8 @@ import { defineConfig, lazyPlugins, type Connect, type Plugin } from 'vite-plus'
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import vike from 'vike/plugin';
-import { downloadMiddleware } from './scripts/download-middleware.ts';
+import { archiveContentMiddleware, downloadMiddleware } from './scripts/download-middleware.ts';
+import { preparedArchiveSource } from './scripts/prepare-archive.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import {
@@ -137,9 +138,9 @@ function publicRoutes(): Plugin {
   return {
     name: 'public-routes',
     configureServer(server) {
-      server.middlewares.use(
-        downloadMiddleware(rootDir, path.join(rootDir, 'content/.cache/litematic/downloads/assets')),
-      );
+      const prepared = preparedArchiveSource(rootDir);
+      server.middlewares.use(downloadMiddleware(rootDir, prepared.downloadsDir));
+      server.middlewares.use(archiveContentMiddleware(rootDir, prepared.contentDir));
       server.middlewares.use(viewerResources(rootDir, true));
       server.middlewares.use(normalizeContentPath);
       server.middlewares.use(publicRewrites(true));

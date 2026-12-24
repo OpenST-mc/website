@@ -1,13 +1,17 @@
 // @ts-check
 
 /**
+ * Check original projection paths at build and HTTP boundaries.
  * @param {string} value
  * @returns {boolean}
  */
-function safeProjectionPath(value) {
+export function safeProjectionPath(value) {
+  if (/[\\:]/.test(value)) return false;
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    if (code < 32 || code === 127) return false;
+  }
   return (
-    !/[\\:]/.test(value) &&
-    !Array.from(value).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) &&
     value.split('/').every((part) => part !== '' && part !== '.' && part !== '..') &&
     value.toLowerCase().endsWith('.litematic')
   );

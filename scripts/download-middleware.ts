@@ -3,8 +3,68 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import type { DownloadManifest } from '../data/download-contract.js';
+import { isPublicArchiveEntry } from './static-files.ts';
 
 type Middleware = (request: IncomingMessage, response: ServerResponse, next?: () => void) => void;
+
+/** Serve public files from the pinned archive source. */
+export function archiveContentMiddleware(root: string, content: string): Middleware {
+  const types: Record<string, string> = {
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.avif': 'image/avif',
+    '.json': 'application/json',
+  };
+  return (request, response, next) => {
+    const pathname = (request.url ?? '').split('?')[0]!;
+    if (!pathname.startsWith('/content/')) {
+      next?.();
+      return;
+    }
+    let relative: string;
+    try {
+      relative = decodeURIComponent(pathname.slice('/content/'.length));
+    } catch {
+      response.statusCode = 400;
+      response.end();
+      return;
+    }
+    const parts = relative.split('/');
+    const filename = path.resolve(content, ...parts);
+    let unsafeCharacters = /[\\:]/.test(relative);
+    for (let index = 0; index < relative.length && !unsafeCharacters; index++) {
+      const code = relative.charCodeAt(index);
+      unsafeCharacters = code < 32 || code === 127;
+    }
+    if (
+      parts.some((part) => !part || part === '.' || part === '..') ||
+      unsafeCharacters ||
+      !filename.startsWith(content + path.sep) ||
+      !isPublicArchiveEntry(root, content, filename) ||
+      !fs.lstatSync(filename, { throwIfNoEntry: false })?.isFile()
+    ) {
+      response.statusCode = 404;
+      response.end();
+      return;
+    }
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.statusCode = 405;
+      response.setHeader('Allow', 'GET, HEAD');
+      response.end();
+      return;
+    }
+    response.setHeader('Content-Type', types[path.extname(filename).toLowerCase()] ?? 'application/octet-stream');
+    response.setHeader('Content-Length', fs.statSync(filename).size);
+    response.setHeader('Cache-Control', 'no-cache');
+    if (request.method === 'HEAD') response.end();
+    else
+      fs.createReadStream(filename)
+        .on('error', () => response.destroy())
+        .pipe(response);
+  };
+}
 
 /** Mirror the production download API and asset rewrite locally. */
 export function downloadMiddleware(root: string, assets: string): Middleware {

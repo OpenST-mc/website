@@ -2,13 +2,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { viewerEngineFiles, viewerEngineVersion, viewerResourceDir } from './viewer-assets.ts';
-import { isPublicStaticPath } from './static-files.ts';
+import { isPublicArchiveEntry, isPublicStaticPath } from './static-files.ts';
 import type { DownloadManifest } from '../data/download-contract.js';
+import { preparedArchiveSource } from './prepare-archive.ts';
+import { verifyHistoryPublication } from './prepare-archive-history.ts';
 
 // SSG emits HTML and hashed assets into dist/client.
 // Copy public directories there to preserve their published URLs.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist', 'client');
+const prepared = preparedArchiveSource(root);
+const historyDescriptor = JSON.parse(
+  fs.readFileSync(path.join(root, 'data/archive-history-generation.json'), 'utf8'),
+) as {
+  generation: string;
+};
+const historySource = path.join(root, 'archive/data/history');
+fs.rmSync(path.join(out, 'archive/data/history'), { recursive: true, force: true });
 
 const dirs = ['archive', 'assets', 'content', 'vendor', 'webfonts'];
 // Preserve the legacy font URL using the Fontsource package.
@@ -21,20 +31,29 @@ const compatFonts = [
 // Vike generates index.html and 404.html; never overwrite them.
 const files = ['robots.txt', 'sitemap.xml'];
 
-const publicFile = (src: string) => isPublicStaticPath(root, src);
+const publicFile = (src: string) => {
+  const relative = path.relative(historySource, src);
+  if (!relative.startsWith('..') && !path.isAbsolute(relative) && relative !== '') {
+    if (relative.split(path.sep)[0] !== historyDescriptor.generation) return false;
+  }
+  return isPublicStaticPath(root, src);
+};
 
 let dirCount = 0;
 for (const rel of dirs) {
-  const src = path.join(root, rel);
+  const src = rel === 'content' ? prepared.contentDir : path.join(root, rel);
   if (!fs.existsSync(src)) {
     console.warn(`[build-static] 跳过缺失目录: ${rel}`);
     continue;
   }
-  fs.cpSync(src, path.join(out, rel), { recursive: true, filter: publicFile });
+  fs.cpSync(src, path.join(out, rel), {
+    recursive: true,
+    filter: rel === 'content' ? (filename) => isPublicArchiveEntry(root, src, filename) : publicFile,
+  });
   dirCount++;
 }
 
-const downloads = path.join(root, 'content/.cache/litematic/downloads/assets');
+const downloads = prepared.downloadsDir;
 const downloadManifest: DownloadManifest = JSON.parse(
   fs.readFileSync(path.join(root, 'data/litematic-downloads.json'), 'utf8'),
 );
@@ -74,4 +93,6 @@ for (const f of required) {
   }
 }
 
+const historyFailures = verifyHistoryPublication(root, out);
+if (historyFailures.length) throw new Error(historyFailures.join('\n'));
 console.log(`[build-static] 已拷贝 ${dirCount} 个目录、${fileCount} 个根文件到 dist/client`);

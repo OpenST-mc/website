@@ -4,6 +4,6 @@
     "allowJs": true,
     "checkJs": true
   },
-  "files": ["download-contract.js"],
+  "files": ["download-contract.js", "history-download-contract.js"],
   "include": []
 }
