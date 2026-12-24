@@ -8,15 +8,23 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
 describe('Vite configuration metadata', () => {
-  it('loads lint and format settings before viewer assets are built', async () => {
+  it('loads lint and format settings before viewer assets or archive data are generated', async () => {
     const temporaryRoot = path.join(root, 'temp-opencode');
     mkdirSync(temporaryRoot, { recursive: true });
     const fixture = mkdtempSync(path.join(temporaryRoot, 'vite-config-'));
     try {
-      copyFileSync(path.join(root, 'vite.config.ts'), path.join(fixture, 'vite.config.ts'));
-      mkdirSync(path.join(fixture, 'scripts'));
-      for (const name of ['viewer-assets.ts', 'download-middleware.ts']) {
-        copyFileSync(path.join(root, 'scripts', name), path.join(fixture, 'scripts', name));
+      for (const file of [
+        'vite.config.ts',
+        'scripts/viewer-assets.ts',
+        'scripts/download-middleware.ts',
+        'scripts/static-files.ts',
+        'scripts/prepare-archive.ts',
+        'data/download-contract.js',
+        'data/archive-history-source.ts',
+      ]) {
+        const target = path.join(fixture, file);
+        mkdirSync(path.dirname(target), { recursive: true });
+        copyFileSync(path.join(root, file), target);
       }
 
       const config = await resolveConfigFromFile(path.join(fixture, 'vite.config.ts'));
